@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import { aperture, duration, plural, shutter, size } from "./wording";
+
+describe("plural", () => {
+  it("uses the singular for one", () => {
+    expect(plural(1, "file")).toBe("1 file");
+    expect(plural(0, "file")).toBe("0 files");
+  });
+});
+
+describe("size", () => {
+  it("uses the largest unit that keeps a whole number", () => {
+    expect(size(512)).toBe("512 bytes");
+    expect(size(126_000_000)).toBe("126 MB");
+    expect(size(127_865_454_592)).toBe("128 GB");
+  });
+
+  it("keeps one decimal below ten", () => {
+    expect(size(4_250_000)).toBe("4.3 MB");
+  });
+});
+
+describe("camera values", () => {
+  it("writes shutter speeds as photographers read them", () => {
+    expect(shutter(0.004)).toBe("1/250 s");
+    expect(shutter(2.5)).toBe("2.5 s");
+    expect(aperture(2.8)).toBe("f/2.8");
+    expect(aperture(8)).toBe("f/8");
+  });
+});
+
+describe("duration", () => {
+  it("rounds to what helps decide whether to wait", () => {
+    expect(duration(0.2)).toBe("1 s");
+    expect(duration(80)).toBe("1 min 20 s");
+    expect(duration(3_900)).toBe("1 h 5 min");
+  });
+});

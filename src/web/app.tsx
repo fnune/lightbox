@@ -1,0 +1,734 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type {
+  EditRequest,
+  LibrariesView,
+  LibraryStatus,
+  PhotoEdit,
+  PhotoView,
+  Preset,
+  Rating,
+} from "../shared/api";
+import { type Action, actionFor, keyFor, keyLabel } from "../shared/keys";
+import { Activity, isImporting, needsAttention } from "./activity";
+import {
+  deletePreset,
+  editedUrl,
+  fetchEdit,
+  fetchLibraries,
+  fetchPhotos,
+  fetchStatus,
+  openCard,
+  openLibrary,
+  originalUrl,
+  pickFolder,
+  rawUrl,
+  saveEdit,
+  saveKeys,
+  savePreset,
+  saveRating,
+  startImport,
+  startPublishing,
+  startRefining,
+} from "./api";
+import {
+  count,
+  type Filter,
+  filters,
+  matches,
+  neighbour,
+  ratingActions,
+} from "./culling";
+import {
+  KeysDialog,
+  LibraryDialog,
+  type LibraryForm,
+  LibraryList,
+  messageOf,
+  PresetDialog,
+} from "./dialogs";
+import { Dock, usePixels } from "./dock";
+import { Editor } from "./editor";
+import { clippingMask } from "./exposure";
+import { plural } from "./wording";
+
+const statusInterval = 2_000;
+
+interface Editing {
+  photo: PhotoView;
+  initial: PhotoEdit;
+}
+
+type Dialog =
+  | { kind: "library"; form: LibraryForm; isNew: boolean }
+  | { kind: "preset"; preset: Preset | null; returnTo: Dialog | null }
+  | { kind: "keys" };
+
+export function App() {
+  const [libraries, setLibraries] = useState<LibrariesView | null>(null);
+  const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const reloadLibraries = useCallback(async () => {
+    try {
+      setLibraries(await fetchLibraries());
+      setProblem(null);
+    } catch (error) {
+      setProblem(messageOf(error));
+    }
+  }, []);
+
+  useEffect(() => {
+    void reloadLibraries();
+  }, [reloadLibraries]);
+
+  const chooseLibraryFolder = useCallback(async () => {
+    try {
+      const folder = await pickFolder(null);
+      if (folder) {
+        setDialog({
+          kind: "library",
+          isNew: true,
+          form: { folder, preset: null, album: null },
+        });
+      }
+    } catch (error) {
+      setProblem(messageOf(error));
+    }
+  }, []);
+
+  const switchTo = useCallback(
+    async (folder: string) => {
+      const known = libraries?.libraries.find(
+        (library) => library.folder === folder,
+      );
+      try {
+        await openLibrary({
+          folder,
+          preset: known?.preset ?? null,
+          album: known?.album ?? null,
+        });
+        await reloadLibraries();
+      } catch (error) {
+        setProblem(messageOf(error));
+      }
+    },
+    [libraries, reloadLibraries],
+  );
+
+  if (libraries === null) {
+    return <p className="empty">{problem ?? "Starting"}</p>;
+  }
+
+  const current = libraries.libraries.find(
+    (library) => library.folder === libraries.current,
+  );
+
+  const dialogs = dialog && (
+    <DialogHost
+      dialog={dialog}
+      libraries={libraries}
+      setDialog={setDialog}
+      reload={reloadLibraries}
+    />
+  );
+
+  if (!current) {
+    return (
+      <main className="welcome">
+        <h1>Lightbox</h1>
+        <p>
+          A library is a folder on this laptop where photos are copied from the
+          card.
+        </p>
+        <button
+          type="button"
+          className="primary"
+          onClick={() => void chooseLibraryFolder()}
+        >
+          Choose a folder…
+        </button>
+        {libraries.libraries.length > 0 && (
+          <LibraryList
+            libraries={libraries.libraries}
+            current={null}
+            onOpen={(folder) => void switchTo(folder)}
+          />
+        )}
+        {problem && <p role="alert">{problem}</p>}
+        {dialogs}
+      </main>
+    );
+  }
+
+  return (
+    <>
+      <Workspace
+        key={current.folder}
+        libraries={libraries}
+        libraryName={current.name}
+        onSwitch={(folder) => void switchTo(folder)}
+        onNewLibrary={() => void chooseLibraryFolder()}
+        onLibrarySettings={() =>
+          setDialog({
+            kind: "library",
+            isNew: false,
+            form: {
+              folder: current.folder,
+              preset: current.preset,
+              album: current.album,
+            },
+          })
+        }
+        onKeys={() => setDialog({ kind: "keys" })}
+        isDialogOpen={dialog !== null}
+        outerProblem={problem}
+      />
+      {dialogs}
+    </>
+  );
+}
+
+function DialogHost({
+  dialog,
+  libraries,
+  setDialog,
+  reload,
+}: {
+  dialog: Dialog;
+  libraries: LibrariesView;
+  setDialog: (dialog: Dialog | null) => void;
+  reload: () => Promise<void>;
+}) {
+  const close = () => setDialog(null);
+  switch (dialog.kind) {
+    case "library":
+      return (
+        <LibraryDialog
+          initial={dialog.form}
+          isNew={dialog.isNew}
+          presets={libraries.presets}
+          onClose={close}
+          onEditPreset={(preset) =>
+            setDialog({ kind: "preset", preset, returnTo: dialog })
+          }
+          onSave={async (form) => {
+            await openLibrary(form);
+            await reload();
+            close();
+          }}
+        />
+      );
+    case "preset":
+      return (
+        <PresetDialog
+          initial={dialog.preset}
+          onClose={() => setDialog(dialog.returnTo)}
+          onSave={async (preset) => {
+            await savePreset(preset);
+            await reload();
+            const back = dialog.returnTo;
+            setDialog(
+              back?.kind === "library"
+                ? { ...back, form: { ...back.form, preset: preset.name } }
+                : back,
+            );
+          }}
+          onDelete={async (name) => {
+            await deletePreset(name);
+            await reload();
+            const back = dialog.returnTo;
+            setDialog(
+              back?.kind === "library"
+                ? { ...back, form: { ...back.form, preset: null } }
+                : back,
+            );
+          }}
+        />
+      );
+    case "keys":
+      return (
+        <KeysDialog
+          initial={libraries.keys}
+          onClose={close}
+          onSave={async (keys) => {
+            await saveKeys(keys);
+            await reload();
+            close();
+          }}
+        />
+      );
+  }
+}
+
+interface WorkspaceProps {
+  libraries: LibrariesView;
+  libraryName: string;
+  onSwitch: (folder: string) => void;
+  onNewLibrary: () => void;
+  onLibrarySettings: () => void;
+  onKeys: () => void;
+  isDialogOpen: boolean;
+  outerProblem: string | null;
+}
+
+function Workspace({
+  libraries,
+  libraryName,
+  onSwitch,
+  onNewLibrary,
+  onLibrarySettings,
+  onKeys,
+  isDialogOpen,
+  outerProblem,
+}: WorkspaceProps) {
+  const keys = libraries.keys;
+  const [photos, setPhotos] = useState<PhotoView[]>([]);
+  const [status, setStatus] = useState<LibraryStatus | null>(null);
+  const [filter, setFilter] = useState<Filter>("unrated");
+  const [currentId, setCurrentId] = useState<number | null>(null);
+  const [view, setView] = useState<"loupe" | "grid">("loupe");
+  const [showsBefore, setShowsBefore] = useState(false);
+  const [showsRaw, setShowsRaw] = useState(false);
+  const [showsClipping, setShowsClipping] = useState(false);
+  const [showsInfo, setShowsInfo] = useState(true);
+  const [showsActivity, setShowsActivity] = useState(false);
+  const [isMenuOpen, setMenuOpen] = useState(false);
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [connection, setConnection] = useState<string | null>(null);
+  const knownState = useRef("");
+  const closeMenuAnd = (action: () => void) => {
+    setMenuOpen(false);
+    action();
+  };
+  const wasImporting = useRef(false);
+
+  const attempt = useCallback(async (action: () => Promise<void>) => {
+    try {
+      await action();
+      setProblem(null);
+    } catch (error) {
+      setProblem(messageOf(error));
+    }
+  }, []);
+
+  const refresh = useCallback(async () => {
+    try {
+      const next = await fetchStatus();
+      setStatus(next);
+      const state = JSON.stringify([
+        next.files,
+        next.publishing?.waiting,
+        next.refining?.waiting,
+      ]);
+      if (state !== knownState.current) {
+        setPhotos(await fetchPhotos());
+        knownState.current = state;
+      }
+      setConnection(null);
+    } catch (error) {
+      setConnection(messageOf(error));
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+    const timer = setInterval(() => void refresh(), statusInterval);
+    return () => clearInterval(timer);
+  }, [refresh]);
+
+  useEffect(() => {
+    const importing = isImporting(status);
+    if (importing && !wasImporting.current) setShowsActivity(true);
+    wasImporting.current = importing;
+  }, [status]);
+
+  const current =
+    photos.find((photo) => photo.id === currentId && matches(photo, filter)) ??
+    photos.find((photo) => photo.id === currentId) ??
+    photos.find((photo) => photo.id === neighbour(photos, null, 1, filter));
+
+  const show = useCallback((photoId: number) => {
+    setCurrentId(photoId);
+    setShowsBefore(false);
+  }, []);
+
+  const move = useCallback(
+    (step: 1 | -1) => {
+      const next = neighbour(photos, current?.id ?? null, step, filter);
+      if (next !== null) show(next);
+    },
+    [photos, current, filter, show],
+  );
+
+  const change = useCallback(
+    (photoId: number, changes: Partial<PhotoView>) =>
+      setPhotos((all) =>
+        all.map((photo) =>
+          photo.id === photoId ? { ...photo, ...changes } : photo,
+        ),
+      ),
+    [],
+  );
+
+  const rate = useCallback(
+    (photo: PhotoView, rating: Rating | null) => {
+      change(photo.id, { rating });
+      show(photo.id);
+      if (rating !== null) move(1);
+      void saveRating(photo.id, rating).catch((error) => {
+        change(photo.id, { rating: photo.rating });
+        show(photo.id);
+        setProblem(`${photo.name} was not saved: ${messageOf(error)}`);
+      });
+    },
+    [change, move, show],
+  );
+
+  const applyEdit = useCallback(
+    (photo: PhotoView, request: EditRequest) =>
+      attempt(async () => {
+        const { source } = await saveEdit(photo.id, request);
+        change(photo.id, {
+          editSource: source,
+          editVersion: photo.editVersion + 1,
+        });
+        setEditing(null);
+      }),
+    [attempt, change],
+  );
+
+  const openEditor = useCallback(
+    (photo: PhotoView) =>
+      attempt(async () => {
+        show(photo.id);
+        setView("loupe");
+        setEditing({ photo, initial: await fetchEdit(photo.id) });
+      }),
+    [attempt, show],
+  );
+
+  const perform = useCallback(
+    (action: Action) => {
+      if (action === "next") return move(1);
+      if (action === "previous") return move(-1);
+      if (action === "grid") return setView("grid");
+      if (action === "loupe") return setView("loupe");
+      if (action === "info") return setShowsInfo((shown) => !shown);
+      if (action === "clipping") return setShowsClipping((shown) => !shown);
+      if (!current) return;
+      if (action === "beforeAfter") return setShowsBefore((shown) => !shown);
+      if (action === "raw") {
+        if (current.hasRaw) setShowsRaw((shown) => !shown);
+        return;
+      }
+      if (action === "edit") return void openEditor(current);
+      if (action === "editOnOff") {
+        return void applyEdit(current, {
+          source: current.editSource === "original" ? "restored" : "original",
+        });
+      }
+      const rating = ratingActions[action];
+      if (rating !== undefined) rate(current, rating);
+    },
+    [applyEdit, current, move, openEditor, rate],
+  );
+
+  useEffect(() => {
+    if (editing || isDialogOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.repeat)
+        return;
+      if (event.target instanceof HTMLInputElement) return;
+      const action = actionFor(keys, event.key);
+      if (action === null) return;
+      perform(action);
+      event.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [editing, isDialogOpen, keys, perform]);
+
+  const showsRawNow = showsRaw && current?.hasRaw === true;
+  const imageUrl = current
+    ? showsRawNow
+      ? rawUrl(current)
+      : showsBefore
+        ? originalUrl(current)
+        : editedUrl(current)
+    : null;
+  const pixels = usePixels(view === "loupe" && !editing ? imageUrl : null);
+  const next = photos.find(
+    (photo) => photo.id === neighbour(photos, current?.id ?? null, 1, filter),
+  );
+  const shownProblem = connection ?? problem ?? outerProblem;
+
+  return (
+    <main
+      className="workspace"
+      data-info={showsInfo && view === "loupe" && !editing ? "" : undefined}
+      data-activity={showsActivity ? "" : undefined}
+    >
+      <header className="topbar">
+        <div className="menu">
+          <button
+            type="button"
+            className="library-button"
+            aria-expanded={isMenuOpen}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            {libraryName} <span aria-hidden="true">▾</span>
+          </button>
+          {isMenuOpen && (
+            <div className="popover">
+              <LibraryList
+                libraries={libraries.libraries}
+                current={libraries.current}
+                onOpen={(folder) => {
+                  setMenuOpen(false);
+                  onSwitch(folder);
+                }}
+              />
+              <hr />
+              <button type="button" onClick={() => closeMenuAnd(onNewLibrary)}>
+                Open another folder…
+              </button>
+              <button
+                type="button"
+                onClick={() => closeMenuAnd(onLibrarySettings)}
+              >
+                Library settings…
+              </button>
+              <button type="button" onClick={() => closeMenuAnd(onKeys)}>
+                Keys…
+              </button>
+            </div>
+          )}
+        </div>
+
+        <nav className="filters" aria-label="Filter">
+          {filters.map((option) => (
+            <button
+              key={option.filter}
+              type="button"
+              disabled={editing !== null}
+              aria-pressed={option.filter === filter}
+              onClick={(event) => {
+                setFilter(option.filter);
+                setCurrentId(null);
+                event.currentTarget.blur();
+              }}
+            >
+              {option.label}
+              <span className="count">{count(photos, option.filter)}</span>
+            </button>
+          ))}
+        </nav>
+
+        <fieldset className="segmented" aria-label="View">
+          <button
+            type="button"
+            aria-pressed={view === "grid"}
+            disabled={editing !== null}
+            onClick={() => setView("grid")}
+          >
+            Grid
+          </button>
+          <button
+            type="button"
+            aria-pressed={view === "loupe"}
+            disabled={editing !== null}
+            onClick={() => setView("loupe")}
+          >
+            Photo
+          </button>
+        </fieldset>
+
+        <button
+          type="button"
+          className="activity-button"
+          aria-pressed={showsActivity}
+          data-attention={needsAttention(status) || undefined}
+          onClick={() => setShowsActivity((shown) => !shown)}
+        >
+          Activity
+        </button>
+      </header>
+
+      {shownProblem && (
+        <p className="banner" role="alert">
+          {shownProblem}
+        </p>
+      )}
+
+      <div className="body">
+        {editing ? (
+          <Editor
+            photo={editing.photo}
+            initial={editing.initial}
+            onSave={(request) => void applyEdit(editing.photo, request)}
+            onCancel={() => setEditing(null)}
+          />
+        ) : view === "grid" ? (
+          <Grid
+            photos={photos.filter((photo) => matches(photo, filter))}
+            currentId={current?.id ?? null}
+            onOpen={(photo) => {
+              show(photo.id);
+              setView("loupe");
+            }}
+            onSelect={(photo) => show(photo.id)}
+          />
+        ) : current && imageUrl ? (
+          <Stage
+            photo={current}
+            imageUrl={imageUrl}
+            pixels={showsClipping ? pixels : null}
+          />
+        ) : (
+          <p className="empty">
+            {describeEmpty(photos.length, status?.files ?? 0)}
+          </p>
+        )}
+
+        {showsInfo && view === "loupe" && !editing && current && (
+          <Dock
+            photo={current}
+            pixels={pixels}
+            showsRaw={showsRawNow}
+            showsClipping={showsClipping}
+            onShowRaw={setShowsRaw}
+            onShowClipping={setShowsClipping}
+          />
+        )}
+
+        {showsActivity && status && (
+          <Activity
+            status={status}
+            onImport={(card) => void attempt(() => startImport(card))}
+            onOpenCard={(card) => void attempt(() => openCard(card))}
+            onPublish={() => void attempt(startPublishing)}
+            onRefine={() => void attempt(startRefining)}
+          />
+        )}
+      </div>
+      {next && view === "loupe" && (
+        <img src={editedUrl(next)} alt="" className="preload" />
+      )}
+
+      <footer className="keybar" hidden={editing !== null}>
+        {(
+          [
+            "pick",
+            "great",
+            "reject",
+            "clear",
+            "beforeAfter",
+            "raw",
+            "clipping",
+            "edit",
+          ] as Action[]
+        ).map((action) => (
+          <span key={action}>
+            <kbd>{keyLabel(keyFor(keys, action))}</kbd>
+            {hints[action]}
+          </span>
+        ))}
+        {current && showsBefore && (
+          <span className="state">Showing before</span>
+        )}
+        {current && showsRawNow && <span className="state">Showing RAW</span>}
+      </footer>
+    </main>
+  );
+}
+
+const hints: Partial<Record<Action, string>> = {
+  pick: "Pick",
+  great: "Great",
+  reject: "Reject",
+  clear: "Clear",
+  beforeAfter: "Before",
+  raw: "RAW",
+  clipping: "Clipping",
+  edit: "Edit",
+};
+
+function Stage({
+  photo,
+  imageUrl,
+  pixels,
+}: {
+  photo: PhotoView;
+  imageUrl: string;
+  pixels: ImageData | null;
+}) {
+  const overlay = useRef<HTMLCanvasElement>(null);
+  const mask = useMemo(
+    () =>
+      pixels
+        ? new ImageData(clippingMask(pixels.data), pixels.width, pixels.height)
+        : null,
+    [pixels],
+  );
+
+  useEffect(() => {
+    const canvas = overlay.current;
+    if (!canvas || !mask) return;
+    canvas.width = mask.width;
+    canvas.height = mask.height;
+    canvas.getContext("2d")?.putImageData(mask, 0, 0);
+  }, [mask]);
+
+  return (
+    <figure className="stage-photo" data-rating={photo.rating ?? "unrated"}>
+      <img src={imageUrl} alt={photo.name} />
+      {mask && <canvas ref={overlay} className="clipping" />}
+    </figure>
+  );
+}
+
+function Grid({
+  photos,
+  currentId,
+  onOpen,
+  onSelect,
+}: {
+  photos: PhotoView[];
+  currentId: number | null;
+  onOpen: (photo: PhotoView) => void;
+  onSelect: (photo: PhotoView) => void;
+}) {
+  const selected = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    selected.current?.scrollIntoView({ block: "nearest" });
+  }, [currentId]);
+
+  if (photos.length === 0) return <p className="empty">Nothing here.</p>;
+  return (
+    <div className="grid">
+      {photos.map((photo) => (
+        <button
+          key={photo.id}
+          ref={photo.id === currentId ? selected : undefined}
+          type="button"
+          className="cell"
+          aria-current={photo.id === currentId || undefined}
+          data-rating={photo.rating ?? "unrated"}
+          onClick={() => onSelect(photo)}
+          onDoubleClick={() => onOpen(photo)}
+        >
+          <img src={editedUrl(photo)} alt={photo.name} loading="lazy" />
+          <span>{photo.name}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function describeEmpty(photos: number, files: number): string {
+  if (photos > 0) return "Nothing left here.";
+  if (files === 0)
+    return "No photos yet. Insert a card and import it from Activity.";
+  return `${plural(files, "file")}, but no photos with a JPEG. Videos and photos with only a RAW are kept and backed up, but not shown.`;
+}

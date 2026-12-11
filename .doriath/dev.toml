@@ -1,0 +1,5 @@
+description = "lightbox: pnpm, Node server, Vite and React frontend, exiftool and rclone"
+modules = ["vcs-readwrite", "docs", "nix", "nix-daemon", "node"]
+
+[[caches]]
+path = "~/.cache/prek"

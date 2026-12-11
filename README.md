@@ -1,0 +1,80 @@
+# Lightbox
+
+Lightbox imports photos from a camera card, sorts them into picks, rejects and great ones, edits them lightly, backs them up and publishes the kept ones to Immich. It runs on a laptop. Importing, sorting and editing work without a network connection.
+
+## Usage
+
+```sh
+lightbox --open
+```
+
+This serves Lightbox at `http://localhost:4747` and reopens the last library. The first time, choose a folder for a library in the desktop's own folder dialog.
+
+- `--open`: open the browser, also when Lightbox is already running.
+- `--port <number>`: the port to listen on. Default: `4747`.
+
+## Importing
+
+A mounted card with a `DCIM` folder shows in Activity with its size, Open and Import, wherever it is mounted. Progress is counted in bytes, with the speed and the time left. Every file on the card is copied, videos included, into a folder named after the day of the import, such as `2027-01-03/DSCF0001.jpg`. Each copy is read back and compared with the card by SHA-256.
+
+Files imported before are skipped, so a card can be imported again at any time, also after an interrupted import. Lightbox never changes or deletes anything on the card.
+
+Only photos with a JPEG are shown. Videos and photos with only a RAW are copied and backed up, but not shown or published.
+
+## Keys
+
+The defaults follow Lightroom. Change them in Keys, in the library menu.
+
+| Key     | Action                  |
+| ------- | ----------------------- |
+| `P`     | Pick                    |
+| `5`     | Great                   |
+| `X`     | Reject                  |
+| `U`     | Clear the rating        |
+| `←` `→` | Previous and next photo |
+| `G`     | Grid                    |
+| `E`     | Single photo            |
+| `D`     | Edit                    |
+| `\`     | Before and after        |
+| `O`     | Turn the edit off or on |
+| `R`     | JPEG or RAW             |
+| `J`     | Clipping, red and blue  |
+| `I`     | Info                    |
+
+A rating applies to the JPEG and RAW of a shot together, and no file is deleted because of it. The RAW is developed with LibRaw.
+
+## Editing
+
+Every photo gets an automatic edit of its JPEG: slight changes to exposure, highlights, shadows, warmth and tint. The editor changes those, straightens and crops. Edits are numbers in the library and never change the imported files.
+
+With `claude` in the settings, a button sends a small version of each kept photo that still has its automatic edit to the Claude API, which returns new numbers. It costs money per photo.
+
+## Publishing
+
+The publish button renders the photos rated yes or great at full size with their camera data and GPS, uploads them to the Immich album and marks the great ones as favorites. When Immich is out of reach, publishing continues once it is back, as long as Lightbox runs.
+
+Changing the edit of a published photo makes it wait for publishing again. The new version replaces the old one, which goes to the Immich trash. A published photo that is later rated no stays in Immich.
+
+## Settings
+
+Settings are edited in the app and kept in two places:
+
+- `~/.config/lightbox/settings.json`: the presets, the keys and the libraries Lightbox knows.
+- `lightbox.json` in each library folder: its preset and its Immich album, so the folder carries them when it moves.
+
+A preset holds what libraries share:
+
+- Second disk: a folder on another disk. Each library is copied into its own folder inside it.
+- Backup: an rclone remote, which also gets a folder per library, and an optional `--bwlimit` such as `1M`.
+- Immich: the server and a command that prints the API key, so that no key is stored. The key needs the permissions `asset.upload`, `asset.update`, `asset.delete`, `album.read`, `album.create` and `albumAsset.create`.
+- Claude: a command that prints the API key.
+
+The album is named after the library unless the library names one.
+
+## Library files
+
+`.lightbox/` inside the library holds `library.sqlite`, with the ratings, edits and records of copies, and `previews/`, which can be deleted at any time. The database is not part of the mirror or the backup.
+
+## Development
+
+`nix develop` provides the tools, and `pnpm install` the dependencies. Run `pnpm dev:server` and `pnpm dev:web` side by side, and `just check` before committing.

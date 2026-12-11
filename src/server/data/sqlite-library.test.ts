@@ -1,0 +1,63 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { untouched } from "../../shared/edit.js";
+import { SqliteLibrary } from "./sqlite-library.js";
+
+let library: SqliteLibrary;
+
+beforeEach(() => {
+  library = new SqliteLibrary(":memory:");
+  const location = { folder: "2027-01-03", stem: "DSCF0001" };
+  for (const [extension, sha256] of [
+    [".jpg", "a"],
+    [".raf", "b"],
+  ] as const) {
+    library.add(
+      { source: "", size: 1, location, extension, sha256 },
+      "2027-01-03T10:00:00",
+    );
+  }
+});
+
+afterEach(() => library.close());
+
+const manual = { ...untouched, exposure: 0.3 };
+
+describe("SqliteLibrary", () => {
+  it("shows a RAW and JPEG pair as one photo", () => {
+    expect(library.photos()).toMatchObject([
+      {
+        id: 1,
+        name: "DSCF0001",
+        rating: null,
+        published: false,
+        hasRaw: true,
+      },
+    ]);
+    expect(library.rawPath(1)).toBe("2027-01-03/DSCF0001.raf");
+    expect(library.counts()).toEqual({ files: 2, inOnePlace: 2 });
+  });
+
+  it("brings a manual edit back after comparing with the original", () => {
+    library.saveEdit(1, { source: "manual", edit: manual });
+    library.useOriginal(1);
+    expect(library.edit(1)).toEqual({ source: "original", edit: untouched });
+    library.restoreEdit(1);
+    expect(library.edit(1)).toEqual({ source: "manual", edit: manual });
+  });
+
+  it("does not let Claude replace an edit made by hand meanwhile", () => {
+    library.saveEdit(1, { source: "manual", edit: manual });
+    library.saveRefinedEdit(1, { ...untouched, exposure: -0.3 });
+    expect(library.edit(1)).toEqual({ source: "manual", edit: manual });
+  });
+
+  it("publishes only photos rated yes or great", () => {
+    expect(library.keptPhotos()).toEqual([]);
+    library.rate(1, "no");
+    expect(library.keptPhotos()).toEqual([]);
+    library.rate(1, "great");
+    expect(library.keptPhotos()).toMatchObject([
+      { id: 1, isFavorite: true, jpegPath: "2027-01-03/DSCF0001.jpg" },
+    ]);
+  });
+});

@@ -1,0 +1,411 @@
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import type { LibrarySummary, Preset } from "../shared/api";
+import {
+  type Action,
+  actionNames,
+  actions,
+  conflicts,
+  type KeyBindings,
+  keyFor,
+  keyLabel,
+} from "../shared/keys";
+import { pickFolder } from "./api";
+
+interface ModalProps {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}
+
+function Modal({ title, onClose, children }: ModalProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+  return (
+    <dialog ref={dialog} onClose={onClose} className="modal">
+      <h2>{title}</h2>
+      {children}
+    </dialog>
+  );
+}
+
+export interface LibraryForm {
+  folder: string;
+  preset: string | null;
+  album: string | null;
+}
+
+interface LibraryDialogProps {
+  initial: LibraryForm;
+  isNew: boolean;
+  presets: Preset[];
+  onSave: (form: LibraryForm) => Promise<void>;
+  onEditPreset: (preset: Preset | null) => void;
+  onClose: () => void;
+}
+
+export function LibraryDialog({
+  initial,
+  isNew,
+  presets,
+  onSave,
+  onEditPreset,
+  onClose,
+}: LibraryDialogProps) {
+  const [form, setForm] = useState(initial);
+  const [problem, setProblem] = useState<string | null>(null);
+  const name = form.folder.split("/").filter(Boolean).at(-1) ?? "";
+  const preset = presets.find(({ name }) => name === form.preset) ?? null;
+
+  const choose = async () => {
+    try {
+      const folder = await pickFolder(form.folder || null);
+      if (folder) setForm({ ...form, folder });
+    } catch (error) {
+      setProblem(messageOf(error));
+    }
+  };
+
+  return (
+    <Modal
+      title={isNew ? "Open a library" : `${name} settings`}
+      onClose={onClose}
+    >
+      <form
+        className="fields"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSave(form).catch((error) => setProblem(messageOf(error)));
+        }}
+      >
+        <label>
+          <span>Folder</span>
+          <span className="row">
+            <output>{form.folder || "None chosen"}</output>
+            {isNew && (
+              <button type="button" onClick={() => void choose()}>
+                Choose…
+              </button>
+            )}
+          </span>
+        </label>
+        <label>
+          <span>Preset</span>
+          <span className="row">
+            <select
+              value={form.preset ?? ""}
+              onChange={(event) =>
+                setForm({ ...form, preset: event.target.value || null })
+              }
+            >
+              <option value="">No preset: nothing leaves this laptop</option>
+              {presets.map((option) => (
+                <option key={option.name} value={option.name}>
+                  {option.name}
+                </option>
+              ))}
+            </select>
+            <button type="button" onClick={() => onEditPreset(preset)}>
+              {preset ? "Edit" : "New"}
+            </button>
+          </span>
+        </label>
+        <label>
+          <span>Immich album</span>
+          <input
+            value={form.album ?? ""}
+            placeholder={name}
+            onChange={(event) =>
+              setForm({ ...form, album: event.target.value.trim() || null })
+            }
+          />
+        </label>
+        {problem && <p role="alert">{problem}</p>}
+        <div className="actions">
+          <button type="button" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className="primary" disabled={!form.folder}>
+            {isNew ? "Open" : "Save"}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+interface PresetDialogProps {
+  initial: Preset | null;
+  onSave: (preset: Preset) => Promise<void>;
+  onDelete: (name: string) => Promise<void>;
+  onClose: () => void;
+}
+
+export function PresetDialog({
+  initial,
+  onSave,
+  onDelete,
+  onClose,
+}: PresetDialogProps) {
+  const [name, setName] = useState(initial?.name ?? "");
+  const [mirror, setMirror] = useState(initial?.mirror ?? "");
+  const [remote, setRemote] = useState(initial?.backup?.remote ?? "");
+  const [bandwidth, setBandwidth] = useState(initial?.backup?.bandwidth ?? "");
+  const [immichUrl, setImmichUrl] = useState(initial?.immich?.url ?? "");
+  const [immichKey, setImmichKey] = useState(
+    initial?.immich?.keyCommand.join(" ") ?? "",
+  );
+  const [claudeKey, setClaudeKey] = useState(
+    initial?.claude?.keyCommand.join(" ") ?? "",
+  );
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const chooseMirror = async () => {
+    try {
+      const folder = await pickFolder(mirror || null);
+      if (folder) setMirror(folder);
+    } catch (error) {
+      setProblem(messageOf(error));
+    }
+  };
+
+  const save = () => {
+    const immichCommand = words(immichKey);
+    const claudeCommand = words(claudeKey);
+    const preset: Preset = {
+      name: name.trim(),
+      ...(mirror ? { mirror } : {}),
+      ...(remote
+        ? { backup: { remote, ...(bandwidth ? { bandwidth } : {}) } }
+        : {}),
+      ...(immichUrl && immichCommand
+        ? { immich: { url: immichUrl, keyCommand: immichCommand } }
+        : {}),
+      ...(claudeCommand ? { claude: { keyCommand: claudeCommand } } : {}),
+    };
+    onSave(preset).catch((error) => setProblem(messageOf(error)));
+  };
+
+  return (
+    <Modal
+      title={initial ? `Preset ${initial.name}` : "New preset"}
+      onClose={onClose}
+    >
+      <form
+        className="fields"
+        onSubmit={(event) => {
+          event.preventDefault();
+          save();
+        }}
+      >
+        <label>
+          <span>Name</span>
+          <input
+            value={name}
+            disabled={initial !== null}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="Travel"
+          />
+        </label>
+        <fieldset>
+          <legend>Second disk</legend>
+          <span className="row">
+            <output>{mirror || "None"}</output>
+            <button type="button" onClick={() => void chooseMirror()}>
+              Choose…
+            </button>
+            {mirror && (
+              <button type="button" onClick={() => setMirror("")}>
+                Remove
+              </button>
+            )}
+          </span>
+          <small>Each library gets its own folder inside this one.</small>
+        </fieldset>
+        <fieldset>
+          <legend>Backup</legend>
+          <label>
+            <span>rclone remote</span>
+            <input
+              value={remote}
+              onChange={(event) => setRemote(event.target.value)}
+              placeholder="pcloud:Pictures"
+            />
+          </label>
+          <label>
+            <span>Bandwidth</span>
+            <input
+              value={bandwidth}
+              onChange={(event) => setBandwidth(event.target.value)}
+              placeholder="1M"
+            />
+          </label>
+        </fieldset>
+        <fieldset>
+          <legend>Immich</legend>
+          <label>
+            <span>Server</span>
+            <input
+              value={immichUrl}
+              onChange={(event) => setImmichUrl(event.target.value)}
+              placeholder="https://photos.example.com"
+            />
+          </label>
+          <label>
+            <span>Command that prints the key</span>
+            <input
+              value={immichKey}
+              onChange={(event) => setImmichKey(event.target.value)}
+              placeholder="rbw get immich"
+            />
+          </label>
+        </fieldset>
+        <fieldset>
+          <legend>Claude</legend>
+          <label>
+            <span>Command that prints the key</span>
+            <input
+              value={claudeKey}
+              onChange={(event) => setClaudeKey(event.target.value)}
+              placeholder="rbw get anthropic"
+            />
+          </label>
+        </fieldset>
+        {problem && <p role="alert">{problem}</p>}
+        <div className="actions">
+          {initial && (
+            <button
+              type="button"
+              className="danger"
+              onClick={() =>
+                onDelete(initial.name).catch((error) =>
+                  setProblem(messageOf(error)),
+                )
+              }
+            >
+              Delete
+            </button>
+          )}
+          <button type="button" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className="primary" disabled={!name.trim()}>
+            Save
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+interface KeysDialogProps {
+  initial: KeyBindings;
+  onSave: (keys: KeyBindings) => Promise<void>;
+  onClose: () => void;
+}
+
+export function KeysDialog({ initial, onSave, onClose }: KeysDialogProps) {
+  const [bindings, setBindings] = useState(initial);
+  const [listening, setListening] = useState<Action | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const clashing = new Set(conflicts(bindings).flat());
+
+  useEffect(() => {
+    if (listening === null) return;
+    const onKey = (event: KeyboardEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.key !== "Escape") {
+        setBindings((current) => ({ ...current, [listening]: event.key }));
+      }
+      setListening(null);
+    };
+    window.addEventListener("keydown", onKey, { capture: true });
+    return () =>
+      window.removeEventListener("keydown", onKey, { capture: true });
+  }, [listening]);
+
+  return (
+    <Modal title="Keys" onClose={onClose}>
+      <table className="keys-table">
+        <tbody>
+          {actionNames.map((action) => (
+            <tr key={action} data-clash={clashing.has(action) || undefined}>
+              <td>{actions[action].label}</td>
+              <td>
+                <button type="button" onClick={() => setListening(action)}>
+                  {listening === action ? (
+                    "Press a key"
+                  ) : (
+                    <kbd>{keyLabel(keyFor(bindings, action))}</kbd>
+                  )}
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {clashing.size > 0 && (
+        <p role="alert">Two actions share a key. Give one of them another.</p>
+      )}
+      {problem && <p role="alert">{problem}</p>}
+      <div className="actions">
+        <button type="button" onClick={() => setBindings({})}>
+          Defaults
+        </button>
+        <button type="button" onClick={onClose}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          className="primary"
+          disabled={clashing.size > 0}
+          onClick={() =>
+            onSave(bindings).catch((error) => setProblem(messageOf(error)))
+          }
+        >
+          Save
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+export function LibraryList({
+  libraries,
+  current,
+  onOpen,
+}: {
+  libraries: LibrarySummary[];
+  current: string | null;
+  onOpen: (folder: string) => void;
+}) {
+  return (
+    <ul className="library-list">
+      {libraries.map((library) => (
+        <li key={library.folder}>
+          <button
+            type="button"
+            aria-current={library.folder === current || undefined}
+            onClick={() => onOpen(library.folder)}
+          >
+            <strong>{library.name}</strong>
+            <small>{library.folder}</small>
+            <small>{library.preset ?? "No preset"}</small>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function words(text: string): [string, ...string[]] | null {
+  const parts = text.trim().split(/\s+/).filter(Boolean);
+  const [first, ...rest] = parts;
+  return first === undefined ? null : [first, ...rest];
+}
+
+export function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}

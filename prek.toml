@@ -1,0 +1,14 @@
+[[repos]]
+repo = "builtin"
+hooks = [
+    { id = "check-merge-conflict" },
+    { id = "check-added-large-files", args = ["--maxkb=1024"] },
+]
+
+[[repos]]
+repo = "local"
+hooks = [
+    { id = "biome", name = "biome check", entry = "biome check --no-errors-on-unmatched", language = "system", types_or = ["ts", "tsx", "json", "css"], pass_filenames = true },
+    { id = "typecheck", name = "typecheck", entry = "pnpm typecheck", language = "system", pass_filenames = false, types_or = ["ts", "tsx"] },
+    { id = "nix-hash", name = "pnpm dependency hash for Nix", entry = "scripts/update-nix-hash", language = "system", files = "^(package\\.json|pnpm-lock\\.yaml|pnpm-workspace\\.yaml)$", pass_filenames = false },
+]

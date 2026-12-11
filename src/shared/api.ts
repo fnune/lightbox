@@ -1,0 +1,136 @@
+import { z } from "zod";
+import { type Edit, type EditSource, editSchema } from "./edit.js";
+import type { KeyBindings } from "./keys.js";
+
+export const ratingSchema = z.enum(["yes", "no", "great"]);
+export type Rating = z.infer<typeof ratingSchema>;
+
+export const ratingRequestSchema = z.object({
+  rating: ratingSchema.nullable(),
+});
+
+export const cardRequestSchema = z.object({ card: z.string() });
+
+const command = z.array(z.string().min(1)).nonempty();
+export const presetSchema = z
+  .object({
+    name: z.string().trim().min(1),
+    mirror: z.string().startsWith("/").optional(),
+    backup: z
+      .object({ remote: z.string().min(1), bandwidth: z.string().optional() })
+      .strict()
+      .optional(),
+    immich: z
+      .object({ url: z.string().url(), keyCommand: command })
+      .strict()
+      .optional(),
+    claude: z.object({ keyCommand: command }).strict().optional(),
+  })
+  .strict();
+export type Preset = z.infer<typeof presetSchema>;
+
+export const librarySettingsSchema = z
+  .object({
+    preset: z.string().min(1).optional(),
+    album: z.string().min(1).optional(),
+  })
+  .strict();
+export type LibrarySettings = z.infer<typeof librarySettingsSchema>;
+
+export const openLibraryRequestSchema = z.object({
+  folder: z.string().startsWith("/"),
+  preset: z.string().min(1).nullable(),
+  album: z.string().trim().min(1).nullable(),
+});
+export type OpenLibraryRequest = z.infer<typeof openLibraryRequestSchema>;
+
+export interface LibrarySummary {
+  folder: string;
+  name: string;
+  preset: string | null;
+  album: string | null;
+}
+
+export interface LibrariesView {
+  current: string | null;
+  libraries: LibrarySummary[];
+  presets: Preset[];
+  keys: KeyBindings;
+}
+
+export interface PhotoDetails {
+  camera: string | null;
+  lens: string | null;
+  aperture: number | null;
+  exposureTime: number | null;
+  iso: number | null;
+  focalLength: number | null;
+  latitude: number | null;
+  longitude: number | null;
+}
+
+export const editRequestSchema = z.discriminatedUnion("source", [
+  z.object({ source: z.literal("manual"), edit: editSchema }),
+  z.object({ source: z.literal("automatic") }),
+  z.object({ source: z.literal("original") }),
+  z.object({ source: z.literal("restored") }),
+]);
+export type EditRequest = z.infer<typeof editRequestSchema>;
+
+export interface PhotoView {
+  id: number;
+  name: string;
+  folder: string;
+  takenAt: string | null;
+  rating: Rating | null;
+  editSource: EditSource;
+  editVersion: number;
+  published: boolean;
+  hasRaw: boolean;
+}
+
+export interface PhotoEdit {
+  source: EditSource;
+  edit: Edit;
+}
+
+export type ImportPhase = "checking" | "copying" | "done" | "failed";
+
+export interface ImportProgress {
+  card: string;
+  phase: ImportPhase;
+  filesDone: number;
+  filesTotal: number;
+  bytesDone: number;
+  bytesTotal: number;
+  imported: number;
+  alreadyImported: number;
+  error: string | null;
+}
+
+export interface TaskProgress {
+  isRunning: boolean;
+  done: number;
+  total: number;
+  problem: string | null;
+}
+
+export interface Card {
+  path: string;
+  usedBytes: number;
+  totalBytes: number;
+}
+
+export interface LibraryStatus {
+  name: string;
+  folder: string;
+  cards: Card[];
+  files: number;
+  filesInOnePlace: number;
+  mirror: "not configured" | "disconnected" | "connected";
+  mirrorProblem: string | null;
+  activeImport: ImportProgress | null;
+  backup: (TaskProgress & { waiting: number }) | null;
+  publishing: (TaskProgress & { waiting: number; album: string }) | null;
+  refining: (TaskProgress & { waiting: number }) | null;
+}

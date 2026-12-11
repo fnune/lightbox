@@ -1,0 +1,61 @@
+# Engineering principles
+
+## Stack
+
+- TypeScript on Node 22: the server and the browser share types, and `node:sqlite` needs no dependency.
+- Hono for HTTP, React and Vite for the browser, sharp for images, the `exiftool` binary for metadata.
+- pnpm, Biome, Vitest. Biome comes from nixpkgs, since the npm binary does not run on NixOS.
+- Runs on a laptop, installed as a Nix package.
+- Dependencies are updated by hand with `just update`.
+
+## Photos are irreplaceable
+
+- Nothing writes to or deletes from a camera card.
+- A file is never overwritten. A copy is written under a temporary name, compared by SHA-256, then renamed.
+- A copy is recorded only after it was verified, and the app calls files safe only from those records.
+- Every step can be interrupted and repeated. Pending work is derived from what the database lacks, not kept in a queue.
+- Importing, sorting and editing work offline. Only backup and publishing may need a network.
+
+## Calm app
+
+- A feature earns its place or it does not ship.
+- Plain copy, ordinary words, predictable defaults.
+- Failures say what happened and what to do next, and never blame the user.
+
+## Prior art
+
+- Before designing a feature, a screen or a workflow, study how the best software for it does the job, commercial included: Lightroom Classic and Photo Mechanic for importing and culling, Lightroom and darktable for editing, Immich and Apple Photos for browsing.
+- Name the one or two apps a design borrows from, and what it leaves out.
+- Prefer what photographers already know (keys, terms, layouts, overlays such as red and blue clipping) and depart from it only for a stated reason.
+- When memory is unsure or may be outdated, check current docs or screenshots, and say which.
+- Borrow ideas and interaction patterns, never names, branding, art or copy.
+- `docs/prior-art.md` compares Lightbox with what runs on Linux. Update it when a feature lands or the comparison goes stale.
+
+## Testability through injection
+
+- The file system, metadata, storage and time sit behind interfaces owned by the domain code that uses them.
+- Decisions are pure functions of their inputs and are unit-tested.
+- `src/server/main.ts` and `src/server/open-library.ts` are the only places that know the concrete implementations. Wire by hand.
+- Tests use hand-written fakes, never mocking libraries.
+
+## Strict types and boundaries
+
+- The compiler runs in strict mode with unchecked index access reported. Escape hatches are fixed, not papered over.
+- Requests, settings, database rows and exiftool output are parsed with zod where they enter.
+- Errors carry context: what was attempted, on what, and what failed. No silent catches.
+- The server listens on `127.0.0.1` only, and refuses requests from other websites.
+
+## Code comments
+
+- Code is self-evident through naming and structure. A test named after the reason replaces a comment.
+
+## Dependencies
+
+- The platform and standard library first. Under 50 lines, write it.
+- Every new dependency needs a reason in its commit message.
+
+## Commits and writing
+
+- Conventional Commits, imperative mood, subject under 72 characters, a body that explains why.
+- No value-judgement words, no AI attribution.
+- Sentence-case headings, no em-dashes, one line per paragraph in markdown.

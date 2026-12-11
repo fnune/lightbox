@@ -1,0 +1,148 @@
+import { mkdir } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import type { Edit } from "../shared/edit.js";
+import { findCards } from "./data/cards.js";
+import { claudeRetoucher } from "./data/claude.js";
+import { exiftoolCaptureTimes, exiftoolDetails } from "./data/exiftool.js";
+import { createRenderer, renderEdit, samplePixels } from "./data/images.js";
+import { immichGallery } from "./data/immich.js";
+import { exists, localFiles } from "./data/local-files.js";
+import { Previews } from "./data/previews.js";
+import { rcloneBackup } from "./data/rclone.js";
+import { secretFrom } from "./data/secret.js";
+import { SqliteLibrary } from "./data/sqlite-library.js";
+import { Edits } from "./domain/edits.js";
+import type { Session } from "./domain/libraries.js";
+import type { ResolvedSettings } from "./domain/settings.js";
+import { Workshop } from "./domain/workshop.js";
+import type { LibraryRoutes } from "./http/app.js";
+
+const pendingWorkInterval = 30_000;
+
+export interface LibrarySession extends Session {
+  routes: LibraryRoutes;
+}
+
+export async function openLibrary(
+  libraryRoot: string,
+  settings: ResolvedSettings,
+  openFolder: (path: string) => void,
+): Promise<LibrarySession> {
+  const stateDirectory = join(libraryRoot, ".lightbox");
+  await mkdir(stateDirectory, { recursive: true });
+  const { mirror: mirrorRoot } = settings;
+  const library = new SqliteLibrary(join(stateDirectory, "library.sqlite"));
+  const previews = new Previews(join(stateDirectory, "previews"));
+
+  async function previewPath(photoId: number): Promise<string | null> {
+    const path = library.jpegPath(photoId);
+    return path === null
+      ? null
+      : previews.path(photoId, join(libraryRoot, path));
+  }
+
+  async function requiredPreview(photoId: number): Promise<string> {
+    const path = await previewPath(photoId);
+    if (path === null) throw new Error(`Photo ${photoId} has no JPEG`);
+    return path;
+  }
+
+  const edits = new Edits(library, async (photoId) =>
+    samplePixels(await requiredPreview(photoId)),
+  );
+
+  async function editFor(photoId: number): Promise<Edit> {
+    const current = await edits.current(photoId);
+    if (current === null) throw new Error(`There is no photo ${photoId}`);
+    return current.edit;
+  }
+
+  const workshop = new Workshop({
+    name: settings.name,
+    libraryRoot,
+    mirrorRoot,
+    files: localFiles,
+    captureTimes: exiftoolCaptureTimes,
+    catalog: library,
+    records: library,
+    now: () => new Date(),
+    findCards,
+    openFolder,
+    isMirrorConnected: async () =>
+      mirrorRoot !== null && (await exists(dirname(mirrorRoot))),
+    backup: settings.backup
+      ? rcloneBackup(
+          libraryRoot,
+          settings.backup.remote,
+          settings.backup.bandwidth,
+        )
+      : null,
+    publisher: settings.immich
+      ? {
+          records: library,
+          gallery: immichGallery(
+            settings.immich.url,
+            secretFrom(settings.immich.keyCommand),
+          ),
+          renderer: createRenderer(libraryRoot),
+          editFor,
+          knownEdit: (photoId) => library.edit(photoId)?.edit ?? null,
+          album: settings.immich.album,
+        }
+      : null,
+    refiner: settings.claude
+      ? {
+          retoucher: claudeRetoucher(
+            secretFrom(settings.claude.keyCommand),
+            requiredPreview,
+          ),
+          automaticallyEdited: () => library.automaticallyEdited(),
+          editFor,
+          saveUnlessChanged: (photoId, edit) =>
+            library.saveRefinedEdit(photoId, edit),
+        }
+      : null,
+  });
+
+  workshop.continuePendingWork();
+  const timer = setInterval(
+    () => workshop.continuePendingWork(),
+    pendingWorkInterval,
+  );
+
+  return {
+    isBusy: () => workshop.isBusy(),
+    stop: () => {
+      clearInterval(timer);
+      library.close();
+    },
+    routes: {
+      photos: () => library.photos(),
+      rate: (photoId, rating) => library.rate(photoId, rating),
+      edit: (photoId) => edits.current(photoId),
+      changeEdit: (photoId, request) => edits.change(photoId, request),
+      originalPreviewPath: previewPath,
+      rawPreviewPath: async (photoId) => {
+        const path = library.rawPath(photoId);
+        return path === null
+          ? null
+          : previews.rawPath(photoId, join(libraryRoot, path));
+      },
+      editedPreview: async (photoId) => {
+        const path = await previewPath(photoId);
+        return path === null
+          ? null
+          : renderEdit(path, await editFor(photoId), 88);
+      },
+      details: async (photoId) => {
+        const path = library.jpegPath(photoId);
+        return path === null ? null : exiftoolDetails(join(libraryRoot, path));
+      },
+      status: () => workshop.status(),
+      startImport: (card) => workshop.startImport(card),
+      openCard: (card) => workshop.openCard(card),
+      startPublishing: () => workshop.startPublishing(),
+      startRefining: () => workshop.startRefining(),
+    },
+  };
+}

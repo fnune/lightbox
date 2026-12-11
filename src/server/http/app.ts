@@ -1,0 +1,264 @@
+import { readFile } from "node:fs/promises";
+import { Hono } from "hono";
+import {
+  cardRequestSchema,
+  type EditRequest,
+  editRequestSchema,
+  type LibrariesView,
+  type LibraryStatus,
+  type OpenLibraryRequest,
+  openLibraryRequestSchema,
+  type PhotoDetails,
+  type PhotoEdit,
+  type PhotoView,
+  type Preset,
+  presetSchema,
+  type Rating,
+  ratingRequestSchema,
+} from "../../shared/api.js";
+import { type KeyBindings, keyBindingsSchema } from "../../shared/keys.js";
+
+export interface LibraryRoutes {
+  photos(): PhotoView[];
+  rate(photoId: number, rating: Rating | null): boolean;
+  edit(photoId: number): Promise<PhotoEdit | null>;
+  changeEdit(photoId: number, request: EditRequest): Promise<PhotoEdit | null>;
+  originalPreviewPath(photoId: number): Promise<string | null>;
+  rawPreviewPath(photoId: number): Promise<string | null>;
+  editedPreview(photoId: number): Promise<Buffer | null>;
+  details(photoId: number): Promise<PhotoDetails | null>;
+  status(): Promise<LibraryStatus>;
+  startImport(card: string): Promise<"started" | "busy" | "unknown card">;
+  openCard(card: string): Promise<boolean>;
+  startPublishing(): boolean;
+  startRefining(): boolean;
+}
+
+export interface LibraryManagement {
+  view(): Promise<LibrariesView>;
+  open(request: OpenLibraryRequest): Promise<void>;
+  pickFolder(start: string | null): Promise<string | null>;
+  savePreset(preset: Preset): Promise<void>;
+  deletePreset(name: string): Promise<void>;
+  saveKeys(keys: KeyBindings): Promise<void>;
+}
+
+export interface AppDependencies {
+  libraries: LibraryManagement;
+  library(): LibraryRoutes | null;
+}
+
+export function createApp({ libraries, library }: AppDependencies): Hono {
+  const app = new Hono();
+
+  app.onError((error, context) => {
+    console.error(`${context.req.method} ${context.req.path}`, error);
+    return context.json({ error: error.message }, 500);
+  });
+
+  app.use("/api/*", async (context, next) => {
+    const origin = context.req.header("origin");
+    if (
+      !isLocal(`http://${context.req.header("host") ?? ""}`) ||
+      (origin !== undefined && !isLocal(origin))
+    ) {
+      return context.json(
+        { error: "Only this computer can use lightbox" },
+        403,
+      );
+    }
+    return next();
+  });
+
+  app.get("/api/libraries", async (context) =>
+    context.json(await libraries.view()),
+  );
+
+  app.post("/api/libraries/open", async (context) => {
+    const request = openLibraryRequestSchema.safeParse(
+      await context.req.json().catch(() => null),
+    );
+    if (!request.success) {
+      return context.json({ error: "Choose a folder for the library" }, 400);
+    }
+    await libraries.open(request.data);
+    return context.body(null, 204);
+  });
+
+  app.post("/api/folders/pick", async (context) => {
+    const body = await context.req.json().catch(() => ({}));
+    const start = typeof body?.start === "string" ? body.start : null;
+    return context.json({ folder: await libraries.pickFolder(start) });
+  });
+
+  app.put("/api/presets", async (context) => {
+    const preset = presetSchema.safeParse(
+      await context.req.json().catch(() => null),
+    );
+    if (!preset.success) {
+      return context.json({ error: describeProblem(preset.error) }, 400);
+    }
+    await libraries.savePreset(preset.data);
+    return context.body(null, 204);
+  });
+
+  app.put("/api/keys", async (context) => {
+    const keys = keyBindingsSchema.safeParse(
+      await context.req.json().catch(() => null),
+    );
+    if (!keys.success) return context.json({ error: "Unknown keys" }, 400);
+    await libraries.saveKeys(keys.data);
+    return context.body(null, 204);
+  });
+
+  app.delete("/api/presets/:name", async (context) => {
+    await libraries.deletePreset(context.req.param("name"));
+    return context.body(null, 204);
+  });
+
+  const routes = new Hono<{ Variables: { library: LibraryRoutes } }>();
+
+  routes.use("*", async (context, next) => {
+    const current = library();
+    if (current === null) {
+      return context.json({ error: "Open a library first" }, 409);
+    }
+    context.set("library", current);
+    return next();
+  });
+
+  routes.get("/status", async (context) =>
+    context.json(await context.var.library.status()),
+  );
+
+  routes.get("/photos", (context) =>
+    context.json(context.var.library.photos()),
+  );
+
+  routes.get("/photos/:id/original", async (context) => {
+    const id = Number(context.req.param("id"));
+    const path = await context.var.library.originalPreviewPath(id);
+    if (path === null) return context.json({ error: "No such photo" }, 404);
+    return jpeg(await readFile(path));
+  });
+
+  routes.get("/photos/:id/raw", async (context) => {
+    const id = Number(context.req.param("id"));
+    const path = await context.var.library.rawPreviewPath(id);
+    if (path === null)
+      return context.json({ error: "No RAW for this photo" }, 404);
+    return jpeg(await readFile(path));
+  });
+
+  routes.get("/photos/:id/edited", async (context) => {
+    const id = Number(context.req.param("id"));
+    const contents = await context.var.library.editedPreview(id);
+    if (contents === null) return context.json({ error: "No such photo" }, 404);
+    return jpeg(contents);
+  });
+
+  routes.get("/photos/:id/details", async (context) => {
+    const id = Number(context.req.param("id"));
+    const details = await context.var.library.details(id);
+    return details === null
+      ? context.json({ error: "No such photo" }, 404)
+      : context.json(details);
+  });
+
+  routes.get("/photos/:id/edit", async (context) => {
+    const edit = await context.var.library.edit(
+      Number(context.req.param("id")),
+    );
+    return edit === null
+      ? context.json({ error: "No such photo" }, 404)
+      : context.json(edit);
+  });
+
+  routes.put("/photos/:id/edit", async (context) => {
+    const request = editRequestSchema.safeParse(
+      await context.req.json().catch(() => null),
+    );
+    if (!request.success) return context.json({ error: "Unknown edit" }, 400);
+    const edit = await context.var.library.changeEdit(
+      Number(context.req.param("id")),
+      request.data,
+    );
+    return edit === null
+      ? context.json({ error: "No such photo" }, 404)
+      : context.json(edit);
+  });
+
+  routes.put("/photos/:id/rating", async (context) => {
+    const request = ratingRequestSchema.safeParse(
+      await context.req.json().catch(() => null),
+    );
+    if (!request.success) return context.json({ error: "Unknown rating" }, 400);
+    const id = Number(context.req.param("id"));
+    return context.var.library.rate(id, request.data.rating)
+      ? context.body(null, 204)
+      : context.json({ error: "No such photo" }, 404);
+  });
+
+  routes.post("/import", async (context) => {
+    const request = cardRequestSchema.safeParse(
+      await context.req.json().catch(() => null),
+    );
+    if (!request.success) return context.json({ error: "No card given" }, 400);
+    const result = await context.var.library.startImport(request.data.card);
+    if (result === "started") return context.body(null, 202);
+    return result === "busy"
+      ? context.json({ error: "An import is already running" }, 409)
+      : context.json({ error: "That card is no longer connected" }, 404);
+  });
+
+  routes.post("/cards/open", async (context) => {
+    const request = cardRequestSchema.safeParse(
+      await context.req.json().catch(() => null),
+    );
+    if (!request.success) return context.json({ error: "No card given" }, 400);
+    return (await context.var.library.openCard(request.data.card))
+      ? context.body(null, 204)
+      : context.json({ error: "That card is no longer connected" }, 404);
+  });
+
+  routes.post("/publish", (context) =>
+    context.var.library.startPublishing()
+      ? context.body(null, 202)
+      : context.json({ error: "The library's preset has no Immich" }, 409),
+  );
+
+  routes.post("/refine", (context) =>
+    context.var.library.startRefining()
+      ? context.body(null, 202)
+      : context.json({ error: "The library's preset has no Claude" }, 409),
+  );
+
+  app.route("/api", routes);
+
+  return app;
+}
+
+function describeProblem(error: {
+  issues: { path: (string | number)[]; message: string }[];
+}): string {
+  return error.issues
+    .map((issue) => `${issue.path.join(".") || "preset"}: ${issue.message}`)
+    .join("; ");
+}
+
+function jpeg(contents: Buffer): Response {
+  return new Response(new Uint8Array(contents), {
+    headers: {
+      "content-type": "image/jpeg",
+      "cache-control": "private, max-age=3600",
+    },
+  });
+}
+
+function isLocal(url: string): boolean {
+  try {
+    return ["localhost", "127.0.0.1"].includes(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+}

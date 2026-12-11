@@ -1,0 +1,36 @@
+import type { Edit } from "../../shared/edit.js";
+import type { Report } from "./background-task.js";
+
+export interface RefinablePhoto {
+  id: number;
+  name: string;
+}
+
+export interface Retoucher {
+  refine(photoId: number, current: Edit): Promise<Edit>;
+}
+
+export interface RefinerDependencies {
+  retoucher: Retoucher;
+  automaticallyEdited(): RefinablePhoto[];
+  editFor(photoId: number): Promise<Edit>;
+  saveUnlessChanged(photoId: number, edit: Edit): void;
+}
+
+export async function refine(
+  {
+    retoucher,
+    automaticallyEdited,
+    editFor,
+    saveUnlessChanged,
+  }: RefinerDependencies,
+  report: Report,
+): Promise<void> {
+  const photos = automaticallyEdited();
+  for (const [index, photo] of photos.entries()) {
+    report(index, photos.length);
+    const current = await editFor(photo.id);
+    saveUnlessChanged(photo.id, await retoucher.refine(photo.id, current));
+  }
+  report(photos.length, photos.length);
+}
