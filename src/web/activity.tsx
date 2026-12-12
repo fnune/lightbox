@@ -242,16 +242,11 @@ function ImportSection({ progress }: { progress: ImportProgress }) {
 export function exportLabel(
   exporting: NonNullable<LibraryStatus["exporting"]>,
 ): string | null {
-  const writes = sum(exporting.targets.map((target) => target.writes));
-  const removals = sum(exporting.targets.map((target) => target.removals));
+  const { writes, removals } = exporting;
   if (writes === 0 && removals === 0) return null;
   if (removals === 0) return `Export ${writes}`;
   if (writes === 0) return `Remove ${removals}`;
   return `Export ${writes}, remove ${removals}`;
-}
-
-function sum(values: number[]): number {
-  return values.reduce((total, value) => total + value, 0);
 }
 
 function describeTarget(
@@ -291,7 +286,7 @@ function ExportSection({
         <Meter
           done={exporting.done}
           total={exporting.total}
-          label={`${exporting.done} of ${exporting.total}`}
+          label={`${exporting.done} of ${exporting.total} files`}
         />
       )}
       <ul className="exports">

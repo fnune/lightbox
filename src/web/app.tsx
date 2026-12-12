@@ -976,10 +976,7 @@ function Workspace({
               onOpenCard={(card) => void attempt(() => openCard(card))}
               onPublish={() => void attempt(startPublishing)}
               onExport={() => {
-                const removals = (status.exporting?.targets ?? []).reduce(
-                  (total, target) => total + target.removals,
-                  0,
-                );
+                const removals = status.exporting?.removals ?? 0;
                 if (removals >= manyRemovals) setConfirmingRemovals(removals);
                 else void attempt(startExporting);
               }}

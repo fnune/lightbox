@@ -8,6 +8,7 @@ import {
 import {
   type ExporterDependencies,
   exportAll,
+  photosIn,
   planExport,
 } from "./exporter.js";
 import { type ImporterDependencies, importCard } from "./importer.js";
@@ -112,23 +113,7 @@ export class Workshop {
       exporting:
         this.dependencies.exporter.targets.length === 0
           ? null
-          : {
-              ...this.exportTask.progress,
-              targets: await Promise.all(
-                this.dependencies.exporter.targets.map(async (target) => {
-                  const plan = planExport(target, this.dependencies.exporter);
-                  return {
-                    name: target.name,
-                    folder: target.folder,
-                    isConnected: await this.dependencies.exporter.files.exists(
-                      target.root,
-                    ),
-                    writes: plan.writes.length,
-                    removals: plan.removals.length,
-                  };
-                }),
-              ),
-            },
+          : await this.exportStatus(),
       publishing: publisher && {
         ...this.publishTask.progress,
         waiting: waitingPhotos(publisher).length,
@@ -198,6 +183,29 @@ export class Workshop {
     this.publishRequested = true;
     void this.publishTask.start();
     return true;
+  }
+
+  private async exportStatus(): Promise<
+    NonNullable<LibraryStatus["exporting"]>
+  > {
+    const { exporter } = this.dependencies;
+    const plans = exporter.targets.map((target) => ({
+      target,
+      plan: planExport(target, exporter),
+    }));
+    return {
+      ...this.exportTask.progress,
+      ...photosIn(plans.map(({ plan }) => plan)),
+      targets: await Promise.all(
+        plans.map(async ({ target, plan }) => ({
+          name: target.name,
+          folder: target.folder,
+          isConnected: await exporter.files.exists(target.root),
+          writes: plan.writes.length,
+          removals: plan.removals.length,
+        })),
+      ),
+    };
   }
 
   startExporting(): boolean {

@@ -115,7 +115,18 @@ export function planExport(
   };
 }
 
-export class TargetMissing extends Error {}
+export function photosIn(plans: ExportPlan[]): {
+  writes: number;
+  removals: number;
+} {
+  const writes = new Set(
+    plans.flatMap((plan) => plan.writes.map(({ id }) => id)),
+  );
+  const removals = new Set(
+    plans.flatMap((plan) => plan.removals.map(({ photoId }) => photoId)),
+  );
+  return { writes: writes.size, removals: removals.size };
+}
 
 export async function exportAll(
   dependencies: ExporterDependencies,

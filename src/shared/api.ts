@@ -227,6 +227,8 @@ export interface LibraryStatus {
   backup: (TaskProgress & { waiting: number }) | null;
   exporting:
     | (TaskProgress & {
+        writes: number;
+        removals: number;
         targets: {
           name: string;
           folder: string;

@@ -9,6 +9,7 @@ import {
   type ExportWrite,
   exportAll,
   fileNameOf,
+  photosIn,
   planExport,
 } from "./exporter.js";
 
@@ -119,6 +120,19 @@ describe("exporting", () => {
       false,
       true,
     ]);
+  });
+
+  it("counts photos once however many exports they go to", async () => {
+    const { records, dependencies } = setUp([photo(1), photo(2)]);
+    await exportAll(dependencies, report);
+    records.photos = [photo(1), photo(3)];
+    const web = { ...target, name: "Web", folder: "/exports/web" };
+    expect(
+      photosIn([
+        planExport(target, dependencies),
+        planExport(web, dependencies),
+      ]),
+    ).toEqual({ writes: 2, removals: 1 });
   });
 
   it("removes the files of photos no longer kept", async () => {
