@@ -4,6 +4,7 @@ import {
   type Ref,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -31,9 +32,17 @@ export function aspectOf(photo: PhotoView): number {
   return measurement ? measurement.width / measurement.height : 1.5;
 }
 
-function useWidth(): [Ref<HTMLDivElement>, number] {
+let lastScroll = 0;
+
+function useWidth(): [
+  Ref<HTMLDivElement>,
+  number,
+  { current: HTMLDivElement | null },
+] {
   const [width, setWidth] = useState(0);
+  const element = useRef<HTMLDivElement | null>(null);
   const measure = useCallback((target: HTMLDivElement | null) => {
+    element.current = target;
     if (!target) return;
     const observer = new ResizeObserver(() =>
       setWidth(target.clientWidth - gridPadding * 2),
@@ -41,7 +50,7 @@ function useWidth(): [Ref<HTMLDivElement>, number] {
     observer.observe(target);
     return () => observer.disconnect();
   }, []);
-  return [measure, width];
+  return [measure, width, element];
 }
 
 export function Grid({
@@ -64,7 +73,13 @@ export function Grid({
   imageOf?: (photo: PhotoView) => string;
 }) {
   const selected = useRef<HTMLButtonElement>(null);
-  const [container, width] = useWidth();
+  const [container, width, element] = useWidth();
+  const isLaidOut = width > 0;
+  useLayoutEffect(() => {
+    if (!isLaidOut) return;
+    if (element.current) element.current.scrollTop = lastScroll;
+    showWithCaption(selected.current);
+  }, [isLaidOut, element]);
   useEffect(() => {
     if (currentId !== null) showWithCaption(selected.current);
   }, [currentId]);
@@ -93,6 +108,9 @@ export function Grid({
     <div
       ref={container}
       className="grid"
+      onScroll={(event) => {
+        lastScroll = event.currentTarget.scrollTop;
+      }}
       style={
         {
           "--cell-gap": `${spacing.cellGap}px`,
