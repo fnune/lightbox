@@ -37,7 +37,6 @@
 - Prefer what photographers already know (keys, terms, layouts, overlays such as red and blue clipping) and depart from it only for a stated reason.
 - When memory is unsure or may be outdated, check current docs or screenshots, and say which.
 - Borrow ideas and interaction patterns, never names, branding, art or copy.
-- `docs/prior-art.md` compares Lightbox with what runs on Linux. Update it when a feature lands or the comparison goes stale.
 
 ## Testability through injection
 
