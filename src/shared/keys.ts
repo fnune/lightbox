@@ -3,8 +3,8 @@ import { z } from "zod";
 export const actions = {
   pick: { label: "Pick", keys: ["p"] },
   pickNext: { label: "Pick, then next photo", keys: ["Shift+p"] },
-  great: { label: "Great", keys: ["5"] },
-  greatNext: { label: "Great, then next photo", keys: ["Shift+5"] },
+  great: { label: "Mark great", keys: ["5"] },
+  greatNext: { label: "Mark great, then next photo", keys: ["Shift+5"] },
   reject: { label: "Reject", keys: ["x"] },
   rejectNext: { label: "Reject, then next photo", keys: ["Shift+x"] },
   clear: { label: "Clear rating", keys: ["u"] },
@@ -14,9 +14,12 @@ export const actions = {
     label: "Pick this, reject the unrated rest, then next group",
     keys: ["Alt+Shift+p"],
   },
-  greatOnly: { label: "Great this, reject the unrated rest", keys: ["Alt+5"] },
+  greatOnly: {
+    label: "Mark this great, reject the unrated rest",
+    keys: ["Alt+5"],
+  },
   greatOnlyNext: {
-    label: "Great this, reject the unrated rest, then next group",
+    label: "Mark this great, reject the unrated rest, then next group",
     keys: ["Alt+Shift+5"],
   },
   rejectGroup: { label: "Reject the group's unrated frames", keys: ["Alt+x"] },

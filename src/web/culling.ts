@@ -47,12 +47,12 @@ export const groupActions: Partial<
   greatOnly: {
     action: "greatOnly",
     thenNext: false,
-    label: "Great this, reject the rest",
+    label: "Mark this great, reject the rest",
   },
   greatOnlyNext: {
     action: "greatOnly",
     thenNext: true,
-    label: "Great this, reject the rest",
+    label: "Mark this great, reject the rest",
   },
   rejectGroup: {
     action: "rejectGroup",

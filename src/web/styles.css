@@ -72,8 +72,8 @@ button.danger {
 
 kbd {
   display: inline-block;
-  min-width: 1.6em;
-  padding: 4px 4px;
+  min-width: calc(1cap + 8px);
+  padding: 4px 3px;
   border: 1px solid color-mix(in srgb, currentcolor 35%, transparent);
   border-radius: 3px;
   color: color-mix(in srgb, currentcolor 75%, transparent);

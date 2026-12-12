@@ -22,7 +22,7 @@ const modes: Record<"plain" | "shift" | "alt" | "altShift", Mode> = {
     note: null,
     entries: [
       { action: "pick", label: "Pick" },
-      { action: "great", label: "Great" },
+      { action: "great", label: "Mark great" },
       { action: "reject", label: "Reject" },
       { action: "clear", label: "Clear" },
       { action: "compare", label: "Compare" },
@@ -38,7 +38,7 @@ const modes: Record<"plain" | "shift" | "alt" | "altShift", Mode> = {
     note: "then next photo",
     entries: [
       { action: "pickNext", label: "Pick" },
-      { action: "greatNext", label: "Great" },
+      { action: "greatNext", label: "Mark great" },
       { action: "rejectNext", label: "Reject" },
       { action: "clearNext", label: "Clear" },
     ],
@@ -48,7 +48,7 @@ const modes: Record<"plain" | "shift" | "alt" | "altShift", Mode> = {
     note: null,
     entries: [
       { action: "pickOnly", label: "Pick this, reject the rest" },
-      { action: "greatOnly", label: "Great this, reject the rest" },
+      { action: "greatOnly", label: "Mark this great, reject the rest" },
       { action: "rejectGroup", label: "Reject the unrated" },
       { action: "clearGroup", label: "Clear all" },
       { action: "previousGroup", label: "Previous group" },
@@ -60,7 +60,7 @@ const modes: Record<"plain" | "shift" | "alt" | "altShift", Mode> = {
     note: "then next group",
     entries: [
       { action: "pickOnlyNext", label: "Pick this, reject the rest" },
-      { action: "greatOnlyNext", label: "Great this, reject the rest" },
+      { action: "greatOnlyNext", label: "Mark this great, reject the rest" },
       { action: "rejectGroupNext", label: "Reject the unrated" },
       { action: "clearGroupNext", label: "Clear all" },
     ],
