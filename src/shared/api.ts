@@ -2,6 +2,7 @@ import { z } from "zod";
 import { type Edit, type EditSource, editSchema } from "./edit.js";
 import type { KeyBindings } from "./keys.js";
 import type { Measurement } from "./measurements.js";
+import type { Suggestion } from "./suggestions.js";
 
 export const ratingSchema = z.enum(["yes", "no", "great"]);
 export type Rating = z.infer<typeof ratingSchema>;
@@ -90,9 +91,13 @@ export interface PhotoView {
   hasRaw: boolean;
   group: number;
   measurement: Measurement | null;
+  suggested: Omit<Suggestion, "photoId"> | null;
 }
 
-export type CatalogPhoto = Omit<PhotoView, "group" | "measurement">;
+export type CatalogPhoto = Omit<
+  PhotoView,
+  "group" | "measurement" | "suggested"
+>;
 
 export interface PhotoEdit {
   source: EditSource;

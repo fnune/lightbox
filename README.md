@@ -33,6 +33,8 @@ After an import, Lightbox measures every photo on the laptop, one at a time, whi
 
 Consecutive photos taken at most 3 seconds apart whose [difference hashes](https://www.hackerfactor.com/blog/index.php?/archives/529-Kind-of-Like-That.html) differ in at most 12 of 64 bits form a group: a burst, or a few tries at the same picture.
 
+In each group Lightbox suggests one photo, scored against the others: detail beyond what noise explains, a penalty for shake, for clipping above 2% and for more noise than the quietest frame. The reason names what decided it, such as "Sharpest face of 4". When the best two score within 0.1 of each other, the group is a close call. A suggestion never rates a photo.
+
 ## Keys
 
 The defaults follow Lightroom. Change them in Keys, in the library menu.

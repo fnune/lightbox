@@ -1,4 +1,5 @@
 import type { Measurement } from "../../shared/measurements.js";
+import { type Suggestion, suggest } from "../../shared/suggestions.js";
 
 export const burstGapSeconds = 3;
 export const similarHashBits = 12;
@@ -62,8 +63,13 @@ export function groupPhotos(photos: Groupable[]): number[][] {
 export function withGroups<P extends { id: number; takenAt: string | null }>(
   photos: P[],
   measurements: Map<number, Measurement>,
-): (P & { group: number; measurement: Measurement | null })[] {
+): (P & {
+  group: number;
+  measurement: Measurement | null;
+  suggested: Omit<Suggestion, "photoId"> | null;
+})[] {
   const groupOf = new Map<number, number>();
+  const suggestions = new Map<number, Omit<Suggestion, "photoId">>();
   const groupable = photos.map(({ id, takenAt }) => ({
     id,
     takenAt,
@@ -71,10 +77,21 @@ export function withGroups<P extends { id: number; takenAt: string | null }>(
   }));
   for (const group of groupPhotos(groupable)) {
     for (const id of group) groupOf.set(id, group[0] ?? id);
+    const suggestion = suggest(
+      group.map((photoId) => ({
+        photoId,
+        measurement: measurements.get(photoId) ?? null,
+      })),
+    );
+    if (suggestion) {
+      const { photoId, ...rest } = suggestion;
+      suggestions.set(photoId, rest);
+    }
   }
   return photos.map((photo) => ({
     ...photo,
     group: groupOf.get(photo.id) ?? photo.id,
     measurement: measurements.get(photo.id) ?? null,
+    suggested: suggestions.get(photo.id) ?? null,
   }));
 }

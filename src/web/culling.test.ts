@@ -15,6 +15,7 @@ function photo(id: number, rating: Rating | null): PhotoView {
     hasRaw: false,
     group: id,
     measurement: null,
+    suggested: null,
   };
 }
 

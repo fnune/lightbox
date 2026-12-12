@@ -1,0 +1,86 @@
+import { describe, expect, it } from "vitest";
+import type { Measurement } from "./measurements.js";
+import { closeCallMargin, detailBeyondNoise, suggest } from "./suggestions.js";
+
+function measured(changes: Partial<Measurement>): Measurement {
+  return {
+    sharpness: 1000,
+    region: "frame",
+    anisotropy: 1,
+    blurAngle: 0,
+    noise: 2,
+    highlights: 0,
+    shadows: 0,
+    faces: [],
+    dhash: "0000000000000000",
+    ...changes,
+  };
+}
+
+function group(...measurements: (Measurement | null)[]) {
+  return measurements.map((measurement, index) => ({
+    photoId: index + 1,
+    measurement,
+  }));
+}
+
+describe("suggest", () => {
+  it("picks the sharpest frame and says so", () => {
+    expect(
+      suggest(
+        group(
+          measured({ sharpness: 300 }),
+          measured({}),
+          measured({ sharpness: 20 }),
+        ),
+      ),
+    ).toEqual({ photoId: 2, reason: "Sharpest of 3", closeCall: false });
+  });
+
+  it("names faces when sharpness was measured on them", () => {
+    expect(
+      suggest(
+        group(
+          measured({ region: "faces", sharpness: 2000 }),
+          measured({ region: "faces" }),
+        ),
+      )?.reason,
+    ).toBe("Sharpest face of 2");
+  });
+
+  it("passes over a shaken frame that still has strong edges", () => {
+    expect(
+      suggest(
+        group(measured({ sharpness: 1200, anisotropy: 8 }), measured({})),
+      ),
+    ).toMatchObject({ photoId: 2, reason: "Steadiest of 2" });
+  });
+
+  it("passes over blown highlights", () => {
+    expect(
+      suggest(
+        group(measured({ highlights: 0.4 }), measured({ sharpness: 950 })),
+      ),
+    ).toMatchObject({ photoId: 2, reason: "Least clipping of 2" });
+  });
+
+  it("does not take noise for detail", () => {
+    const noisy = measured({ sharpness: 1500, noise: 7 });
+    expect(detailBeyondNoise(noisy)).toBeLessThan(1000);
+    expect(suggest(group(noisy, measured({})))?.photoId).toBe(2);
+  });
+
+  it(`calls it close when the best two are within ${closeCallMargin}`, () => {
+    expect(
+      suggest(group(measured({}), measured({ sharpness: 980 })))?.closeCall,
+    ).toBe(true);
+  });
+
+  it("waits until every photo of the group is measured", () => {
+    expect(suggest(group(measured({}), null))).toBeNull();
+  });
+
+  it("suggests nothing for a photo on its own", () => {
+    expect(suggest(group(measured({})))).toBeNull();
+  });
+});
