@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { justify, type LayoutItem } from "./layout";
+import {
+  continuesOnNextRow,
+  justify,
+  type LayoutItem,
+  type Row,
+} from "./layout";
 
 const spacing = { cellGap: 4, boxGap: 10, boxPadding: 6 };
 const landscape = (id: number, group: number | null = null): LayoutItem => ({
@@ -75,6 +80,29 @@ describe("justify", () => {
     );
     expect(starts.filter(Boolean)).toHaveLength(1);
     expect(starts[0]).toBe(true);
+  });
+
+  it("marks a group as continuing only where its next frames start the next row", () => {
+    const group = Array.from({ length: 12 }, (_, index) =>
+      landscape(index + 1, 3),
+    );
+    const laid = justify(group, 1000, 150, spacing);
+    expect(continuesOnNextRow(laid, 0)).toBe(true);
+    expect(continuesOnNextRow(laid, laid.length - 1)).toBe(false);
+  });
+
+  it("does not mark a group as continuing when the filter only hides its other frames", () => {
+    const laid = justify([landscape(1, 3)], 1000, 150, spacing);
+    expect(continuesOnNextRow(laid, 0)).toBe(false);
+  });
+
+  it("does not mark a group as continuing when another group starts the next row", () => {
+    const row = (group: number, startsGroup: boolean): Row => ({
+      height: 150,
+      segments: [{ group, startsGroup, cells: [] }],
+    });
+    expect(continuesOnNextRow([row(3, true), row(4, true)], 0)).toBe(false);
+    expect(continuesOnNextRow([row(3, true), row(3, false)], 0)).toBe(true);
   });
 
   it("narrows a panorama so it never overflows the row", () => {

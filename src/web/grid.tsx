@@ -11,7 +11,7 @@ import type { PhotoView } from "../shared/api";
 import { thumbnailUrl } from "./api";
 import { ClippingOverlay } from "./clipping";
 import type { GridSection, PickKind } from "./culling";
-import { justify, type LayoutItem } from "./layout";
+import { continuesOnNextRow, justify, type LayoutItem } from "./layout";
 import { RatingIcon } from "./marks";
 import { type Extend, extendOf } from "./selection";
 import {
@@ -104,7 +104,7 @@ export function Grid({
         } as CSSProperties
       }
     >
-      {rows.map((row) => (
+      {rows.map((row, rowIndex) => (
         <div key={row.segments[0]?.cells[0]?.id} className="grid-row">
           {row.segments.map((segment) => {
             const group =
@@ -120,7 +120,8 @@ export function Grid({
                 data-pick={group?.pick?.kind}
                 data-continued={group && !segment.startsGroup ? "" : undefined}
                 data-continues={
-                  group && first - 1 + segment.cells.length < group.size
+                  segment === row.segments.at(-1) &&
+                  continuesOnNextRow(rows, rowIndex)
                     ? ""
                     : undefined
                 }

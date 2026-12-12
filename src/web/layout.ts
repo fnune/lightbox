@@ -116,3 +116,15 @@ export function justify(
     return { height, segments };
   });
 }
+
+export function continuesOnNextRow(rows: Row[], rowIndex: number): boolean {
+  const last = rows[rowIndex]?.segments.at(-1);
+  const next = rows[rowIndex + 1]?.segments[0];
+  return (
+    last !== undefined &&
+    next !== undefined &&
+    last.group !== null &&
+    next.group === last.group &&
+    !next.startsGroup
+  );
+}
