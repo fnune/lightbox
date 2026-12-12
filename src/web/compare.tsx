@@ -3,6 +3,7 @@ import type { PhotoView } from "../shared/api";
 import type { Face } from "../shared/measurements";
 import { editedUrl } from "./api";
 import { compareInGroup, pickOf } from "./culling";
+import { aspectOf } from "./grid";
 import { Issue, RatingIcon } from "./marks";
 import { groupCaption, percent, plural } from "./wording";
 
@@ -18,7 +19,6 @@ export function Compare({
   imageOf?: (photo: PhotoView) => string;
 }) {
   const pick = pickOf(members);
-  const [aspects, setAspects] = useState<Record<number, number>>({});
   return (
     <div className="compare">
       <p className="compare-caption">
@@ -29,7 +29,7 @@ export function Compare({
         {members.map((photo) => {
           const comparison = compareInGroup(photo, members);
           const face = largestFace(photo.measurement?.faces ?? []);
-          const aspect = aspects[photo.id] ?? 1.5;
+          const aspect = aspectOf(photo);
           return (
             <button
               key={photo.id}
@@ -41,17 +41,7 @@ export function Compare({
               onClick={() => onSelect(photo)}
             >
               <span className="candidate-photo">
-                <img
-                  src={imageOf(photo)}
-                  alt={photo.name}
-                  onLoad={(event) => {
-                    const { naturalWidth, naturalHeight } = event.currentTarget;
-                    setAspects((known) => ({
-                      ...known,
-                      [photo.id]: naturalWidth / naturalHeight,
-                    }));
-                  }}
-                />
+                <img src={imageOf(photo)} alt={photo.name} />
                 {face && <FaceCrop url={imageOf(photo)} face={face} />}
               </span>
               <span className="measures candidate-measures">

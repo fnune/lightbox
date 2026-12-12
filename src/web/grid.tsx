@@ -1,9 +1,41 @@
-import { type Ref, useEffect, useRef } from "react";
+import {
+  type CSSProperties,
+  type Ref,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { PhotoView } from "../shared/api";
 import { editedUrl } from "./api";
 import type { GridSection } from "./culling";
+import { justify, type LayoutItem } from "./layout";
 import { RatingIcon } from "./marks";
 import { groupCaption, plural } from "./wording";
+
+const spacing = { cellGap: 4, boxGap: 10, boxPadding: 6 };
+const targetHeight = 150;
+const gridPadding = 12;
+
+export function aspectOf(photo: PhotoView): number {
+  const { measurement } = photo;
+  return measurement ? measurement.width / measurement.height : 1.5;
+}
+
+function useWidth(): [Ref<HTMLDivElement>, number] {
+  const element = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const target = element.current;
+    if (!target) return;
+    const observer = new ResizeObserver(() =>
+      setWidth(target.clientWidth - gridPadding * 2),
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, []);
+  return [element, width];
+}
 
 export function Grid({
   sections,
@@ -19,50 +51,96 @@ export function Grid({
   imageOf?: (photo: PhotoView) => string;
 }) {
   const selected = useRef<HTMLButtonElement>(null);
+  const [container, width] = useWidth();
   useEffect(() => {
     selected.current?.scrollIntoView({ block: "nearest" });
   }, [currentId]);
 
   if (sections.length === 0) return <p className="empty">Nothing here.</p>;
-  const cell = (photo: PhotoView) => (
-    <GridCell
-      key={photo.id}
-      ref={photo.id === currentId ? selected : undefined}
-      photo={photo}
-      imageUrl={imageOf(photo)}
-      isCurrent={photo.id === currentId}
-      onClick={() => onSelect(photo)}
-      onDoubleClick={() => onOpen(photo)}
-    />
-  );
+
+  const photos = new Map<number, PhotoView>();
+  const groups = new Map<number, Extract<GridSection, { kind: "group" }>>();
+  const items = sections.flatMap((section): LayoutItem[] => {
+    if (section.kind === "photo") {
+      photos.set(section.photo.id, section.photo);
+      return [
+        { id: section.photo.id, aspect: aspectOf(section.photo), group: null },
+      ];
+    }
+    const key = section.members[0]?.id ?? 0;
+    groups.set(key, section);
+    return section.members.map((member) => {
+      photos.set(member.id, member);
+      return { id: member.id, aspect: aspectOf(member), group: key };
+    });
+  });
+  const rows = width > 0 ? justify(items, width, targetHeight, spacing) : [];
+
   return (
-    <div className="grid">
-      {sections.map((section) =>
-        section.kind === "photo" ? (
-          <div
-            key={`photo-${section.photo.id}`}
-            className="group"
-            data-single=""
-          >
-            <p className="group-caption" aria-hidden="true" />
-            {cell(section.photo)}
-          </div>
-        ) : (
-          <div
-            key={`group-${section.members[0]?.id}`}
-            className="group"
-            data-pick={section.pick?.kind}
-          >
-            <p
-              className="group-caption"
-              title={`${groupCaption(section.size, section.pick)}, ${plural(section.size, "frame")}`}
-            >
-              {groupCaption(section.size, section.pick)}
-            </p>
-            {section.members.map(cell)}
-          </div>
-        ),
-      )}
+    <div
+      ref={container}
+      className="grid"
+      style={
+        {
+          "--cell-gap": `${spacing.cellGap}px`,
+          "--box-gap": `${spacing.boxGap}px`,
+          "--box-padding": `${spacing.boxPadding}px`,
+          "--grid-padding": `${gridPadding}px`,
+        } as CSSProperties
+      }
+    >
+      {rows.map((row) => (
+        <div key={row.segments[0]?.cells[0]?.id} className="grid-row">
+          {row.segments.map((segment) => {
+            const group =
+              segment.group === null ? undefined : groups.get(segment.group);
+            const caption =
+              group && segment.startsGroup
+                ? groupCaption(group.size, group.pick)
+                : null;
+            return (
+              <div
+                key={segment.cells[0]?.id}
+                className="group"
+                data-single={group ? undefined : ""}
+                data-pick={group?.pick?.kind}
+                data-continued={group && !segment.startsGroup ? "" : undefined}
+              >
+                <p
+                  className="group-caption"
+                  aria-hidden={caption === null || undefined}
+                  title={
+                    caption && group
+                      ? `${caption}, ${plural(group.size, "frame")}`
+                      : undefined
+                  }
+                >
+                  {caption}
+                </p>
+                <div className="group-cells">
+                  {segment.cells.map(({ id, width: cellWidth }) => {
+                    const photo = photos.get(id);
+                    if (!photo) return null;
+                    return (
+                      <GridCell
+                        key={id}
+                        ref={id === currentId ? selected : undefined}
+                        photo={photo}
+                        imageUrl={imageOf(photo)}
+                        isCurrent={id === currentId}
+                        width={cellWidth}
+                        height={row.height}
+                        onClick={() => onSelect(photo)}
+                        onDoubleClick={() => onOpen(photo)}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ))}
     </div>
   );
 }
@@ -72,6 +150,8 @@ export function GridCell({
   photo,
   imageUrl,
   isCurrent,
+  width,
+  height,
   onClick,
   onDoubleClick,
 }: {
@@ -79,6 +159,8 @@ export function GridCell({
   photo: PhotoView;
   imageUrl: string;
   isCurrent: boolean;
+  width?: number;
+  height?: number;
   onClick?: () => void;
   onDoubleClick?: () => void;
 }) {
@@ -89,10 +171,20 @@ export function GridCell({
       className="cell"
       aria-current={isCurrent || undefined}
       data-rating={photo.rating ?? "unrated"}
+      style={width === undefined ? undefined : { width }}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
     >
-      <img src={imageUrl} alt={photo.name} loading="lazy" />
+      <img
+        src={imageUrl}
+        alt={photo.name}
+        loading="lazy"
+        style={
+          height === undefined
+            ? { aspectRatio: aspectOf(photo) }
+            : { height, aspectRatio: "auto" }
+        }
+      />
       <span className="name">
         <RatingIcon rating={photo.rating} />
         <span className="mono">{photo.name}</span>

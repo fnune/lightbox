@@ -181,7 +181,15 @@ function tall(
   group: number,
   changes: Partial<PhotoView> = {},
 ): PhotoView {
-  return photo(id, { ...morning, portrait: true }, { group, ...changes });
+  return photo(
+    id,
+    { ...morning, portrait: true },
+    {
+      group,
+      measurement: measurement({ width: 4000, height: 6000 }),
+      ...changes,
+    },
+  );
 }
 
 function Example({
@@ -356,9 +364,10 @@ export function Showcase() {
       <section>
         <h2>Landscape and portrait</h2>
         <p>
-          The X-T4 shoots 3:2, held either way. Every photo sits in the same 3:2
-          frame, so a portrait one keeps the row's height and shows dark bands
-          at its sides, and photos line up whether they are in a group or not.
+          The X-T4 shoots 3:2, held either way. Every row has one height and
+          each photo keeps its own shape in it, so a portrait one is narrower,
+          nothing is cropped or banded, and rows line up whether photos are in a
+          group or not.
         </p>
         <div className="example-flow">
           <Photos
@@ -368,7 +377,13 @@ export function Showcase() {
               tall(12, 12, {
                 suggested: { reason: "Sharpest face of 3", closeCall: false },
               }),
-              tall(13, 12, { measurement: measurement({ sharpness: 200 }) }),
+              tall(13, 12, {
+                measurement: measurement({
+                  sharpness: 200,
+                  width: 4000,
+                  height: 6000,
+                }),
+              }),
               {
                 ...sharp,
                 id: 14,
