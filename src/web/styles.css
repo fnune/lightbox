@@ -497,7 +497,7 @@ aside p {
   flex-direction: column;
   gap: var(--space-3);
   min-height: 0;
-  height: 100%;
+  height: calc(100% - 2 * var(--space-5));
   box-sizing: border-box;
   margin: var(--space-5);
   padding: var(--space-3);
@@ -1044,7 +1044,8 @@ aside p {
 }
 
 .candidate-name .mono {
-  overflow: hidden;
+  overflow: clip;
+  overflow-clip-margin: 0.3em;
   text-overflow: ellipsis;
   text-box: trim-both cap alphabetic;
 }
