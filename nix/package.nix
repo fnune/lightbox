@@ -50,7 +50,7 @@ stdenv.mkDerivation (finalAttrs: {
     (makeDesktopItem {
       name = "lightbox";
       desktopName = "Lightbox";
-      comment = "Import, sort and publish photos";
+      comment = "Import, sort and export photos";
       exec = "lightbox --open";
       icon = "camera-photo";
       categories = [
@@ -86,7 +86,7 @@ stdenv.mkDerivation (finalAttrs: {
   '';
 
   meta = {
-    description = "Import, sort, edit and publish camera photos";
+    description = "Import, sort, edit and export camera photos";
     mainProgram = "lightbox";
     platforms = lib.platforms.linux;
   };

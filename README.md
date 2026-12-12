@@ -1,6 +1,6 @@
 # Lightbox
 
-Lightbox imports photos from a camera card, groups the bursts, helps you pick the keepers with the keyboard, edits them lightly, backs them up and publishes them to [Immich](https://immich.app). It runs on your computer, and everything but backup and publishing works offline.
+Lightbox imports photos from a camera card, groups the bursts, helps you pick the keepers with the keyboard, edits them lightly, backs them up and exports them to folders, ready for a synced folder, a photo server or the web. It runs on your computer, and everything but backup works offline.
 
 ![The grid: bursts sit in one box with the auto-pick first](docs/screenshots/grid.jpg)
 
@@ -10,7 +10,7 @@ Lightbox imports photos from a camera card, groups the bursts, helps you pick th
 - Measures faces, sharpness, shake, noise and clipping on this computer, groups bursts, and suggests the best frame of each group. See [measurements](docs/measurements.md).
 - Compares a group side by side, each frame with its largest face enlarged.
 - Gives every photo a light automatic edit that you can change, straighten and crop, one photo at a time or a selection at once, with presets. Edits never change the imported files.
-- Copies the library to a second disk and an rclone remote, exports the picks with their edits to folders at the sizes you choose, and publishes them to an Immich album.
+- Copies the library to a second disk and an rclone remote, and exports the picks with their edits to folders at the sizes you choose.
 - Optionally asks a model, on this computer or hosted, to choose between frames that are hard to tell apart.
 
 ![Compare: the frames of a group side by side, faces enlarged](docs/screenshots/compare.jpg)
@@ -46,7 +46,7 @@ Change them in Keys, in the library menu.
 
 ## Settings
 
-Profiles hold what libraries share: a second disk, an rclone remote, an Immich server and a model. Keys go to the desktop keyring. See [settings](docs/settings.md).
+Profiles hold what libraries share: a second disk, exports, an rclone remote and a model. Keys go to the desktop keyring. See [settings](docs/settings.md).
 
 ## Development
 

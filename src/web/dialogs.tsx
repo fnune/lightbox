@@ -47,7 +47,6 @@ export function Modal({ title, onClose, children }: ModalProps) {
 export interface LibraryForm {
   folder: string;
   profile: string | null;
-  album: string | null;
 }
 
 interface LibraryDialogProps {
@@ -126,16 +125,6 @@ export function LibraryDialog({
               {profile ? "Edit" : "New"}
             </button>
           </span>
-        </label>
-        <label>
-          <span>Immich album</span>
-          <input
-            value={form.album ?? ""}
-            placeholder={name}
-            onChange={(event) =>
-              setForm({ ...form, album: event.target.value.trim() || null })
-            }
-          />
         </label>
         {problem && <p role="alert">{problem}</p>}
         <div className="actions">
@@ -296,10 +285,6 @@ export function ProfileDialog({
   );
   const [remote, setRemote] = useState(initial?.backup?.remote ?? "");
   const [bandwidth, setBandwidth] = useState(initial?.backup?.bandwidth ?? "");
-  const [immichUrl, setImmichUrl] = useState(initial?.immich?.url ?? "");
-  const [immichKey, setImmichKey] = useState(
-    initial?.immich?.keyCommand?.join(" ") ?? "",
-  );
   const initialProvider = providerOf(initial);
   const [providerType, setProviderType] = useState<ProviderType>(
     initialProvider?.type ?? "none",
@@ -336,7 +321,6 @@ export function ProfileDialog({
       setProblem("Choose a folder for each export.");
       return;
     }
-    const immichCommand = words(immichKey);
     const modelCommand = words(modelKey);
     const provider: Provider | null =
       providerType === "anthropic"
@@ -366,14 +350,6 @@ export function ProfileDialog({
         : {}),
       ...(remote
         ? { backup: { remote, ...(bandwidth ? { bandwidth } : {}) } }
-        : {}),
-      ...(immichUrl
-        ? {
-            immich: {
-              url: immichUrl,
-              ...(immichCommand ? { keyCommand: immichCommand } : {}),
-            },
-          }
         : {}),
       ...(provider ? { provider } : {}),
     };
@@ -439,26 +415,6 @@ export function ProfileDialog({
               value={bandwidth}
               onChange={(event) => setBandwidth(event.target.value)}
               placeholder="1M"
-            />
-          </label>
-        </fieldset>
-        <fieldset>
-          <legend>Immich</legend>
-          <label>
-            <span>Server</span>
-            <input
-              value={immichUrl}
-              onChange={(event) => setImmichUrl(event.target.value)}
-              placeholder="https://photos.example.com"
-            />
-          </label>
-          <SecretField {...secretField("immich")} />
-          <label>
-            <span>Or a command that prints the key</span>
-            <input
-              value={immichKey}
-              onChange={(event) => setImmichKey(event.target.value)}
-              placeholder="rbw get immich"
             />
           </label>
         </fieldset>

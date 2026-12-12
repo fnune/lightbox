@@ -29,7 +29,6 @@ describe("SqliteLibrary", () => {
         id: 1,
         name: "DSCF0001",
         rating: null,
-        published: false,
         hasRaw: true,
       },
     ]);
@@ -79,13 +78,13 @@ describe("SqliteLibrary", () => {
     expect(library.edit(1)).toEqual({ source: "manual", edit: manual });
   });
 
-  it("publishes only photos rated yes or great", () => {
-    expect(library.keptPhotos()).toEqual([]);
+  it("exports only photos rated yes or great", () => {
+    expect(library.exportablePhotos()).toEqual([]);
     library.rate(1, "no");
-    expect(library.keptPhotos()).toEqual([]);
+    expect(library.exportablePhotos()).toEqual([]);
     library.rate(1, "great");
-    expect(library.keptPhotos()).toMatchObject([
-      { id: 1, isFavorite: true, jpegPath: "2027-01-03/DSCF0001.jpg" },
+    expect(library.exportablePhotos()).toMatchObject([
+      { id: 1, isGreat: true, jpegPath: "2027-01-03/DSCF0001.jpg" },
     ]);
   });
 });

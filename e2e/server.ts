@@ -115,7 +115,6 @@ const lightbox = await startLightbox({
 await lightbox.libraries.open({
   folder: library,
   profile: "Remote",
-  album: null,
 });
 
 console.log(

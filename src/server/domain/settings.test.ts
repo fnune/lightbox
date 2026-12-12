@@ -6,7 +6,14 @@ const travel: Profile = {
   name: "Travel",
   mirror: "/run/media/fausto/T7/Photos",
   backup: { remote: "pcloud:Pictures/", bandwidth: "1M" },
-  immich: { url: "https://photos.example.com", keyCommand: ["rbw", "get"] },
+  exports: [
+    {
+      name: "Full",
+      folder: "/home/fausto/Exports",
+      longestSide: null,
+      quality: 95,
+    },
+  ],
   claude: { keyCommand: ["rbw", "get", "anthropic"] },
 };
 
@@ -41,22 +48,11 @@ describe("resolveSettings", () => {
       [travel],
     );
     expect(settings.mirror).toBe("/run/media/fausto/T7/Photos/Japan");
+    expect(settings.exports[0]?.folder).toBe("/home/fausto/Exports/Japan");
     expect(settings.backup).toEqual({
       remote: "pcloud:Pictures/Japan",
       bandwidth: "1M",
     });
-  });
-
-  it("names the album after the library unless the library names one", () => {
-    const folder = "/home/fausto/Pictures/Japan";
-    expect(
-      resolveSettings(folder, { profile: "Travel" }, [travel]).immich?.album,
-    ).toBe("Japan");
-    expect(
-      resolveSettings(folder, { profile: "Travel", album: "Japan 2027" }, [
-        travel,
-      ]).immich?.album,
-    ).toBe("Japan 2027");
   });
 
   it("copies and publishes nothing without a profile", () => {
@@ -64,7 +60,7 @@ describe("resolveSettings", () => {
     expect(settings).toMatchObject({
       mirror: null,
       backup: null,
-      immich: null,
+      exports: [],
       provider: null,
     });
   });

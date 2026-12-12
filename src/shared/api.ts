@@ -30,7 +30,7 @@ export const askRequestSchema = z.object({
 
 const command = z.array(z.string().min(1)).nonempty();
 
-export const secretServices = ["model", "immich"] as const;
+export const secretServices = ["model"] as const;
 export type SecretService = (typeof secretServices)[number];
 export const secretServiceSchema = z.enum(secretServices);
 export const secretRequestSchema = z.object({
@@ -86,10 +86,6 @@ export const profileSchema = z
       .object({ remote: z.string().min(1), bandwidth: z.string().optional() })
       .strict()
       .optional(),
-    immich: z
-      .object({ url: z.string().url(), keyCommand: command.optional() })
-      .strict()
-      .optional(),
     provider: providerSchema.optional(),
     claude: z.object({ keyCommand: command }).strict().optional(),
   })
@@ -107,7 +103,6 @@ export type Preset = z.infer<typeof presetSchema>;
 export const librarySettingsSchema = z
   .object({
     profile: z.string().min(1).optional(),
-    album: z.string().min(1).optional(),
   })
   .strict();
 export type LibrarySettings = z.infer<typeof librarySettingsSchema>;
@@ -115,7 +110,6 @@ export type LibrarySettings = z.infer<typeof librarySettingsSchema>;
 export const openLibraryRequestSchema = z.object({
   folder: z.string().startsWith("/"),
   profile: z.string().min(1).nullable(),
-  album: z.string().trim().min(1).nullable(),
 });
 export type OpenLibraryRequest = z.infer<typeof openLibraryRequestSchema>;
 
@@ -123,7 +117,6 @@ export interface LibrarySummary {
   folder: string;
   name: string;
   profile: string | null;
-  album: string | null;
 }
 
 export interface LibrariesView {
@@ -170,7 +163,6 @@ export interface PhotoView {
   rating: Rating | null;
   editSource: EditSource;
   editVersion: number;
-  published: boolean;
   hasRaw: boolean;
   group: number;
   measurement: Measurement | null;
@@ -238,7 +230,6 @@ export interface LibraryStatus {
         }[];
       })
     | null;
-  publishing: (TaskProgress & { waiting: number; album: string }) | null;
   refining:
     | (TaskProgress & { waiting: number; model: string; isLocal: boolean })
     | null;

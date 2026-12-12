@@ -127,10 +127,6 @@ export async function openCard(card: string): Promise<void> {
   await send("api/cards/open", "POST", { card });
 }
 
-export async function startPublishing(): Promise<void> {
-  await send("api/publish", "POST");
-}
-
 export async function startExporting(): Promise<void> {
   await send("api/export", "POST");
 }

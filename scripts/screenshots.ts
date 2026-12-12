@@ -336,7 +336,6 @@ async function startApp(workspace: string) {
   await lightbox.libraries.open({
     folder: library,
     profile: "Home",
-    album: null,
   });
   return lightbox;
 }

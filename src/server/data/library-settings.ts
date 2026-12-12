@@ -32,7 +32,7 @@ export async function readSystemSettings(
 ): Promise<SystemSettings> {
   return readJson(
     path,
-    renamed(systemSettingsSchema, "presets", "profiles"),
+    renamed(withoutImmich(systemSettingsSchema), "presets", "profiles"),
     {},
   );
 }
@@ -53,7 +53,7 @@ export async function readLibrarySettings(
 ): Promise<LibrarySettings> {
   return readJson(
     librarySettingsPath(folder),
-    renamed(librarySettingsSchema, "preset", "profile"),
+    renamed(without(librarySettingsSchema, "album"), "preset", "profile"),
     {},
   );
 }
@@ -63,6 +63,33 @@ export async function writeLibrarySettings(
   settings: LibrarySettings,
 ): Promise<void> {
   await writeJson(librarySettingsPath(folder), settings);
+}
+
+function withoutKey(contents: unknown, key: string): unknown {
+  if (typeof contents !== "object" || contents === null) return contents;
+  const { [key]: _, ...rest } = contents as Record<string, unknown>;
+  return rest;
+}
+
+export function without<T>(
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+  key: string,
+): z.ZodType<T, z.ZodTypeDef, unknown> {
+  return z.preprocess((contents) => withoutKey(contents, key), schema);
+}
+
+function withoutImmich<T>(
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+): z.ZodType<T, z.ZodTypeDef, unknown> {
+  return z.preprocess((contents) => {
+    if (typeof contents !== "object" || contents === null) return contents;
+    const { profiles } = contents as { profiles?: unknown };
+    if (!Array.isArray(profiles)) return contents;
+    return {
+      ...contents,
+      profiles: profiles.map((profile) => withoutKey(profile, "immich")),
+    };
+  }, schema);
 }
 
 export function renamed<T>(

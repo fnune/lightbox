@@ -10,15 +10,15 @@ How Lightbox compares with the software a photographer could combine on Linux in
 
 ## Lightbox
 
-| Stage      | Now                                                                                                                                                                                                                                                                      | Planned (`docs/mockup.md`)      |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------- |
-| Import     | Every file on a mounted card, into day folders, each copy verified by SHA-256, safe to repeat                                                                                                                                                                            | Several libraries with profiles |
-| Copies     | Mirror to a second disk, rclone backup while running                                                                                                                                                                                                                     |                                 |
-| Sorting    | Pick, great, reject with Lightroom keys, JPEG and RAW of a shot rated together. Local measurements of sharpness (faces, focus point or frame), shake, noise and clipping. Bursts grouped, one photo suggested per group with its reason, compare view, accept with a key |                                 |
-| Editing    | Local automatic edit of the JPEG (exposure, contrast, highlights, shadows, warmth, tint, saturation), straighten, crop, compare with original; edit a selection at once, copy and paste, presets                                                                         |                                 |
-| AI         | Optional, with a model of my choice (Anthropic or any OpenAI-compatible server): breaks close calls in culling, refines automatic edits                                                                                                                                  |                                 |
-| Places     | From the photo's GPS                                                                                                                                                                                                                                                     |                                 |
-| Publishing | Renders kept photos to an Immich album, great ones as favourites, replaces on re-edit                                                                                                                                                                                    |                                 |
+| Stage     | Now                                                                                                                                                                                                                                                                      | Planned (`docs/mockup.md`)      |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------- |
+| Import    | Every file on a mounted card, into day folders, each copy verified by SHA-256, safe to repeat                                                                                                                                                                            | Several libraries with profiles |
+| Copies    | Mirror to a second disk, rclone backup while running                                                                                                                                                                                                                     |                                 |
+| Sorting   | Pick, great, reject with Lightroom keys, JPEG and RAW of a shot rated together. Local measurements of sharpness (faces, focus point or frame), shake, noise and clipping. Bursts grouped, one photo suggested per group with its reason, compare view, accept with a key |                                 |
+| Editing   | Local automatic edit of the JPEG (exposure, contrast, highlights, shadows, warmth, tint, saturation), straighten, crop, compare with original; edit a selection at once, copy and paste, presets                                                                         |                                 |
+| AI        | Optional, with a model of my choice (Anthropic or any OpenAI-compatible server): breaks close calls in culling, refines automatic edits                                                                                                                                  |                                 |
+| Places    | From the photo's GPS                                                                                                                                                                                                                                                     |                                 |
+| Exporting | Renders kept photos to folders at sizes of my choice, great ones rated 5 stars, replaces on re-edit                                                                                                                                                                      |                                 |
 
 Gaps against the criteria: the instructions sent to the model are fixed in the code. Closed eyes are not detected locally: YuNet's five landmarks cannot tell them. RAW files are developed with LibRaw on demand and never measured.
 
@@ -77,8 +77,8 @@ Excluded for lacking Linux: Lightroom, Photo Mechanic, Aftershoot, Narrative Sel
 
 ## Unique to Lightbox
 
-- One step from card to Immich, with verified copies, mirror and cloud backup running on their own.
-- Three ratings that map onto Immich, and re-publishing that replaces the old version.
+- One step from card to finished files, with verified copies, mirror and cloud backup running on their own.
+- Three ratings, and exports that replace a photo when its edit changes.
 - An album-wide consistent edit, refined by a model I choose.
 
 ## Borrowed for culling

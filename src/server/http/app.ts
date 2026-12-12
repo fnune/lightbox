@@ -50,7 +50,6 @@ export interface LibraryRoutes {
   status(): Promise<LibraryStatus>;
   startImport(card: string): Promise<"started" | "busy" | "unknown card">;
   openCard(card: string): Promise<boolean>;
-  startPublishing(): boolean;
   startExporting(): boolean;
   openExport(name: string): boolean;
   startRefining(): boolean;
@@ -334,12 +333,6 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
       ? context.body(null, 204)
       : context.json({ error: "That card is no longer connected." }, 404);
   });
-
-  routes.post("/publish", (context) =>
-    context.var.library.startPublishing()
-      ? context.body(null, 202)
-      : context.json({ error: "The library's profile has no Immich." }, 409),
-  );
 
   routes.post("/export", (context) =>
     context.var.library.startExporting()

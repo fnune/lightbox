@@ -41,11 +41,6 @@ import type {
   PhotoToMeasure,
 } from "../domain/measuring.js";
 import type { CopyRecords, StoredFile } from "../domain/mirror.js";
-import type {
-  Publication,
-  PublicationRecords,
-  PublishablePhoto,
-} from "../domain/publisher.js";
 import type { RefinablePhoto } from "../domain/refiner.js";
 
 const schema = `
@@ -75,13 +70,7 @@ const schema = `
     destination TEXT NOT NULL,
     PRIMARY KEY (file_id, destination)
   ) STRICT;
-  CREATE TABLE IF NOT EXISTS publications (
-    photo_id INTEGER PRIMARY KEY REFERENCES photos (id),
-    asset_id TEXT NOT NULL,
-    contents TEXT NOT NULL,
-    is_favorite INTEGER NOT NULL,
-    is_ours INTEGER NOT NULL
-  ) STRICT;
+  DROP TABLE IF EXISTS publications;
   CREATE TABLE IF NOT EXISTS exports (
     target TEXT NOT NULL,
     photo_id INTEGER NOT NULL REFERENCES photos (id),
@@ -139,7 +128,6 @@ const photoRow = z.object({
   rating: ratingSchema.nullable(),
   editSource: editSourceSchema,
   editVersion: z.number(),
-  published: z.number().transform(Boolean),
   hasRaw: z.number().transform(Boolean),
 });
 const photoStateSchema = z.object({
@@ -159,17 +147,6 @@ const keptChangeSets = 500;
 const editRow = z.object({
   source: editSourceSchema,
   edit: z.string().nullable(),
-});
-const keptRow = z.object({
-  id: z.number(),
-  name: z.string(),
-  jpegPath: z.string(),
-  takenAt: z.string().nullable(),
-  rating: ratingSchema,
-  assetId: z.string().nullable(),
-  contents: z.string().nullable(),
-  publishedFavorite: z.number().nullable(),
-  isOurs: z.number().nullable(),
 });
 const exportableRow = z.object({
   id: z.number(),
@@ -211,7 +188,6 @@ export class SqliteLibrary
   implements
     ImportCatalog,
     CopyRecords,
-    PublicationRecords,
     ExportRecords,
     MeasurementRecords,
     HistoryRecords
@@ -286,7 +262,6 @@ export class SqliteLibrary
       .prepare(
         `SELECT photos.id, stem AS name, folder, taken_at AS takenAt, rating,
                 edit_source AS editSource, edit_version AS editVersion,
-                photos.id IN (SELECT photo_id FROM publications) AS published,
                 EXISTS (
                   SELECT 1 FROM files AS raw WHERE raw.photo_id = photos.id
                     AND raw.extension IN (${rawExtensions})
@@ -496,43 +471,6 @@ export class SqliteLibrary
       .map((row) => refinableRow.parse(row));
   }
 
-  keptPhotos(): PublishablePhoto[] {
-    return this.database
-      .prepare(
-        `SELECT photos.id, stem AS name, relative_path AS jpegPath,
-                taken_at AS takenAt, rating, asset_id AS assetId, contents,
-                is_favorite AS publishedFavorite, is_ours AS isOurs
-         FROM photos JOIN files ON files.photo_id = photos.id
-         LEFT JOIN publications ON publications.photo_id = photos.id
-         WHERE extension = '.jpg' AND rating IN ('yes', 'great')
-         ORDER BY taken_at, photos.id`,
-      )
-      .all()
-      .map((row) => {
-        const {
-          rating,
-          assetId,
-          contents,
-          publishedFavorite,
-          isOurs,
-          ...photo
-        } = keptRow.parse(row);
-        return {
-          ...photo,
-          isFavorite: rating === "great",
-          publication:
-            assetId === null || contents === null
-              ? null
-              : {
-                  assetId,
-                  contents,
-                  isFavorite: publishedFavorite === 1,
-                  isOurs: isOurs === 1,
-                },
-        };
-      });
-  }
-
   exportablePhotos(): ExportablePhoto[] {
     return this.database
       .prepare(
@@ -579,22 +517,6 @@ export class SqliteLibrary
     this.database
       .prepare("DELETE FROM exports WHERE target = ? AND photo_id = ?")
       .run(target, photoId);
-  }
-
-  recordPublication(photoId: number, publication: Publication): void {
-    this.database
-      .prepare(
-        `INSERT OR REPLACE INTO publications
-           (photo_id, asset_id, contents, is_favorite, is_ours)
-         VALUES (?, ?, ?, ?, ?)`,
-      )
-      .run(
-        photoId,
-        publication.assetId,
-        publication.contents,
-        Number(publication.isFavorite),
-        Number(publication.isOurs),
-      );
   }
 
   filesWithoutCopy(destination: string): StoredFile[] {

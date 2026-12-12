@@ -93,7 +93,7 @@ function setup() {
   return { store, secrets, opened, libraries };
 }
 
-const japan = { folder: "/photos/Japan", profile: null, album: null };
+const japan = { folder: "/photos/Japan", profile: null };
 
 describe("Libraries", () => {
   it("lists which keys of a profile are in the keyring and forgets them with it", async () => {

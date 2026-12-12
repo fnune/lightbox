@@ -8,14 +8,12 @@ import { EditedPreviews } from "./data/edited-previews.js";
 import { exiftoolCaptureTimes, exiftoolDetails } from "./data/exiftool.js";
 import type { FaceDetector } from "./data/face-detector.js";
 import { folderExport } from "./data/folder-export.js";
-import { createRenderer, renderEdit, samplePixels } from "./data/images.js";
-import { immichGallery } from "./data/immich.js";
+import { renderEdit, samplePixels } from "./data/images.js";
 import { exists, localFiles } from "./data/local-files.js";
 import { createMeasurer } from "./data/measurer.js";
 import { modelRetoucher } from "./data/model-retoucher.js";
 import { Previews } from "./data/previews.js";
 import { rcloneBackup } from "./data/rclone.js";
-import { secretFrom, storedSecret as storedKey } from "./data/secret.js";
 import { SqliteLibrary } from "./data/sqlite-library.js";
 import { visionModel } from "./data/vision-model.js";
 import { Edits } from "./domain/edits.js";
@@ -96,24 +94,6 @@ export async function openLibrary(
           settings.backup.remote,
           settings.backup.bandwidth,
         )
-      : null,
-    publisher: settings.immich
-      ? {
-          records: library,
-          gallery: immichGallery(
-            settings.immich.url,
-            settings.immich.keyCommand
-              ? secretFrom(settings.immich.keyCommand)
-              : storedKey(
-                  () => storedSecret("immich"),
-                  "The profile has no Immich key. Enter it in the profile",
-                ),
-          ),
-          renderer: createRenderer(libraryRoot),
-          editFor,
-          knownEdit: (photoId) => library.edit(photoId)?.edit ?? null,
-          album: settings.immich.album,
-        }
       : null,
     exporter: {
       targets: settings.exports,
@@ -221,7 +201,6 @@ export async function openLibrary(
       status: () => workshop.status(),
       startImport: (card) => workshop.startImport(card),
       openCard: (card) => workshop.openCard(card),
-      startPublishing: () => workshop.startPublishing(),
       startExporting: () => workshop.startExporting(),
       openExport: (name) => workshop.openExport(name),
       startRefining: () => workshop.startRefining(),

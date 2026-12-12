@@ -39,7 +39,6 @@ import {
   startAsking,
   startExporting,
   startImport,
-  startPublishing,
   startRefining,
 } from "./api";
 import { Compare } from "./compare";
@@ -133,7 +132,7 @@ export function App() {
         setDialog({
           kind: "library",
           isNew: true,
-          form: { folder, profile: null, album: null },
+          form: { folder, profile: null },
         });
       }
     } catch (error) {
@@ -150,7 +149,6 @@ export function App() {
         await openLibrary({
           folder,
           profile: known?.profile ?? null,
-          album: known?.album ?? null,
         });
         await reloadLibraries();
       } catch (error) {
@@ -221,7 +219,6 @@ export function App() {
             form: {
               folder: current.folder,
               profile: current.profile,
-              album: current.album,
             },
           })
         }
@@ -416,7 +413,7 @@ function Workspace({
       setStatus(next);
       const state = JSON.stringify([
         next.files,
-        next.publishing?.waiting,
+        next.exporting?.writes,
         next.refining?.waiting,
         next.asking?.waiting,
         next.measuring.waiting,
@@ -974,7 +971,6 @@ function Workspace({
               status={status}
               onImport={(card) => void attempt(() => startImport(card))}
               onOpenCard={(card) => void attempt(() => openCard(card))}
-              onPublish={() => void attempt(startPublishing)}
               onExport={() => {
                 const removals = status.exporting?.removals ?? 0;
                 if (removals >= manyRemovals) setConfirmingRemovals(removals);

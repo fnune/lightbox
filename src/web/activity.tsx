@@ -11,7 +11,6 @@ interface ActivityProps {
   status: LibraryStatus;
   onImport: (card: string) => void;
   onOpenCard: (card: string) => void;
-  onPublish: () => void;
   onExport: () => void;
   onOpenExport: (name: string) => void;
   onRefine: () => void;
@@ -36,14 +35,12 @@ export function Activity({
   status,
   onImport,
   onOpenCard,
-  onPublish,
   onExport,
   onOpenExport,
   onRefine,
   onAsk,
 }: ActivityProps) {
-  const { activeImport, asking, backup, exporting, publishing, refining } =
-    status;
+  const { activeImport, asking, backup, exporting, refining } = status;
   const importing = isImporting(status);
 
   return (
@@ -142,22 +139,6 @@ export function Activity({
           exporting={exporting}
           onExport={onExport}
           onOpen={onOpenExport}
-        />
-      )}
-
-      {publishing && (
-        <TaskSection
-          title="Immich"
-          detail={publishing.album}
-          task={publishing}
-          idle="Nothing waits"
-          action={
-            publishing.waiting > 0 && !publishing.isRunning ? (
-              <button type="button" onClick={onPublish}>
-                Publish {publishing.waiting}
-              </button>
-            ) : null
-          }
         />
       )}
 
@@ -375,7 +356,6 @@ function problems(status: LibraryStatus): string[] {
   return [
     status.mirrorProblem,
     status.backup?.problem,
-    status.publishing?.problem,
     status.exporting?.problem,
     status.refining?.problem,
     status.asking?.problem,
@@ -384,6 +364,10 @@ function problems(status: LibraryStatus): string[] {
 
 function describeSafety(status: LibraryStatus): string {
   if (status.files === 0) return "No files yet";
-  if (status.filesInOnePlace === 0) return "Every file is in two places";
-  return `${plural(status.filesInOnePlace, "file")} only here. Keep the card`;
+  if (status.filesInOnePlace === 0) return "Every file has a second copy";
+  const files = `${plural(status.filesInOnePlace, "file")} ${status.filesInOnePlace === 1 ? "has" : "have"}`;
+  if (status.mirror === "not configured" && status.backup === null) {
+    return `${files} no second copy, because the profile has no second disk or backup. Keep them on the card`;
+  }
+  return `${files} no second copy yet. Keep them on the card until they do`;
 }

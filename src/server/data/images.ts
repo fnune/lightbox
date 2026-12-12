@@ -1,17 +1,12 @@
 import { execFile } from "node:child_process";
-import { copyFile, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { promisify } from "node:util";
 import sharp from "sharp";
 import {
   type Edit,
-  isUntouched,
   luma,
   straightenedScale,
   toneTables,
 } from "../../shared/edit.js";
-import type { Renderer } from "../domain/publisher.js";
 
 const run = promisify(execFile);
 
@@ -121,27 +116,6 @@ export async function samplePixels(source: string): Promise<Uint8Array> {
     .removeAlpha()
     .raw()
     .toBuffer();
-}
-
-export function createRenderer(libraryRoot: string): Renderer {
-  return {
-    async withRendered(jpegPath, edit, use) {
-      const original = join(libraryRoot, jpegPath);
-      const directory = await mkdtemp(join(tmpdir(), "lightbox-"));
-      const target = join(directory, "photo.jpg");
-      try {
-        if (isUntouched(edit)) {
-          await copyFile(original, target);
-        } else {
-          await writeFile(target, await renderEdit(original, edit, 95));
-          await copyMetadata(original, target);
-        }
-        return await use(target);
-      } finally {
-        await rm(directory, { recursive: true, force: true });
-      }
-    },
-  };
 }
 
 export async function copyMetadata(

@@ -118,7 +118,6 @@ function photo(
     rating: null,
     editSource: "automatic",
     editVersion: 1,
-    published: false,
     hasRaw: true,
     group: 1,
     measurement: measurement(),
@@ -192,7 +191,6 @@ const baseStatus: LibraryStatus = {
   mirrorProblem: null,
   activeImport: null,
   backup: null,
-  publishing: null,
   exporting: null,
   refining: null,
   measuring: {
@@ -402,7 +400,6 @@ function ActivityExample({
         status={{ ...baseStatus, ...status }}
         onImport={ignore}
         onOpenCard={ignore}
-        onPublish={ignore}
         onExport={ignore}
         onOpenExport={ignore}
         onRefine={ignore}
@@ -750,7 +747,7 @@ export function Showcase() {
             }}
           />
           <ActivityExample
-            title="Edge case: a long album name, a camera card, and a second disk with a problem"
+            title="Edge case: a long export name, a camera card, and a second disk with a problem"
             status={{
               cards: [
                 {
@@ -762,14 +759,22 @@ export function Showcase() {
               mirror: "disconnected",
               mirrorProblem:
                 "The second disk at /run/media/photographer/Backup Drive 4TB is not mounted",
-              publishing: {
+              exporting: {
                 isRunning: false,
                 done: 0,
                 total: 0,
                 problem: null,
-                waiting: 1284,
-                album:
-                  "Japan 2027: Kyoto, Nara and the long walk to Fushimi Inari",
+                writes: 1284,
+                removals: 0,
+                targets: [
+                  {
+                    name: "Japan 2027: Kyoto, Nara and the long walk to Fushimi Inari",
+                    folder: "/run/media/photographer/Exports/Japan 2027",
+                    isConnected: true,
+                    writes: 1284,
+                    removals: 0,
+                  },
+                ],
               },
             }}
           />

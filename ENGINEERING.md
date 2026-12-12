@@ -14,7 +14,7 @@
 - A file is never overwritten. A copy is written under a temporary name, compared by SHA-256, then renamed.
 - A copy is recorded only after it was verified, and the app calls files safe only from those records.
 - Every step can be interrupted and repeated. Pending work is derived from what the database lacks, not kept in a queue.
-- Importing, sorting and editing work offline. Only backup and publishing may need a network.
+- Importing, sorting and editing work offline. Only backup may need a network.
 
 ## Calm app
 

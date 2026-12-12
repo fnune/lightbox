@@ -3,8 +3,6 @@ import type { LibrarySettings, Profile, Provider } from "../../shared/api.js";
 
 export const legacyClaudeModel = "claude-opus-5-5";
 
-type Command = [string, ...string[]];
-
 export interface ResolvedSettings {
   name: string;
   profile: string | null;
@@ -17,11 +15,6 @@ export interface ResolvedSettings {
     quality: number;
   }[];
   backup: { remote: string; bandwidth: string | undefined } | null;
-  immich: {
-    url: string;
-    album: string;
-    keyCommand: Command | undefined;
-  } | null;
   provider: Provider | null;
 }
 
@@ -37,7 +30,6 @@ export function resolveSettings(
   const name = libraryName(folder);
   const profile = profiles.find(({ name }) => name === library.profile) ?? null;
   const backup = profile?.backup;
-  const immich = profile?.immich;
   return {
     name,
     profile: profile?.name ?? null,
@@ -53,13 +45,6 @@ export function resolveSettings(
       ? {
           remote: `${backup.remote.replace(/\/+$/, "")}/${name}`,
           bandwidth: backup.bandwidth,
-        }
-      : null,
-    immich: immich
-      ? {
-          url: immich.url,
-          album: library.album ?? name,
-          keyCommand: immich.keyCommand,
         }
       : null,
     provider: providerOf(profile),

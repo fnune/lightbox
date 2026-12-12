@@ -264,7 +264,7 @@ function formatTime(takenAt: string): string {
 
 function describeEdit(photo: PhotoView): string {
   const source = editLabel(photo.editSource) ?? "Automatic";
-  return photo.published ? `${source}, published` : source;
+  return source;
 }
 
 export function Measures({

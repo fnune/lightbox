@@ -82,7 +82,6 @@ export class Libraries<S extends Session> {
           folder,
           name: libraryName(folder),
           profile: settings.profile ?? null,
-          album: settings.album ?? null,
         };
       }),
     );
@@ -96,7 +95,7 @@ export class Libraries<S extends Session> {
     };
   }
 
-  async open({ folder, profile, album }: OpenLibraryRequest): Promise<void> {
+  async open({ folder, profile }: OpenLibraryRequest): Promise<void> {
     const system = await this.store.readSystem();
     if (
       profile !== null &&
@@ -104,10 +103,7 @@ export class Libraries<S extends Session> {
     ) {
       throw new Error(`There is no profile named ${profile}`);
     }
-    await this.store.writeLibrary(folder, {
-      ...(profile === null ? {} : { profile }),
-      ...(album === null ? {} : { album }),
-    });
+    await this.store.writeLibrary(folder, profile === null ? {} : { profile });
     await this.activate(folder);
   }
 
