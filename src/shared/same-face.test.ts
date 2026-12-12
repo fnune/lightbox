@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Face } from "../shared/measurements";
-import { sameFaceAcross } from "./compare-faces";
+import type { Face } from "./measurements.js";
+import { sameFaceAcross } from "./same-face.js";
 
 function face(left: number, top: number, size: number): Face {
   return {

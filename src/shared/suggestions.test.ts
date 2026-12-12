@@ -57,6 +57,39 @@ describe("suggest", () => {
     ).toBe("Sharpest face of 2");
   });
 
+  it("compares the same face in every frame, not a portrait on the wall", () => {
+    const face = (left: number, size: number, sharpness: number): Face => ({
+      left,
+      top: 0.3,
+      width: size,
+      height: size * 1.5,
+      score: 0.9,
+      landmarks: [],
+      sharpness,
+      focus: null,
+    });
+    const steady = face(0.7, 0.08, 900);
+    const portrait = face(0.2, 0.05, 300);
+    const turned = face(0.71, 0.04, 400);
+    const sharpPortrait = face(0.2, 0.06, 2000);
+    expect(
+      suggest(
+        group(
+          measured({
+            region: "faces",
+            sharpness: 900,
+            faces: [steady, portrait],
+          }),
+          measured({
+            region: "faces",
+            sharpness: 2000,
+            faces: [sharpPortrait, turned],
+          }),
+        ),
+      ),
+    ).toMatchObject({ photoId: 1, reason: "Sharpest face of 2" });
+  });
+
   it("passes over a shaken frame that still has strong edges", () => {
     expect(
       suggest(

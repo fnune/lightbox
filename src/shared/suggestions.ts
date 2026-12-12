@@ -1,4 +1,5 @@
 import type { Measurement } from "./measurements.js";
+import { sameFaceAcross } from "./same-face.js";
 
 export const closeCallMargin = 0.1;
 export const shakenAnisotropy = 3;
@@ -105,7 +106,7 @@ export function suggest(
     measurement ? [{ photoId, measurement }] : [],
   );
   if (measured.length < members.length) return null;
-  const [best, runnerUp] = scoreGroup(measured).sort(
+  const [best, runnerUp] = scoreGroup(onSameFace(measured)).sort(
     (a, b) => b.score - a.score,
   );
   if (!best || !runnerUp) return null;
@@ -118,6 +119,23 @@ export function suggest(
     reason: reasonFor(best, runnerUp, measured.length, onFaces),
     closeCall: best.score - runnerUp.score < closeCallMargin,
   };
+}
+
+function onSameFace(
+  members: { photoId: number; measurement: Measurement }[],
+): { photoId: number; measurement: Measurement }[] {
+  const faces = sameFaceAcross(
+    members.map(({ measurement }) => measurement.faces),
+  );
+  return members.map((member, index) => {
+    const face = faces[index];
+    return member.measurement.region === "faces" && face
+      ? {
+          ...member,
+          measurement: { ...member.measurement, sharpness: face.sharpness },
+        }
+      : member;
+  });
 }
 
 export interface ModelAnswer {

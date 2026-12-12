@@ -7,9 +7,9 @@ import {
   useState,
 } from "react";
 import type { PhotoView } from "../shared/api";
+import { sameFaceAcross } from "../shared/same-face";
 import { editedUrl } from "./api";
 import { ClippingOverlay } from "./clipping";
-import { sameFaceAcross } from "./compare-faces";
 import {
   arrange,
   type CompareLayout,

@@ -1,4 +1,4 @@
-import type { Face } from "../shared/measurements";
+import type { Face } from "./measurements.js";
 
 function centre(face: Face) {
   return { x: face.left + face.width / 2, y: face.top + face.height / 2 };
