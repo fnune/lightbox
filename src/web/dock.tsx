@@ -237,7 +237,7 @@ function describeEdit(photo: PhotoView): string {
   const source = {
     automatic: "Automatic",
     manual: "Yours",
-    claude: "Claude",
+    claude: "From a model",
     original: "Off",
   }[photo.editSource];
   return photo.published ? `${source}, published` : source;

@@ -230,7 +230,7 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
   routes.post("/refine", (context) =>
     context.var.library.startRefining()
       ? context.body(null, 202)
-      : context.json({ error: "The library's preset has no Claude" }, 409),
+      : context.json({ error: "The library's preset has no model" }, 409),
   );
 
   app.route("/api", routes);

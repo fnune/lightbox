@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import type { LibrarySummary, Preset } from "../shared/api";
+import type { LibrarySummary, Preset, Provider } from "../shared/api";
 import {
   type Action,
   actionNames,
@@ -156,8 +156,18 @@ export function PresetDialog({
   const [immichKey, setImmichKey] = useState(
     initial?.immich?.keyCommand.join(" ") ?? "",
   );
-  const [claudeKey, setClaudeKey] = useState(
-    initial?.claude?.keyCommand.join(" ") ?? "",
+  const initialProvider = providerOf(initial);
+  const [providerType, setProviderType] = useState<ProviderType>(
+    initialProvider?.type ?? "none",
+  );
+  const [model, setModel] = useState(initialProvider?.model ?? "");
+  const [baseUrl, setBaseUrl] = useState(
+    initialProvider?.type === "openai-compatible"
+      ? initialProvider.baseUrl
+      : "",
+  );
+  const [modelKey, setModelKey] = useState(
+    initialProvider?.keyCommand?.join(" ") ?? "",
   );
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -172,7 +182,18 @@ export function PresetDialog({
 
   const save = () => {
     const immichCommand = words(immichKey);
-    const claudeCommand = words(claudeKey);
+    const modelCommand = words(modelKey);
+    const provider: Provider | null =
+      providerType === "anthropic" && modelCommand
+        ? { type: "anthropic", model: model.trim(), keyCommand: modelCommand }
+        : providerType === "openai-compatible"
+          ? {
+              type: "openai-compatible",
+              baseUrl: baseUrl.trim(),
+              model: model.trim(),
+              ...(modelCommand ? { keyCommand: modelCommand } : {}),
+            }
+          : null;
     const preset: Preset = {
       name: name.trim(),
       ...(mirror ? { mirror } : {}),
@@ -182,7 +203,7 @@ export function PresetDialog({
       ...(immichUrl && immichCommand
         ? { immich: { url: immichUrl, keyCommand: immichCommand } }
         : {}),
-      ...(claudeCommand ? { claude: { keyCommand: claudeCommand } } : {}),
+      ...(provider ? { provider } : {}),
     };
     onSave(preset).catch((error) => setProblem(messageOf(error)));
   };
@@ -262,15 +283,57 @@ export function PresetDialog({
           </label>
         </fieldset>
         <fieldset>
-          <legend>Claude</legend>
+          <legend>Model</legend>
           <label>
-            <span>Command that prints the key</span>
-            <input
-              value={claudeKey}
-              onChange={(event) => setClaudeKey(event.target.value)}
-              placeholder="rbw get anthropic"
-            />
+            <span>Provider</span>
+            <select
+              value={providerType}
+              onChange={(event) =>
+                setProviderType(event.target.value as ProviderType)
+              }
+            >
+              <option value="none">None</option>
+              <option value="anthropic">Anthropic</option>
+              <option value="openai-compatible">OpenAI-compatible</option>
+            </select>
           </label>
+          {providerType === "openai-compatible" && (
+            <label>
+              <span>Address</span>
+              <input
+                value={baseUrl}
+                onChange={(event) => setBaseUrl(event.target.value)}
+                placeholder="http://localhost:11434/v1"
+              />
+            </label>
+          )}
+          {providerType !== "none" && (
+            <>
+              <label>
+                <span>Model</span>
+                <input
+                  value={model}
+                  onChange={(event) => setModel(event.target.value)}
+                  placeholder={
+                    providerType === "anthropic"
+                      ? "claude-haiku-5-5"
+                      : "qwen2.5vl:3b"
+                  }
+                />
+              </label>
+              <label>
+                <span>
+                  Command that prints the key
+                  {providerType === "openai-compatible" && ", if it needs one"}
+                </span>
+                <input
+                  value={modelKey}
+                  onChange={(event) => setModelKey(event.target.value)}
+                  placeholder="rbw get anthropic"
+                />
+              </label>
+            </>
+          )}
         </fieldset>
         {problem && <p role="alert">{problem}</p>}
         <div className="actions">
@@ -408,4 +471,18 @@ function words(text: string): [string, ...string[]] | null {
 
 export function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+type ProviderType = Provider["type"] | "none";
+
+function providerOf(preset: Preset | null): Provider | null {
+  if (preset?.provider) return preset.provider;
+  if (preset?.claude) {
+    return {
+      type: "anthropic",
+      model: "claude-opus-5-5",
+      keyCommand: preset.claude.keyCommand,
+    };
+  }
+  return null;
 }

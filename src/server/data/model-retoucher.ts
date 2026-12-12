@@ -1,10 +1,8 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import sharp from "sharp";
 import { z } from "zod/v4";
 import { type Edit, maxStraighten } from "../../shared/edit.js";
 import type { Retoucher } from "../domain/refiner.js";
-import type { Secret } from "./secret.js";
+import type { VisionModel } from "./vision-model.js";
 
 const suggestionSchema = z.object({
   exposure: z.number(),
@@ -29,8 +27,8 @@ Return these numbers. Zero changes nothing, and most photos need little.
 
 Keep the mood of the light: sunsets stay warm, night stays dark, silhouettes stay dark. Skin should look natural.`;
 
-export function claudeRetoucher(
-  key: Secret,
+export function modelRetoucher(
+  model: VisionModel,
   previewPath: (photoId: number) => Promise<string>,
 ): Retoucher {
   return {
@@ -39,42 +37,14 @@ export function claudeRetoucher(
         .resize(1024, 1024, { fit: "inside" })
         .jpeg({ quality: 85 })
         .toBuffer();
-      const client = new Anthropic({ apiKey: await key() });
       const { crop, ...numbers } = current;
-      const response = await client.beta.messages.parse({
-        model: "claude-opus-5-5",
-        max_tokens: 4000,
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
+      const suggestion = await model.ask({
         system: instructions,
-        output_config: {
-          effort: "low",
-          format: betaZodOutputFormat(suggestionSchema),
-        },
-        messages: [
-          {
-            role: "user",
-            content: [
-              {
-                type: "image",
-                source: {
-                  type: "base64",
-                  media_type: "image/jpeg",
-                  data: image.toString("base64"),
-                },
-              },
-              {
-                type: "text",
-                text: `This is the unedited photo. An automatic correction suggests ${JSON.stringify(numbers)}. Return the numbers you would use.`,
-              },
-            ],
-          },
-        ],
+        images: [image],
+        text: `This is the unedited photo. An automatic correction suggests ${JSON.stringify(numbers)}. Return the numbers you would use.`,
+        answer: suggestionSchema,
       });
-      if (response.parsed_output === null) {
-        throw new Error(`Claude gave no edit (${response.stop_reason})`);
-      }
-      return withinLimits(response.parsed_output, crop);
+      return withinLimits(suggestion, crop);
     },
   };
 }

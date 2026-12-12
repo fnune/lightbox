@@ -2,17 +2,18 @@ import { mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { Edit } from "../shared/edit.js";
 import { findCards } from "./data/cards.js";
-import { claudeRetoucher } from "./data/claude.js";
 import { exiftoolCaptureTimes, exiftoolDetails } from "./data/exiftool.js";
 import type { FaceDetector } from "./data/face-detector.js";
 import { createRenderer, renderEdit, samplePixels } from "./data/images.js";
 import { immichGallery } from "./data/immich.js";
 import { exists, localFiles } from "./data/local-files.js";
 import { createMeasurer } from "./data/measurer.js";
+import { modelRetoucher } from "./data/model-retoucher.js";
 import { Previews } from "./data/previews.js";
 import { rcloneBackup } from "./data/rclone.js";
 import { secretFrom } from "./data/secret.js";
 import { SqliteLibrary } from "./data/sqlite-library.js";
+import { visionModel } from "./data/vision-model.js";
 import { Edits } from "./domain/edits.js";
 import { withGroups } from "./domain/groups.js";
 import type { Session } from "./domain/libraries.js";
@@ -61,6 +62,8 @@ export async function openLibrary(
     return current.edit;
   }
 
+  const model = settings.provider ? visionModel(settings.provider) : null;
+
   const workshop = new Workshop({
     name: settings.name,
     libraryRoot,
@@ -98,12 +101,10 @@ export async function openLibrary(
       records: library,
       measurer: createMeasurer(libraryRoot, faceDetector),
     },
-    refiner: settings.claude
+    refiner: model
       ? {
-          retoucher: claudeRetoucher(
-            secretFrom(settings.claude.keyCommand),
-            requiredPreview,
-          ),
+          modelName: model.name,
+          retoucher: modelRetoucher(model, requiredPreview),
           automaticallyEdited: () => library.automaticallyEdited(),
           editFor,
           saveUnlessChanged: (photoId, edit) =>

@@ -65,7 +65,7 @@ A rating applies to the JPEG and RAW of a shot together, and no file is deleted 
 
 Every photo gets an automatic edit of its JPEG: slight changes to exposure, highlights, shadows, warmth and tint. The editor changes those, straightens and crops. Edits are numbers in the library and never change the imported files.
 
-With `claude` in the settings, a button sends a small version of each kept photo that still has its automatic edit to the Claude API, which returns new numbers. It costs money per photo.
+With a model in the preset, a button sends a small version of each kept photo that still has its automatic edit to that model, which returns new numbers. A hosted model costs money per photo.
 
 ## Publishing
 
@@ -85,7 +85,11 @@ A preset holds what libraries share:
 - Second disk: a folder on another disk. Each library is copied into its own folder inside it.
 - Backup: an rclone remote, which also gets a folder per library, and an optional `--bwlimit` such as `1M`.
 - Immich: the server and a command that prints the API key, so that no key is stored. The key needs the permissions `asset.upload`, `asset.update`, `asset.delete`, `album.read`, `album.create` and `albumAsset.create`.
-- Claude: a command that prints the API key.
+- Model: the model Lightbox may ask, used only when you start it.
+  - Anthropic: a model such as `claude-haiku-5-5` and a command that prints the API key. The API is billed apart from a Claude subscription.
+  - OpenAI-compatible: the address of any server with a `/chat/completions` endpoint, such as `http://localhost:11434/v1` for Ollama, a vision model, and a command that prints the key if the server needs one.
+
+  A preset written with `"claude": { "keyCommand": [...] }` still works, as Anthropic with `claude-opus-5-5`.
 
 The album is named after the library unless the library names one.
 

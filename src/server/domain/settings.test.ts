@@ -11,6 +11,29 @@ const travel: Preset = {
 };
 
 describe("resolveSettings", () => {
+  it("reads the old claude setting as Anthropic with the model it used", () => {
+    expect(
+      resolveSettings("/tmp/Japan", { preset: "Travel" }, [travel]).provider,
+    ).toEqual({
+      type: "anthropic",
+      model: "claude-opus-5-5",
+      keyCommand: ["rbw", "get", "anthropic"],
+    });
+  });
+
+  it("takes the provider over the old claude setting", () => {
+    const ollama = {
+      type: "openai-compatible" as const,
+      baseUrl: "http://localhost:11434/v1",
+      model: "qwen2.5vl:3b",
+    };
+    expect(
+      resolveSettings("/tmp/Japan", { preset: "Travel" }, [
+        { ...travel, provider: ollama },
+      ]).provider,
+    ).toEqual(ollama);
+  });
+
   it("puts each library in its own folder of the preset's destinations", () => {
     const settings = resolveSettings(
       "/home/fausto/Pictures/Japan",
@@ -42,7 +65,7 @@ describe("resolveSettings", () => {
       mirror: null,
       backup: null,
       immich: null,
-      claude: null,
+      provider: null,
     });
   });
 

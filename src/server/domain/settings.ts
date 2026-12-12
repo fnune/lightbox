@@ -1,5 +1,7 @@
 import { basename, join } from "node:path";
-import type { LibrarySettings, Preset } from "../../shared/api.js";
+import type { LibrarySettings, Preset, Provider } from "../../shared/api.js";
+
+export const legacyClaudeModel = "claude-opus-5-5";
 
 type Command = [string, ...string[]];
 
@@ -8,7 +10,7 @@ export interface ResolvedSettings {
   mirror: string | null;
   backup: { remote: string; bandwidth: string | undefined } | null;
   immich: { url: string; album: string; keyCommand: Command } | null;
-  claude: { keyCommand: Command } | null;
+  provider: Provider | null;
 }
 
 export function libraryName(folder: string): string {
@@ -40,6 +42,18 @@ export function resolveSettings(
           keyCommand: immich.keyCommand,
         }
       : null,
-    claude: preset?.claude ?? null,
+    provider: providerOf(preset),
   };
+}
+
+function providerOf(preset: Preset | null): Provider | null {
+  if (preset?.provider) return preset.provider;
+  if (preset?.claude) {
+    return {
+      type: "anthropic",
+      model: legacyClaudeModel,
+      keyCommand: preset.claude.keyCommand,
+    };
+  }
+  return null;
 }

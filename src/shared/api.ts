@@ -14,6 +14,25 @@ export const ratingRequestSchema = z.object({
 export const cardRequestSchema = z.object({ card: z.string() });
 
 const command = z.array(z.string().min(1)).nonempty();
+export const providerSchema = z.discriminatedUnion("type", [
+  z
+    .object({
+      type: z.literal("anthropic"),
+      model: z.string().trim().min(1),
+      keyCommand: command,
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("openai-compatible"),
+      baseUrl: z.string().url(),
+      model: z.string().trim().min(1),
+      keyCommand: command.optional(),
+    })
+    .strict(),
+]);
+export type Provider = z.infer<typeof providerSchema>;
+
 export const presetSchema = z
   .object({
     name: z.string().trim().min(1),
@@ -26,6 +45,7 @@ export const presetSchema = z
       .object({ url: z.string().url(), keyCommand: command })
       .strict()
       .optional(),
+    provider: providerSchema.optional(),
     claude: z.object({ keyCommand: command }).strict().optional(),
   })
   .strict();
@@ -142,6 +162,6 @@ export interface LibraryStatus {
   activeImport: ImportProgress | null;
   backup: (TaskProgress & { waiting: number }) | null;
   publishing: (TaskProgress & { waiting: number; album: string }) | null;
-  refining: (TaskProgress & { waiting: number }) | null;
+  refining: (TaskProgress & { waiting: number; model: string }) | null;
   measuring: TaskProgress & { waiting: number };
 }

@@ -129,7 +129,7 @@ export function Activity({
 
       {refining && (
         <TaskSection
-          title="Claude"
+          title={`Edits from ${refining.model}`}
           task={refining}
           idle="Every kept photo has its own edit"
           action={
