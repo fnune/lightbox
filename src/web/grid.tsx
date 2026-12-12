@@ -9,6 +9,7 @@ import {
 } from "react";
 import type { PhotoView } from "../shared/api";
 import { thumbnailUrl } from "./api";
+import { ClippingOverlay } from "./clipping";
 import type { GridSection, PickKind } from "./culling";
 import { justify, type LayoutItem } from "./layout";
 import { RatingIcon } from "./marks";
@@ -51,8 +52,10 @@ export function Grid({
   onSelect,
   selectedIds = [],
   imageOf = thumbnailUrl,
+  showsClipping = false,
 }: {
   sections: GridSection[];
+  showsClipping?: boolean;
   currentId: number | null;
   onOpen: (photo: PhotoView) => void;
   onSelect: (photo: PhotoView, extend: Extend) => void;
@@ -143,6 +146,7 @@ export function Grid({
                         ref={id === currentId ? selected : undefined}
                         photo={photo}
                         imageUrl={imageOf(photo)}
+                        showsClipping={showsClipping}
                         isCurrent={id === currentId}
                         pick={
                           group?.pick?.photo.id === id
@@ -206,6 +210,7 @@ export function GridCell({
   ref,
   photo,
   imageUrl,
+  showsClipping = false,
   isCurrent,
   isSelected = false,
   pick,
@@ -217,6 +222,7 @@ export function GridCell({
   ref?: Ref<HTMLButtonElement>;
   photo: PhotoView;
   imageUrl: string;
+  showsClipping?: boolean;
   isCurrent: boolean;
   isSelected?: boolean;
   pick?: PickKind;
@@ -246,6 +252,9 @@ export function GridCell({
         loading="lazy"
         style={{ height: shownHeight }}
       />
+      {showsClipping && (
+        <ClippingOverlay url={imageUrl} style={{ height: shownHeight }} />
+      )}
       <span className="name">
         <RatingIcon rating={photo.rating} />
         <span className="mono">{photo.name}</span>

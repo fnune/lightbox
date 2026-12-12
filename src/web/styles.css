@@ -497,6 +497,11 @@ aside p {
   border-bottom: var(--rating-bar) solid var(--rating, transparent);
 }
 
+.clipping {
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
 .stage-photo img,
 .stage-photo .clipping {
   position: absolute;
@@ -506,9 +511,18 @@ aside p {
   object-fit: contain;
 }
 
-.stage-photo .clipping {
-  image-rendering: pixelated;
-  pointer-events: none;
+.cell .clipping {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+}
+
+.candidate-photo .clipping {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 [data-rating="yes"] {

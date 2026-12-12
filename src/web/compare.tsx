@@ -2,6 +2,7 @@ import { type CSSProperties, useCallback, useState } from "react";
 import type { PhotoView } from "../shared/api";
 import type { Face } from "../shared/measurements";
 import { editedUrl } from "./api";
+import { ClippingOverlay } from "./clipping";
 import {
   arrange,
   type CompareLayout,
@@ -19,7 +20,9 @@ export function Compare({
   onSelect,
   imageOf = editedUrl,
   isShown = () => true,
+  showsClipping = false,
 }: {
+  showsClipping?: boolean;
   members: PhotoView[];
   currentId: number;
   onSelect: (photo: PhotoView) => void;
@@ -85,6 +88,9 @@ export function Compare({
                   >
                     <span className="candidate-photo">
                       <img src={imageOf(photo)} alt={photo.name} />
+                      {showsClipping && (
+                        <ClippingOverlay url={imageOf(photo)} />
+                      )}
                       {face && <FaceCrop url={imageOf(photo)} face={face} />}
                     </span>
                     <span className="measures candidate-measures">

@@ -10,7 +10,6 @@ import type {
   Rating,
   SecretService,
 } from "../shared/api";
-import { clippingMask } from "../shared/exposure";
 import { type Action, actionFor, chordOf } from "../shared/keys";
 import { Activity, isImporting, needsAttention } from "./activity";
 import {
@@ -44,6 +43,7 @@ import {
   startRefining,
   videoUrl,
 } from "./api";
+import { ClippingMask } from "./clipping";
 import { Compare } from "./compare";
 import {
   count,
@@ -1011,6 +1011,7 @@ function Workspace({
           ) : view === "grid" ? (
             <Grid
               sections={sections}
+              showsClipping={showsClipping}
               currentId={current?.id ?? null}
               onOpen={(photo) => {
                 show(photo.id);
@@ -1034,6 +1035,7 @@ function Workspace({
               currentId={current.id}
               onSelect={(photo) => show(photo.id)}
               isShown={(photo) => matchesFacets(photo, chosen)}
+              showsClipping={showsClipping}
             />
           ) : current && imageUrl ? (
             <Stage
@@ -1217,23 +1219,6 @@ function Stage({
   imageUrl: string;
   pixels: ImageData | null;
 }) {
-  const overlay = useRef<HTMLCanvasElement>(null);
-  const mask = useMemo(
-    () =>
-      pixels
-        ? new ImageData(clippingMask(pixels.data), pixels.width, pixels.height)
-        : null,
-    [pixels],
-  );
-
-  useEffect(() => {
-    const canvas = overlay.current;
-    if (!canvas || !mask) return;
-    canvas.width = mask.width;
-    canvas.height = mask.height;
-    canvas.getContext("2d")?.putImageData(mask, 0, 0);
-  }, [mask]);
-
   return (
     <figure className="stage-photo" data-rating={photo.rating ?? "unrated"}>
       {photo.kind === "video" ? (
@@ -1249,7 +1234,7 @@ function Stage({
       ) : (
         <img src={imageUrl} alt={photo.name} />
       )}
-      {mask && <canvas ref={overlay} className="clipping" />}
+      {pixels && <ClippingMask pixels={pixels} />}
     </figure>
   );
 }
