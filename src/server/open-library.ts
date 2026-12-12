@@ -163,6 +163,17 @@ export async function openLibrary(
         ),
       rate: (photoId, rating) =>
         history.track("Rating", [photoId], () => library.rate(photoId, rating)),
+      rateMany: async ({ label, ratings }) => {
+        await history.track(
+          label,
+          ratings.map(({ photoId }) => photoId),
+          () => {
+            for (const { photoId, rating } of ratings) {
+              library.rate(photoId, rating);
+            }
+          },
+        );
+      },
       edit: (photoId) => edits.current(photoId),
       changeEdit: (photoId, request) =>
         history.track("Edit", [photoId], () => edits.change(photoId, request)),

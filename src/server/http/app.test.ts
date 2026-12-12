@@ -26,6 +26,7 @@ function setup() {
       ratings.push([id, rating]);
       return id === 1;
     },
+    rateMany: async () => {},
     undo: () => null,
     redo: () => null,
     edit: async () => null,

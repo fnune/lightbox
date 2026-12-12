@@ -18,11 +18,62 @@ export const filters: { filter: Filter; label: string }[] = [
   { filter: "all", label: "All" },
 ];
 
-export const ratingActions: Partial<Record<Action, Rating | null>> = {
-  pick: "yes",
-  great: "great",
-  reject: "no",
-  clear: null,
+export const ratingActions: Partial<
+  Record<Action, { rating: Rating | null; thenNext: boolean }>
+> = {
+  pick: { rating: "yes", thenNext: false },
+  pickNext: { rating: "yes", thenNext: true },
+  great: { rating: "great", thenNext: false },
+  greatNext: { rating: "great", thenNext: true },
+  reject: { rating: "no", thenNext: false },
+  rejectNext: { rating: "no", thenNext: true },
+  clear: { rating: null, thenNext: false },
+  clearNext: { rating: null, thenNext: true },
+};
+
+export const groupActions: Partial<
+  Record<Action, { action: GroupAction; thenNext: boolean; label: string }>
+> = {
+  pickOnly: {
+    action: "pickOnly",
+    thenNext: false,
+    label: "Pick this, reject the rest",
+  },
+  pickOnlyNext: {
+    action: "pickOnly",
+    thenNext: true,
+    label: "Pick this, reject the rest",
+  },
+  greatOnly: {
+    action: "greatOnly",
+    thenNext: false,
+    label: "Great this, reject the rest",
+  },
+  greatOnlyNext: {
+    action: "greatOnly",
+    thenNext: true,
+    label: "Great this, reject the rest",
+  },
+  rejectGroup: {
+    action: "rejectGroup",
+    thenNext: false,
+    label: "Reject the group",
+  },
+  rejectGroupNext: {
+    action: "rejectGroup",
+    thenNext: true,
+    label: "Reject the group",
+  },
+  clearGroup: {
+    action: "clearGroup",
+    thenNext: false,
+    label: "Clear the group",
+  },
+  clearGroupNext: {
+    action: "clearGroup",
+    thenNext: true,
+    label: "Clear the group",
+  },
 };
 
 export function ratingLabel(rating: Rating | null): string {
@@ -193,4 +244,62 @@ export function compareInGroup(
     blown: measurement.highlights,
     black: measurement.shadows,
   };
+}
+
+export type GroupAction =
+  | "pickOnly"
+  | "greatOnly"
+  | "rejectGroup"
+  | "clearGroup";
+
+export interface RatingChange {
+  photoId: number;
+  rating: Rating | null;
+}
+
+export function groupRatings(
+  members: PhotoView[],
+  current: PhotoView,
+  action: GroupAction,
+): RatingChange[] {
+  const wanted = (photo: PhotoView): Rating | null => {
+    if (action === "clearGroup") return null;
+    if (photo.id === current.id && action !== "rejectGroup") {
+      return action === "pickOnly" ? "yes" : "great";
+    }
+    return photo.rating === null ? "no" : photo.rating;
+  };
+  return members.flatMap((photo) => {
+    const rating = wanted(photo);
+    return rating === photo.rating ? [] : [{ photoId: photo.id, rating }];
+  });
+}
+
+export function groupNeighbour(
+  photos: PhotoView[],
+  currentId: number | null,
+  step: 1 | -1,
+  filter: Filter,
+): number | null {
+  const start = photos.findIndex((photo) => photo.id === currentId);
+  const group = photos[start]?.group;
+  for (let index = start + step; index >= 0; index += step) {
+    const photo = photos[index];
+    if (!photo) return null;
+    if (photo.group === group || !matches(photo, filter)) continue;
+    const first = photos.find(
+      (member) => member.group === photo.group && matches(member, filter),
+    );
+    return first?.id ?? photo.id;
+  }
+  return null;
+}
+
+export function endOf(
+  photos: PhotoView[],
+  end: "first" | "last",
+  filter: Filter,
+): number | null {
+  const shown = photos.filter((photo) => matches(photo, filter));
+  return (end === "first" ? shown[0] : shown.at(-1))?.id ?? null;
 }

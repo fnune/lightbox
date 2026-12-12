@@ -3,8 +3,11 @@ import type { PhotoView, Rating } from "../shared/api.js";
 import type { Measurement } from "../shared/measurements.js";
 import {
   compareInGroup,
+  endOf,
   gridSections,
   groupMembers,
+  groupNeighbour,
+  groupRatings,
   neighbour,
   orderForGrid,
   pickOf,
@@ -161,5 +164,46 @@ describe("picks", () => {
       { kind: "group", size: 2, pick: { kind: "unsure" } },
       { kind: "photo", photo: { id: 3 } },
     ]);
+  });
+});
+
+describe("group actions", () => {
+  const burst = [
+    { ...photo(1, null), group: 1 },
+    { ...photo(2, "great"), group: 1 },
+    { ...photo(3, null), group: 1 },
+  ];
+  const [first, second] = burst as [PhotoView, PhotoView, PhotoView];
+
+  it("picks this frame and rejects the unrated rest, keeping other ratings", () => {
+    expect(groupRatings(burst, first, "pickOnly")).toEqual([
+      { photoId: 1, rating: "yes" },
+      { photoId: 3, rating: "no" },
+    ]);
+  });
+
+  it("rejects only the unrated frames of the group", () => {
+    expect(groupRatings(burst, second, "rejectGroup")).toEqual([
+      { photoId: 1, rating: "no" },
+      { photoId: 3, rating: "no" },
+    ]);
+  });
+
+  it("clears every rating in the group", () => {
+    expect(groupRatings(burst, first, "clearGroup")).toEqual([
+      { photoId: 2, rating: null },
+    ]);
+  });
+
+  it("moves to the first frame of the next group and of the previous one", () => {
+    const shot = [...burst, { ...photo(4, null), group: 4 }];
+    expect(groupNeighbour(shot, 2, 1, "all")).toBe(4);
+    expect(groupNeighbour(shot, 4, -1, "all")).toBe(1);
+    expect(groupNeighbour(shot, 4, 1, "all")).toBeNull();
+  });
+
+  it("finds the first and last photo the filter shows", () => {
+    expect(endOf(photos, "first", "unrated")).toBe(1);
+    expect(endOf(photos, "last", "unrated")).toBe(3);
   });
 });

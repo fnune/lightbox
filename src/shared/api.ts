@@ -11,6 +11,17 @@ export const ratingRequestSchema = z.object({
   rating: ratingSchema.nullable(),
 });
 
+export const ratingsRequestSchema = z.object({
+  label: z.string().min(1).max(80),
+  ratings: z
+    .array(
+      z.object({ photoId: z.number().int(), rating: ratingSchema.nullable() }),
+    )
+    .min(1)
+    .max(500),
+});
+export type RatingsRequest = z.infer<typeof ratingsRequestSchema>;
+
 export const cardRequestSchema = z.object({ card: z.string() });
 
 export const askRequestSchema = z.object({

@@ -146,6 +146,34 @@ export function Grid({
   );
 }
 
+export function verticalNeighbour(
+  photoId: number,
+  step: 1 | -1,
+): number | null {
+  const cells = [
+    ...document.querySelectorAll<HTMLElement>(".grid [data-photo]"),
+  ];
+  const here = cells.find((cell) => Number(cell.dataset.photo) === photoId);
+  if (!here) return null;
+  const from = here.getBoundingClientRect();
+  const centre = (rect: DOMRect) => rect.left + rect.width / 2;
+  const rows = [
+    ...new Set(
+      cells.map((cell) => Math.round(cell.getBoundingClientRect().top)),
+    ),
+  ].sort((a, b) => a - b);
+  const row = rows[rows.indexOf(Math.round(from.top)) + step];
+  if (row === undefined) return null;
+  const nearest = cells
+    .filter((cell) => Math.round(cell.getBoundingClientRect().top) === row)
+    .sort(
+      (a, b) =>
+        Math.abs(centre(a.getBoundingClientRect()) - centre(from)) -
+        Math.abs(centre(b.getBoundingClientRect()) - centre(from)),
+    )[0];
+  return nearest ? Number(nearest.dataset.photo) : null;
+}
+
 export function GridCell({
   ref,
   photo,
@@ -174,6 +202,7 @@ export function GridCell({
       className="cell"
       aria-current={isCurrent || undefined}
       data-rating={photo.rating ?? "unrated"}
+      data-photo={photo.id}
       style={{ width: shownWidth }}
       onClick={onClick}
       onDoubleClick={onDoubleClick}

@@ -15,7 +15,9 @@ import {
   type Preset,
   presetSchema,
   type Rating,
+  type RatingsRequest,
   ratingRequestSchema,
+  ratingsRequestSchema,
   type SecretService,
   secretRequestSchema,
   secretServiceSchema,
@@ -26,6 +28,7 @@ import type { Reverted } from "../domain/history.js";
 export interface LibraryRoutes {
   photos(): PhotoView[];
   rate(photoId: number, rating: Rating | null): Promise<boolean>;
+  rateMany(request: RatingsRequest): Promise<void>;
   edit(photoId: number): Promise<PhotoEdit | null>;
   changeEdit(photoId: number, request: EditRequest): Promise<PhotoEdit | null>;
   undo(): Reverted | null;
@@ -233,6 +236,17 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
     return (await context.var.library.rate(id, request.data.rating))
       ? context.body(null, 204)
       : context.json({ error: "No such photo" }, 404);
+  });
+
+  routes.put("/ratings", async (context) => {
+    const request = ratingsRequestSchema.safeParse(
+      await context.req.json().catch(() => null),
+    );
+    if (!request.success) {
+      return context.json({ error: "Unknown ratings" }, 400);
+    }
+    await context.var.library.rateMany(request.data);
+    return context.body(null, 204);
   });
 
   routes.post("/undo", (context) => {

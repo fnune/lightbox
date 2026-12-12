@@ -14,8 +14,8 @@ import {
   type Action,
   actionFor,
   chordOf,
-  keyFor,
   keyLabel,
+  keysFor,
 } from "../shared/keys";
 import { Activity, isImporting, needsAttention } from "./activity";
 import {
@@ -35,6 +35,7 @@ import {
   saveKeys,
   savePreset,
   saveRating,
+  saveRatings,
   saveSecret,
   startAsking,
   startImport,
@@ -44,14 +45,18 @@ import {
 import { Compare } from "./compare";
 import {
   count,
+  endOf,
   type Filter,
   filters,
   gridSections,
+  groupActions,
   groupMembers,
+  groupNeighbour,
+  groupRatings,
   matches,
   neighbour,
   orderForGrid,
-  pickOf,
+  type RatingChange,
   ratingActions,
   stepInGroup,
 } from "./culling";
@@ -66,7 +71,7 @@ import {
 } from "./dialogs";
 import { Dock, usePixels } from "./dock";
 import { Editor } from "./editor";
-import { Grid } from "./grid";
+import { Grid, verticalNeighbour } from "./grid";
 import { plural } from "./wording";
 
 const statusInterval = 2_000;
@@ -414,10 +419,10 @@ function Workspace({
   const saving = useRef<Promise<unknown>>(Promise.resolve());
 
   const rate = useCallback(
-    (photo: PhotoView, rating: Rating | null) => {
+    (photo: PhotoView, rating: Rating | null, thenNext: boolean) => {
       change(photo.id, { rating });
       show(photo.id);
-      if (rating !== null) move(1, photo);
+      if (thenNext) move(1, photo);
       const saved = saveRating(photo.id, rating);
       saving.current = saved.catch(() => {});
       void saved.catch((error) => {
@@ -452,6 +457,32 @@ function Workspace({
     [attempt, show],
   );
 
+  const rateGroup = useCallback(
+    (
+      from: PhotoView,
+      changes: RatingChange[],
+      label: string,
+      thenNext: boolean,
+    ) => {
+      const before = new Map(photos.map((photo) => [photo.id, photo.rating]));
+      for (const { photoId, rating } of changes) change(photoId, { rating });
+      if (thenNext) {
+        const next = groupNeighbour(photos, from.id, 1, filter);
+        if (next !== null) show(next);
+      }
+      if (changes.length === 0) return;
+      const saved = saveRatings({ label, ratings: changes });
+      saving.current = saved.catch(() => {});
+      void saved.catch((error) => {
+        for (const { photoId } of changes) {
+          change(photoId, { rating: before.get(photoId) ?? null });
+        }
+        setProblem(`${label} was not saved: ${messageOf(error)}`);
+      });
+    },
+    [change, filter, photos, show],
+  );
+
   const undoOrRedo = useCallback(
     (direction: "undo" | "redo") =>
       attempt(async () => {
@@ -471,6 +502,27 @@ function Workspace({
       if (action === "redo") return void undoOrRedo("redo");
       if (action === "next") return move(1);
       if (action === "previous") return move(-1);
+      if (action === "down" || action === "up") {
+        const step = action === "down" ? 1 : -1;
+        const below =
+          view === "grid" && current
+            ? verticalNeighbour(current.id, step)
+            : undefined;
+        return below === undefined ? move(step) : below !== null && show(below);
+      }
+      if (action === "nextGroup" || action === "previousGroup") {
+        const next = groupNeighbour(
+          photos,
+          current?.id ?? null,
+          action === "nextGroup" ? 1 : -1,
+          filter,
+        );
+        return void (next !== null && show(next));
+      }
+      if (action === "first" || action === "last") {
+        const end = endOf(photos, action, filter);
+        return void (end !== null && show(end));
+      }
       if (action === "grid") return setView("grid");
       if (action === "loupe") return setView("loupe");
       if (action === "compare") return setView("compare");
@@ -483,20 +535,37 @@ function Workspace({
         return;
       }
       if (action === "edit") return void openEditor(current);
-      if (action === "acceptSuggestion") {
-        const pick = pickOf(members);
-        if (pick) rate(pick.photo, "yes");
-        return;
-      }
       if (action === "editOnOff") {
         return void applyEdit(current, {
           source: current.editSource === "original" ? "restored" : "original",
         });
       }
-      const rating = ratingActions[action];
-      if (rating !== undefined) rate(current, rating);
+      const single = ratingActions[action];
+      if (single) return rate(current, single.rating, single.thenNext);
+      const grouped = groupActions[action];
+      if (grouped) {
+        rateGroup(
+          current,
+          groupRatings(members, current, grouped.action),
+          grouped.label,
+          grouped.thenNext,
+        );
+      }
     },
-    [applyEdit, current, members, move, openEditor, rate, undoOrRedo],
+    [
+      applyEdit,
+      current,
+      filter,
+      members,
+      move,
+      openEditor,
+      photos,
+      rate,
+      rateGroup,
+      show,
+      undoOrRedo,
+      view,
+    ],
   );
 
   useEffect(() => {
@@ -729,8 +798,8 @@ function Workspace({
             "great",
             "reject",
             "clear",
+            "pickOnly",
             "compare",
-            "acceptSuggestion",
             "beforeAfter",
             "raw",
             "clipping",
@@ -738,7 +807,7 @@ function Workspace({
           ] as Action[]
         ).map((action) => (
           <span key={action}>
-            <kbd>{keyLabel(keyFor(keys, action))}</kbd>
+            <kbd>{keyLabel(keysFor(keys, action)[0] ?? "")}</kbd>
             {hints[action]}
           </span>
         ))}
@@ -757,7 +826,7 @@ const hints: Partial<Record<Action, string>> = {
   reject: "Reject",
   clear: "Clear",
   compare: "Compare",
-  acceptSuggestion: "Pick first frame",
+  pickOnly: "Pick, reject the rest",
   beforeAfter: "Before",
   raw: "RAW",
   clipping: "Clipping",

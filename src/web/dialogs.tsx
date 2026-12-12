@@ -12,8 +12,8 @@ import {
   chordOf,
   conflicts,
   type KeyBindings,
-  keyFor,
-  keyLabel,
+  keysFor,
+  keysLabel,
 } from "../shared/keys";
 import { pickFolder } from "./api";
 import { plural } from "./wording";
@@ -415,7 +415,7 @@ export function KeysDialog({ initial, onSave, onClose }: KeysDialogProps) {
       const chord = chordOf(event);
       if (chord === null) return;
       if (chord !== "Escape") {
-        setBindings((current) => ({ ...current, [listening]: chord }));
+        setBindings((current) => ({ ...current, [listening]: [chord] }));
       }
       setListening(null);
     };
@@ -436,7 +436,7 @@ export function KeysDialog({ initial, onSave, onClose }: KeysDialogProps) {
                   {listening === action ? (
                     "Press a key"
                   ) : (
-                    <kbd>{keyLabel(keyFor(bindings, action))}</kbd>
+                    <kbd>{keysLabel(keysFor(bindings, action))}</kbd>
                   )}
                 </button>
               </td>

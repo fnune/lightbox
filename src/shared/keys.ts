@@ -1,41 +1,85 @@
 import { z } from "zod";
 
 export const actions = {
-  pick: { label: "Pick", key: "p" },
-  great: { label: "Great", key: "5" },
-  reject: { label: "Reject", key: "x" },
-  clear: { label: "Clear rating", key: "u" },
-  next: { label: "Next photo", key: "ArrowRight" },
-  previous: { label: "Previous photo", key: "ArrowLeft" },
-  grid: { label: "Grid", key: "g" },
-  loupe: { label: "Single photo", key: "e" },
-  compare: { label: "Compare the group", key: "c" },
-  acceptSuggestion: { label: "Pick the first frame of the group", key: "s" },
-  edit: { label: "Edit", key: "d" },
-  beforeAfter: { label: "Before and after", key: "\\" },
-  editOnOff: { label: "Turn the edit off or on", key: "o" },
-  raw: { label: "JPEG or RAW", key: "r" },
-  clipping: { label: "Clipping", key: "j" },
-  info: { label: "Info", key: "i" },
-  undo: { label: "Undo", key: "Mod+z" },
-  redo: { label: "Redo", key: "Mod+Shift+z" },
-} as const;
+  pick: { label: "Pick", keys: ["p"] },
+  pickNext: { label: "Pick, then next photo", keys: ["Shift+p"] },
+  great: { label: "Great", keys: ["5"] },
+  greatNext: { label: "Great, then next photo", keys: ["Shift+5"] },
+  reject: { label: "Reject", keys: ["x"] },
+  rejectNext: { label: "Reject, then next photo", keys: ["Shift+x"] },
+  clear: { label: "Clear rating", keys: ["u"] },
+  clearNext: { label: "Clear rating, then next photo", keys: ["Shift+u"] },
+  pickOnly: { label: "Pick this, reject the unrated rest", keys: ["Alt+p"] },
+  pickOnlyNext: {
+    label: "Pick this, reject the unrated rest, then next group",
+    keys: ["Alt+Shift+p"],
+  },
+  greatOnly: { label: "Great this, reject the unrated rest", keys: ["Alt+5"] },
+  greatOnlyNext: {
+    label: "Great this, reject the unrated rest, then next group",
+    keys: ["Alt+Shift+5"],
+  },
+  rejectGroup: { label: "Reject the group's unrated frames", keys: ["Alt+x"] },
+  rejectGroupNext: {
+    label: "Reject the group's unrated frames, then next group",
+    keys: ["Alt+Shift+x"],
+  },
+  clearGroup: { label: "Clear the group's ratings", keys: ["Alt+u"] },
+  clearGroupNext: {
+    label: "Clear the group's ratings, then next group",
+    keys: ["Alt+Shift+u"],
+  },
+  next: { label: "Next photo", keys: ["ArrowRight", "l"] },
+  previous: { label: "Previous photo", keys: ["ArrowLeft", "h"] },
+  down: { label: "Photo below", keys: ["ArrowDown", "j"] },
+  up: { label: "Photo above", keys: ["ArrowUp", "k"] },
+  nextGroup: { label: "Next group", keys: ["Alt+ArrowRight", "Alt+l"] },
+  previousGroup: {
+    label: "Previous group",
+    keys: ["Alt+ArrowLeft", "Alt+h"],
+  },
+  first: { label: "First photo", keys: ["Home"] },
+  last: { label: "Last photo", keys: ["End"] },
+  grid: { label: "Grid", keys: ["g"] },
+  loupe: { label: "Single photo", keys: ["e"] },
+  compare: { label: "Compare the group", keys: ["c"] },
+  edit: { label: "Edit", keys: ["d"] },
+  beforeAfter: { label: "Before and after", keys: ["\\"] },
+  editOnOff: { label: "Turn the edit off or on", keys: ["o"] },
+  raw: { label: "JPEG or RAW", keys: ["r"] },
+  clipping: { label: "Clipping", keys: ["w"] },
+  info: { label: "Info", keys: ["i"] },
+  undo: { label: "Undo", keys: ["Mod+z"] },
+  redo: { label: "Redo", keys: ["Mod+Shift+z"] },
+} as const satisfies Record<string, { label: string; keys: readonly string[] }>;
 
 export type Action = keyof typeof actions;
 
 export const actionNames = Object.keys(actions) as Action[];
 
-export const keyBindingsSchema = z
-  .record(z.enum(actionNames as [Action, ...Action[]]), z.string().min(1))
-  .default({});
-export type KeyBindings = Partial<Record<Action, string>>;
+function isAction(name: string): name is Action {
+  return name in actions;
+}
 
-export function keyFor(bindings: KeyBindings, action: Action): string {
-  return bindings[action] ?? actions[action].key;
+export const keyBindingsSchema = z
+  .record(z.string(), z.union([z.string().min(1), z.array(z.string().min(1))]))
+  .default({})
+  .transform((stored) => {
+    const bindings: KeyBindings = {};
+    for (const [name, keys] of Object.entries(stored)) {
+      if (isAction(name)) bindings[name] = Array.isArray(keys) ? keys : [keys];
+    }
+    return bindings;
+  });
+export type KeyBindings = Partial<Record<Action, string[]>>;
+
+export function keysFor(bindings: KeyBindings, action: Action): string[] {
+  return bindings[action] ?? [...actions[action].keys];
 }
 
 export interface Pressed {
   key: string;
+  code?: string;
   ctrlKey?: boolean;
   metaKey?: boolean;
   altKey?: boolean;
@@ -43,26 +87,51 @@ export interface Pressed {
 }
 
 const modifierKeys = new Set(["Control", "Meta", "Alt", "Shift", "CapsLock"]);
+const modifierOrder = ["Mod", "Alt", "Shift"];
+
+function physical({ key, code, altKey, shiftKey }: Pressed): string {
+  const digit = code?.match(/^(?:Digit|Numpad)(\d)$/);
+  if (digit?.[1] && (shiftKey || altKey)) return digit[1];
+  const letter = code?.match(/^Key([A-Z])$/);
+  if (letter?.[1] && altKey) return letter[1].toLowerCase();
+  return key;
+}
 
 export function chordOf(event: Pressed): string | null {
   if (modifierKeys.has(event.key)) return null;
-  const letter = /^[a-z]$/i.test(event.key);
-  const named = event.key.length > 1;
+  const key = physical(event);
+  const shiftMatters = /^[a-z0-9]$/i.test(key) || key.length > 1;
   return [
     event.ctrlKey || event.metaKey ? "Mod" : null,
     event.altKey ? "Alt" : null,
-    event.shiftKey && (letter || named) ? "Shift" : null,
-    event.key,
+    event.shiftKey && shiftMatters ? "Shift" : null,
+    key,
   ]
     .filter((part) => part !== null)
     .join("+");
 }
 
+function parts(chord: string): string[] {
+  if (chord === "+" || chord.endsWith("++")) {
+    return [...chord.slice(0, -1).split("+").filter(Boolean), "+"];
+  }
+  return chord.split("+");
+}
+
+function normalize(chord: string): string {
+  const all = parts(chord);
+  const key = all.at(-1) ?? "";
+  const modifiers = all
+    .slice(0, -1)
+    .sort((a, b) => modifierOrder.indexOf(a) - modifierOrder.indexOf(b));
+  return [...modifiers, key.length === 1 ? key.toLowerCase() : key].join("+");
+}
+
 function find(bindings: KeyBindings, chord: string): Action | null {
   const pressed = normalize(chord);
   return (
-    actionNames.find(
-      (action) => normalize(keyFor(bindings, action)) === pressed,
+    actionNames.find((action) =>
+      keysFor(bindings, action).some((key) => normalize(key) === pressed),
     ) ?? null
   );
 }
@@ -79,8 +148,10 @@ export function actionFor(bindings: KeyBindings, chord: string): Action | null {
 export function conflicts(bindings: KeyBindings): Action[][] {
   const byKey = new Map<string, Action[]>();
   for (const action of actionNames) {
-    const key = normalize(keyFor(bindings, action));
-    byKey.set(key, [...(byKey.get(key) ?? []), action]);
+    for (const key of keysFor(bindings, action)) {
+      const chord = normalize(key);
+      byKey.set(chord, [...(byKey.get(chord) ?? []), action]);
+    }
   }
   return [...byKey.values()].filter((group) => group.length > 1);
 }
@@ -94,13 +165,6 @@ const names: Record<string, string> = {
   Mod: "Ctrl",
 };
 
-function parts(chord: string): string[] {
-  if (chord === "+" || chord.endsWith("++")) {
-    return [...chord.slice(0, -1).split("+").filter(Boolean), "+"];
-  }
-  return chord.split("+");
-}
-
 export function keyLabel(chord: string): string {
   return parts(chord)
     .map(
@@ -109,8 +173,6 @@ export function keyLabel(chord: string): string {
     .join("+");
 }
 
-function normalize(chord: string): string {
-  return parts(chord)
-    .map((part) => (part.length === 1 ? part.toLowerCase() : part))
-    .join("+");
+export function keysLabel(keys: string[]): string {
+  return keys.map(keyLabel).join(" or ");
 }

@@ -8,6 +8,7 @@ import type {
   PhotoView,
   Preset,
   Rating,
+  RatingsRequest,
   SecretService,
 } from "../shared/api";
 import type { KeyBindings } from "../shared/keys";
@@ -70,6 +71,10 @@ export async function saveRating(
   rating: Rating | null,
 ): Promise<void> {
   await send(`api/photos/${photoId}/rating`, "PUT", { rating });
+}
+
+export async function saveRatings(request: RatingsRequest): Promise<void> {
+  await send("api/ratings", "PUT", request);
 }
 
 export interface Reverted {
