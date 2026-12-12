@@ -130,6 +130,7 @@ export async function openLibrary(
     refiner: model
       ? {
           modelName: model.name,
+          isLocal: model.isLocal,
           retoucher: modelRetoucher(model, requiredPreview),
           automaticallyEdited: () => library.automaticallyEdited(),
           editFor,

@@ -12,6 +12,7 @@ export interface Retoucher {
 
 export interface RefinerDependencies {
   modelName: string;
+  isLocal: boolean;
   retoucher: Retoucher;
   automaticallyEdited(): RefinablePhoto[];
   editFor(photoId: number): Promise<Edit>;

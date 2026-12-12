@@ -6,7 +6,14 @@ import { compareInGroup, pickOf, ratingLabel } from "./culling";
 import { tilesAround } from "./map-tiles";
 import { Issue } from "./marks";
 import { Shortcut } from "./shortcut";
-import { aperture, modelName, percent, rankLabel, shutter } from "./wording";
+import {
+  aperture,
+  editLabel,
+  modelName,
+  percent,
+  rankLabel,
+  shutter,
+} from "./wording";
 
 const sampleSide = 640;
 
@@ -256,12 +263,7 @@ function formatTime(takenAt: string): string {
 }
 
 function describeEdit(photo: PhotoView): string {
-  const source = {
-    automatic: "Automatic",
-    manual: "Yours",
-    claude: "From a model",
-    original: "Off",
-  }[photo.editSource];
+  const source = editLabel(photo.editSource) ?? "Automatic";
   return photo.published ? `${source}, published` : source;
 }
 

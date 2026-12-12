@@ -203,7 +203,9 @@ export interface LibraryStatus {
   activeImport: ImportProgress | null;
   backup: (TaskProgress & { waiting: number }) | null;
   publishing: (TaskProgress & { waiting: number; album: string }) | null;
-  refining: (TaskProgress & { waiting: number; model: string }) | null;
+  refining:
+    | (TaskProgress & { waiting: number; model: string; isLocal: boolean })
+    | null;
   measuring: TaskProgress & { waiting: number };
   asking:
     | (TaskProgress & { waiting: number; model: string; isLocal: boolean })

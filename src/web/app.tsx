@@ -5,6 +5,7 @@ import type {
   LibraryStatus,
   PhotoEdit,
   PhotoView,
+  Preset,
   Profile,
   Rating,
   SecretService,
@@ -65,8 +66,10 @@ import {
   LibraryList,
   messageOf,
   ProfileDialog,
+  RefineDialog,
 } from "./dialogs";
 import { Dock, usePixels } from "./dock";
+import { copiedTone } from "./editing";
 import { Editor, type EditorSave } from "./editor";
 import { Grid, verticalNeighbour } from "./grid";
 import { type Held, keyInMode, modeFor } from "./keybar";
@@ -344,6 +347,7 @@ function Workspace({
   const [currentId, setCurrentId] = useState<number | null>(initial.photo);
   const [view, setView] = useState<View>(initial.view);
   const [selection, setSelection] = useState<number[]>([]);
+  const [copied, setCopied] = useState<Preset["values"] | null>(null);
   const previousView = useRef<View>("grid");
   const [held, setHeld] = useState<Held>({ alt: false, shift: false });
   const [showsHelp, setShowsHelp] = useState(false);
@@ -373,6 +377,10 @@ function Workspace({
   const [showsActivity, setShowsActivity] = useState(false);
   const [isMenuOpen, setMenuOpen] = useState(false);
   const [editing, setEditing] = useState<Editing | null>(null);
+  const [confirmingRefine, setConfirmingRefine] = useState<{
+    model: string;
+    photos: number;
+  } | null>(null);
   const [confirmingAsk, setConfirmingAsk] = useState<{
     model: string;
     groups: number;
@@ -538,6 +546,27 @@ function Workspace({
     [attempt],
   );
 
+  const copyEdit = useCallback(
+    (photo: PhotoView) =>
+      attempt(async () => {
+        setCopied(copiedTone((await fetchEdit(photo.id)).edit));
+      }),
+    [attempt],
+  );
+
+  const pasteEdit = useCallback(
+    (photo: PhotoView) =>
+      attempt(async () => {
+        if (copied === null) {
+          throw new Error("Copy an edit first, with Ctrl+Shift+C.");
+        }
+        const photoIds = selection.includes(photo.id) ? selection : [photo.id];
+        await saveEdits({ photoIds, automatic: false, changes: copied });
+        setPhotos(orderForGrid(await fetchPhotos()));
+      }),
+    [attempt, copied, selection],
+  );
+
   const rateGroup = useCallback(
     (
       from: PhotoView,
@@ -641,6 +670,8 @@ function Workspace({
         return;
       }
       if (action === "edit") return void openEditor(current);
+      if (action === "copyEdit") return void copyEdit(current);
+      if (action === "pasteEdit") return void pasteEdit(current);
       if (action === "editOnOff") {
         return void applyEdit(current, {
           source: current.editSource === "original" ? "restored" : "original",
@@ -694,11 +725,22 @@ function Workspace({
       show,
       undoOrRedo,
       view,
+      pasteEdit,
+      shown,
+      selection,
+      copyEdit,
     ],
   );
 
   useEffect(() => {
-    if (editing || isDialogOpen || confirmingAsk || showsHelp) return;
+    if (
+      editing ||
+      isDialogOpen ||
+      confirmingAsk ||
+      confirmingRefine ||
+      showsHelp
+    )
+      return;
     const onKey = (event: KeyboardEvent) => {
       if (event.repeat) return;
       if (event.target instanceof HTMLInputElement) return;
@@ -711,7 +753,15 @@ function Workspace({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [confirmingAsk, editing, isDialogOpen, keys, perform, showsHelp]);
+  }, [
+    confirmingAsk,
+    editing,
+    isDialogOpen,
+    keys,
+    perform,
+    showsHelp,
+    confirmingRefine,
+  ]);
 
   const showsRawNow = showsRaw && current?.hasRaw === true;
   const imageUrl = current
@@ -916,7 +966,17 @@ function Workspace({
               onImport={(card) => void attempt(() => startImport(card))}
               onOpenCard={(card) => void attempt(() => openCard(card))}
               onPublish={() => void attempt(startPublishing)}
-              onRefine={() => void attempt(startRefining)}
+              onRefine={() => {
+                const refining = status.refining;
+                if (!refining) return;
+                if (refining.isLocal) void attempt(startRefining);
+                else {
+                  setConfirmingRefine({
+                    model: refining.model,
+                    photos: refining.waiting,
+                  });
+                }
+              }}
               onAsk={() => {
                 const asking = status.asking;
                 if (!asking) return;
@@ -930,6 +990,17 @@ function Workspace({
             />
           )}
         </div>
+        {confirmingRefine && (
+          <RefineDialog
+            model={confirmingRefine.model}
+            photos={confirmingRefine.photos}
+            onClose={() => setConfirmingRefine(null)}
+            onRefine={() => {
+              setConfirmingRefine(null);
+              void attempt(startRefining);
+            }}
+          />
+        )}
         {confirmingAsk && (
           <AskDialog
             model={confirmingAsk.model}
@@ -985,6 +1056,7 @@ function Workspace({
                   <kbd>Alt</kbd>group
                 </span>
               )}
+              {copied && <span className="state">Edit copied</span>}
               {selection.length > 1 && (
                 <span className="state">{selection.length} selected</span>
               )}

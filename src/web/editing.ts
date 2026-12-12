@@ -64,6 +64,10 @@ export function presetValues(edit: Edit): Preset["values"] {
   );
 }
 
+export function copiedTone(edit: Edit): Preset["values"] {
+  return Object.fromEntries(toneFields.map((field) => [field, edit[field]]));
+}
+
 export function formatted(field: Slider, value: number): string {
   const sign = value > 0 ? "+" : value < 0 ? "−" : "";
   if (field === "straighten") return `${sign}${Math.abs(value).toFixed(1)}°`;

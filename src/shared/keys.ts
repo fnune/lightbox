@@ -48,6 +48,8 @@ export const actions = {
   loupe: { label: "Single photo", keys: ["e"] },
   compare: { label: "Compare the group", keys: ["c"] },
   edit: { label: "Edit", keys: ["d"] },
+  copyEdit: { label: "Copy the edit", keys: ["Mod+Shift+c"] },
+  pasteEdit: { label: "Paste the edit", keys: ["Mod+Shift+v"] },
   beforeAfter: { label: "Before and after", keys: ["b"] },
   editOnOff: { label: "Turn the edit off or on", keys: ["o"] },
   raw: { label: "JPEG or RAW", keys: ["r"] },

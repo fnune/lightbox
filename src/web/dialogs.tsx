@@ -564,6 +564,40 @@ export function AskDialog({
   );
 }
 
+export function RefineDialog({
+  model,
+  photos,
+  onRefine,
+  onClose,
+}: {
+  model: string;
+  photos: number;
+  onRefine: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <Modal
+      title={`Ask AI to edit ${plural(photos, "photo")}`}
+      onClose={onClose}
+    >
+      <p>
+        {photos === 1 ? "One kept photo" : `${photos} kept photos`} still on the
+        automatic edit go to {model}, one smaller copy each. For each it
+        suggests new values, which become the photo's edit and can be undone.
+        The provider bills each request.
+      </p>
+      <div className="actions">
+        <button type="button" onClick={onClose}>
+          Cancel
+        </button>
+        <button type="button" className="primary" onClick={onRefine}>
+          Ask
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
 function SecretField({
   stored,
   value,

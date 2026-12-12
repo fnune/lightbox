@@ -14,6 +14,9 @@
     "rules": {
       "style": {
         "noNonNullAssertion": "error"
+      },
+      "correctness": {
+        "useExhaustiveDependencies": "error"
       }
     }
   },

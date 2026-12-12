@@ -1168,10 +1168,16 @@ aside p {
   text-box: trim-both cap alphabetic;
 }
 
-.pick-tag {
+.tags {
+  display: flex;
+  gap: var(--space-3);
   margin-left: auto;
   color: var(--quiet);
   font-size: var(--text-tiny);
+}
+
+.pick-tag,
+.edit-tag {
   text-box: trim-both cap alphabetic;
 }
 

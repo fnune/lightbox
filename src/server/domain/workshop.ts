@@ -119,6 +119,7 @@ export class Workshop {
         ...this.refineTask.progress,
         waiting: refiner.automaticallyEdited().length,
         model: refiner.modelName,
+        isLocal: refiner.isLocal,
       },
     };
   }

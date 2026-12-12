@@ -49,7 +49,9 @@ export function Compare({
                   <RatingIcon rating={photo.rating} />
                   <span className="mono">{photo.name}</span>
                   {pick?.photo.id === photo.id && (
-                    <span className="pick-tag">{pickLabel(pick.kind)}</span>
+                    <span className="tags">
+                      <span className="pick-tag">{pickLabel(pick.kind)}</span>
+                    </span>
                   )}
                 </span>
                 {comparison?.softFace && !comparison.shaken && (

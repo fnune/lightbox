@@ -1,3 +1,4 @@
+import type { EditSource } from "../shared/edit";
 import { hasSoftFace } from "../shared/suggestions";
 import type { GroupPick, PickKind } from "./culling";
 export function modelName(model: string): string {
@@ -63,6 +64,15 @@ export function rankLabel(rank: number, size: number): string {
 
 function lowercaseFirst(text: string): string {
   return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
+export function editLabel(source: EditSource): string | null {
+  return {
+    automatic: null,
+    manual: "Edited",
+    claude: "AI edit",
+    original: "Edit off",
+  }[source];
 }
 
 export function pickLabel(kind: PickKind): string {

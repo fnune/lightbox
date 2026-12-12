@@ -13,7 +13,7 @@ import type { GridSection, PickKind } from "./culling";
 import { justify, type LayoutItem } from "./layout";
 import { RatingIcon } from "./marks";
 import { type Extend, extendOf } from "./selection";
-import { groupCaption, pickLabel, plural } from "./wording";
+import { editLabel, groupCaption, pickLabel, plural } from "./wording";
 
 const spacing = { cellGap: 4, boxGap: 10, boxPadding: 6 };
 const targetHeight = 150;
@@ -56,7 +56,8 @@ export function Grid({
   const selected = useRef<HTMLButtonElement>(null);
   const [container, width] = useWidth();
   useEffect(() => {
-    selected.current?.scrollIntoView({ block: "nearest" });
+    if (currentId !== null)
+      selected.current?.scrollIntoView({ block: "nearest" });
   }, [currentId]);
 
   if (sections.length === 0) return <p className="empty">Nothing here.</p>;
@@ -241,7 +242,12 @@ export function GridCell({
       <span className="name">
         <RatingIcon rating={photo.rating} />
         <span className="mono">{photo.name}</span>
-        {pick && <span className="pick-tag">{pickLabel(pick)}</span>}
+        <span className="tags">
+          {editLabel(photo.editSource) && (
+            <span className="edit-tag">{editLabel(photo.editSource)}</span>
+          )}
+          {pick && <span className="pick-tag">{pickLabel(pick)}</span>}
+        </span>
       </span>
     </button>
   );

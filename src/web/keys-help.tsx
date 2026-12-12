@@ -40,7 +40,12 @@ const sections: { title: string; note?: string; actions: Action[] }[] = [
   {
     title: "Looking",
     note: "Before only changes what you see. Turning the edit off is saved, and publishing uses it.",
-    actions: ["beforeAfter", "raw", "clipping", "editOnOff", "edit"],
+    actions: ["beforeAfter", "raw", "clipping", "editOnOff"],
+  },
+  {
+    title: "Editing",
+    note: "D opens the editor on the selected photos. In it, Enter saves, Escape cancels and B shows before and after. Copying takes the tone of this photo; pasting sets it on every selected photo and leaves their crop and straightening.",
+    actions: ["edit", "copyEdit", "pasteEdit"],
   },
   { title: "History", actions: ["undo", "redo"] },
 ];

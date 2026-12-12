@@ -134,3 +134,34 @@ test("saves a preset and applies it to another photo", async ({
     before.edit.exposure,
   );
 });
+
+test("copies one photo's edit and pastes it onto a selection", async ({
+  page,
+  lightbox,
+}) => {
+  await showAllInGrid(page);
+  await page.locator(".cell", { hasText: "DSCF0007" }).click();
+  await page.keyboard.press("d");
+  await nudge(page, "Tint", 20);
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".editor")).toBeHidden();
+  await expect(
+    page.locator(".cell", { hasText: "DSCF0007" }).locator(".edit-tag"),
+  ).toHaveText("Edited");
+
+  await page.keyboard.press("Control+Shift+c");
+  await expect(page.locator(".keybar")).toContainText("Edit copied");
+  await page.locator(".cell", { hasText: "DSCF0001" }).click();
+  await page
+    .locator(".cell", { hasText: "DSCF0002" })
+    .click({ modifiers: ["ControlOrMeta"] });
+  await page.keyboard.press("Control+Shift+v");
+
+  const copied = (await editOf(lightbox, "DSCF0007")).edit;
+  for (const name of ["DSCF0001", "DSCF0002"]) {
+    await expect
+      .poll(async () => (await editOf(lightbox, name)).edit.tint)
+      .toBe(copied.tint);
+    expect((await editOf(lightbox, name)).edit.exposure).toBe(copied.exposure);
+  }
+});
