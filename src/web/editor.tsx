@@ -1,6 +1,7 @@
 import {
   type FormEvent,
   type PointerEvent,
+  useContext,
   useEffect,
   useRef,
   useState,
@@ -16,6 +17,7 @@ import {
   toneTables,
   untouched,
 } from "../shared/edit";
+import { actionFor, chordOf } from "../shared/keys";
 import { fetchAutomaticEdit, originalUrl } from "./api";
 import {
   cropBetween,
@@ -28,6 +30,7 @@ import {
   shapes,
 } from "./cropping";
 import { type ChatModel, EditChatPanel } from "./edit-chat";
+import { record, redo, startHistory, undo } from "./edit-history";
 import {
   automaticFrom,
   changed,
@@ -43,6 +46,7 @@ import {
   toneFields,
 } from "./editing";
 import { averageAround, imagePointOf } from "./sampling";
+import { KeysContext } from "./shortcut";
 import { plural } from "./wording";
 
 export interface EditorSave {
@@ -131,7 +135,11 @@ export function Editor({
   onDeletePreset,
   model,
 }: EditorProps) {
-  const [pending, setPending] = useState<Pending>(() => started(initial.edit));
+  const [history, setHistory] = useState(() =>
+    startHistory<Pending>(started(initial.edit)),
+  );
+  const pending = history.present;
+  const keys = useContext(KeysContext);
   const [shape, setShape] = useState<(typeof shapes)[number]>(shapes[0]);
   const [size, setSize] = useState({ width: 3, height: 2 });
   const [showsBefore, setShowsBefore] = useState(false);
@@ -147,7 +155,15 @@ export function Editor({
 
   const change = (values: Partial<Edit>) => {
     setWarnsDiscard(false);
-    setPending((current) => changed(current, values));
+    const control = Object.keys(values).sort().join();
+    setHistory((current) =>
+      record(
+        current,
+        changed(current.present, values),
+        control,
+        performance.now(),
+      ),
+    );
   };
 
   const save = () => {
@@ -164,7 +180,14 @@ export function Editor({
     try {
       const values = await fetchAutomaticEdit(photo.id);
       setWarnsDiscard(false);
-      setPending((current) => automaticFrom(current, values));
+      setHistory((current) =>
+        record(
+          current,
+          automaticFrom(current.present, values),
+          null,
+          performance.now(),
+        ),
+      );
     } catch (error) {
       setProblem(error instanceof Error ? error.message : String(error));
     }
@@ -172,13 +195,20 @@ export function Editor({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      const typing =
+        event.target instanceof HTMLTextAreaElement ||
+        (event.target instanceof HTMLInputElement &&
+          event.target.type === "text");
+      const chord = chordOf(event);
+      const action = chord === null ? null : actionFor(keys, chord);
+      if (!typing && (action === "undo" || action === "redo")) {
+        event.preventDefault();
+        setWarnsDiscard(false);
+        return setHistory(action === "undo" ? undo : redo);
+      }
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey)
         return;
-      if (
-        event.target instanceof HTMLInputElement &&
-        event.target.type === "text"
-      )
-        return;
+      if (typing) return;
       if (event.key === "Escape") cancel();
       else if (event.key === "Enter") save();
       else if (event.key === "b") setShowsBefore((shown) => !shown);
