@@ -9,7 +9,6 @@ import {
   useState,
 } from "react";
 import type {
-  DustCoverage,
   EditChanges,
   PhotoDust,
   PhotoEdit,
@@ -22,6 +21,7 @@ import {
   maxExposure,
   maxStraighten,
   neutralBalance,
+  type Spot,
   spotSize,
   straightenedScale,
   toneTables,
@@ -41,7 +41,6 @@ import {
 import {
   fetchAutomaticEdit,
   fetchDust,
-  fetchDustCoverage,
   fetchOrientation,
   originalUrl,
   saveDust,
@@ -79,7 +78,7 @@ import { HealedPhoto } from "./healed-photo";
 import { TurnIcon } from "./marks";
 import { averageAround, imagePointOf } from "./sampling";
 import { KeysContext, Shortcut } from "./shortcut";
-import { spotAt, toggledSpot } from "./spots";
+import { addedSpot, hitSpot, type SpotKind, spotAt } from "./spots";
 import { turnedStyle } from "./turned-style";
 import { dustLine, plural } from "./wording";
 import { requestZoom, Zoomable } from "./zoomable";
@@ -172,6 +171,9 @@ interface Drag {
   resizing: { crop: Crop; handle: Handle } | null;
 }
 
+const dustPolling = 1500;
+const maxDustPolls = 40;
+
 export function Editor({
   photo,
   count,
@@ -197,9 +199,12 @@ export function Editor({
   const [problem, setProblem] = useState<string | null>(null);
   const [picksNeutral, setPicksNeutral] = useState(false);
   const [healing, setHealing] = useState(false);
-  const [marksDust, setMarksDust] = useState(false);
+  const [placing, setPlacing] = useState<SpotKind>("photo");
+  const [chosenSpan, setChosenSpan] = useState<{
+    from: string;
+    to: string;
+  } | null>(null);
   const [dust, setDust] = useState<PhotoDust | null>(null);
-  const [coverage, setCoverage] = useState<DustCoverage | null>(null);
   const dustLooks = useRef(0);
   const [spotRadius, setSpotRadius] = useState<number>(spotSize.initial);
   const [pointer, setPointer] = useState<Point | null>(null);
@@ -326,10 +331,6 @@ export function Editor({
       const next = await fetchDust(photo.id);
       if (look !== dustLooks.current) return;
       setDust(next);
-      setCoverage(null);
-      if (next.spots.length === 0) return;
-      const counted = await fetchDustCoverage(photo.id);
-      if (look === dustLooks.current) setCoverage(counted);
     } catch (error) {
       setProblem(error instanceof Error ? error.message : String(error));
     }
@@ -339,20 +340,33 @@ export function Editor({
     void refreshDust();
   }, [refreshDust]);
 
+  const measuring =
+    dust !== null && dust.spots.length > 0 && dust.measured === null;
+  const [polls, setPolls] = useState(0);
+  useEffect(() => {
+    if (!measuring || polls >= maxDustPolls) return;
+    const timer = setTimeout(
+      () => void refreshDust().then(() => setPolls(polls + 1)),
+      dustPolling,
+    );
+    return () => clearTimeout(timer);
+  }, [measuring, polls, refreshDust]);
+
   const shownSpots = orientedSpots(edit.spots, orientation, size);
   const dustSpots = dust?.spots;
   const appliedDust = dust?.applied;
   const healedSpots = useMemo(
-    () => [
-      ...orientedSpots(edit.spots, orientation, size),
-      ...orientedSpots(appliedDust ?? [], orientation, size),
-    ],
-    [edit.spots, appliedDust, orientation, size],
+    () => orientedSpots(edit.spots, orientation, size),
+    [edit.spots, orientation, size],
   );
-  const markedSpots =
-    marksDust && dustSpots
-      ? orientedSpots(dustSpots, orientation, size)
-      : shownSpots;
+  const healedDust = useMemo(
+    () => orientedSpots(appliedDust ?? [], orientation, size),
+    [appliedDust, orientation, size],
+  );
+  const shownDust = dustSpots
+    ? orientedSpots(dustSpots, orientation, size)
+    : [];
+  const markedSpots = [...shownSpots, ...shownDust];
 
   const radiusShown =
     orientedSpots([{ x: 0, y: 0, radius: spotRadius }], orientation, size)[0]
@@ -365,14 +379,7 @@ export function Editor({
 
   const toggleHealing = () => {
     setPicksNeutral(false);
-    setMarksDust(false);
-    setHealing(!(healing && !marksDust));
-  };
-
-  const toggleDust = () => {
-    setPicksNeutral(false);
-    setMarksDust(!marksDust);
-    setHealing(true);
+    setHealing(!healing);
   };
 
   const changeDust = async (action: () => Promise<void>) => {
@@ -385,24 +392,29 @@ export function Editor({
     }
   };
 
-  const placeDust = (point: Point) => {
-    if (!dust?.from || !dust.to) return;
-    const { from, to } = dust;
-    const spots = toggledSpot(dust.spots, photoPointAt(point), spotRadius, {
-      ...size,
-      orientation,
-    });
-    if (spots !== dust.spots) {
-      void changeDust(() => saveDust(photo.id, { spots, from, to }));
-    }
+  const day = photo.takenAt?.slice(0, 10) ?? "";
+  const span =
+    dust && dust.spots.length > 0
+      ? { from: dust.from ?? day, to: dust.to ?? day }
+      : (chosenSpan ?? { from: dust?.from ?? day, to: dust?.to ?? day });
+
+  const saveCameraSpots = (spots: Spot[], next = span) => {
+    if (!dust) return;
+    setDust({ ...dust, spots, from: next.from, to: next.to });
+    void changeDust(() => saveDust(photo.id, { spots, ...next }));
   };
 
-  const day = photo.takenAt?.slice(0, 10) ?? "";
-
   const changeSpan = (from: string, to: string) => {
-    if (!from || !to || !dust) return;
-    const spots = dust.spots;
-    void changeDust(() => saveDust(photo.id, { spots, from, to }));
+    if (!from || !to) return;
+    if (dust && dust.spots.length > 0)
+      saveCameraSpots(dust.spots, { from, to });
+    else setChosenSpan({ from, to });
+  };
+
+  const changeLeaves = (leaves: boolean) => {
+    if (!dust) return;
+    setDust({ ...dust, leaves, applied: leaves ? [] : dust.applied });
+    void changeDust(() => saveLeavesDust(photo.id, leaves));
   };
 
   const tables = toneTables(edit, 64);
@@ -448,11 +460,19 @@ export function Editor({
   };
 
   const placeSpot = (point: Point) => {
-    if (marksDust && dust?.camera) return placeDust(point);
-    const spots = toggledSpot(edit.spots, photoPointAt(point), spotRadius, {
-      ...size,
-      orientation,
-    });
+    const at = photoPointAt(point);
+    const shown = { ...size, orientation };
+    const hit = hitSpot(edit.spots, dust?.spots ?? [], at, shown);
+    if (hit?.kind === "photo") {
+      return change({ spots: edit.spots.filter((_, i) => i !== hit.index) });
+    }
+    if (hit?.kind === "camera" && dust) {
+      return saveCameraSpots(dust.spots.filter((_, i) => i !== hit.index));
+    }
+    if (placing === "camera" && dust?.camera) {
+      return saveCameraSpots(addedSpot(dust.spots, at, spotRadius, shown));
+    }
+    const spots = addedSpot(edit.spots, at, spotRadius, shown);
     if (spots !== edit.spots) change({ spots });
   };
 
@@ -573,13 +593,16 @@ export function Editor({
                   }}
                   style={{ filter: showsBefore ? undefined : "url(#tone)" }}
                 />
-                {loaded && healedSpots.length > 0 && !showsBefore && (
-                  <HealedPhoto
-                    source={loaded}
-                    spots={healedSpots}
-                    style={{ filter: "url(#tone)" }}
-                  />
-                )}
+                {loaded &&
+                  healedSpots.length + healedDust.length > 0 &&
+                  !showsBefore && (
+                    <HealedPhoto
+                      source={loaded}
+                      spots={healedSpots}
+                      dust={healedDust}
+                      style={{ filter: "url(#tone)" }}
+                    />
+                  )}
                 {healing && (
                   <svg
                     className="spots"
@@ -587,9 +610,10 @@ export function Editor({
                     preserveAspectRatio="none"
                     aria-hidden="true"
                   >
-                    {markedSpots.map((spot) => (
+                    {markedSpots.map((spot, index) => (
                       <circle
                         key={`${spot.x}-${spot.y}-${spot.radius}`}
+                        data-camera={index >= shownSpots.length || undefined}
                         cx={spot.x}
                         cy={spot.y / ratio}
                         r={spot.radius}
@@ -720,13 +744,13 @@ export function Editor({
           <h3>Spots</h3>
           <p>
             Turn this on and click dust on the photo to remove it. Click a
-            circle to take it away. Copy the edit and paste it onto photos with
-            the same dust.
+            circle to take it away. Dashed circles are sensor dust, removed from
+            every photo from this camera.
           </p>
           <div className="buttons">
             <button
               type="button"
-              aria-pressed={healing && !marksDust}
+              aria-pressed={healing}
               onClick={toggleHealing}
             >
               Remove spots
@@ -740,6 +764,48 @@ export function Editor({
               No spots
             </button>
           </div>
+          {dust?.camera && (
+            <fieldset className="segmented" aria-label="Spots apply to">
+              <button
+                type="button"
+                aria-pressed={placing === "photo"}
+                onClick={() => setPlacing("photo")}
+              >
+                This photo
+              </button>
+              <button
+                type="button"
+                aria-pressed={placing === "camera"}
+                onClick={() => setPlacing("camera")}
+              >
+                This camera
+              </button>
+            </fieldset>
+          )}
+          {dust?.camera && placing === "camera" && (
+            <>
+              <label>
+                <span>From</span>
+                <input
+                  type="date"
+                  value={span.from}
+                  max={day}
+                  onChange={(event) => changeSpan(event.target.value, span.to)}
+                />
+              </label>
+              <label>
+                <span>To</span>
+                <input
+                  type="date"
+                  value={span.to}
+                  min={day}
+                  onChange={(event) =>
+                    changeSpan(span.from, event.target.value)
+                  }
+                />
+              </label>
+            </>
+          )}
           <label>
             <span>Spot size</span>
             <input
@@ -751,69 +817,22 @@ export function Editor({
               onChange={(event) => setSpotRadius(Number(event.target.value))}
             />
           </label>
+          {dust && dust.spots.length > 0 && (
+            <>
+              <p className="dust-line">
+                {dustLine(dust.spots.length, dust.measured)}
+              </p>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={!dust.leaves}
+                  onChange={(event) => changeLeaves(!event.target.checked)}
+                />
+                <span>Remove sensor dust from this photo</span>
+              </label>
+            </>
+          )}
         </section>
-
-        {dust?.camera && (
-          <section className="editor-panel">
-            <h3>Sensor dust</h3>
-            <p>
-              Dust on the sensor sits in the same place in every photo from this
-              camera. Turn this on and click it once to remove it from the
-              photos within the dates below, wherever it shows.
-            </p>
-            <div className="buttons">
-              <button
-                type="button"
-                aria-pressed={marksDust}
-                onClick={toggleDust}
-              >
-                Mark sensor dust
-              </button>
-            </div>
-            {dust.spots.length > 0 && (
-              <>
-                <p className="dust-line">
-                  {dustLine(dust.spots.length, coverage)}
-                </p>
-                <label>
-                  <span>From</span>
-                  <input
-                    type="date"
-                    value={dust.from ?? ""}
-                    max={day}
-                    onChange={(event) =>
-                      changeSpan(event.target.value, dust.to ?? "")
-                    }
-                  />
-                </label>
-                <label>
-                  <span>To</span>
-                  <input
-                    type="date"
-                    value={dust.to ?? ""}
-                    min={day}
-                    onChange={(event) =>
-                      changeSpan(dust.from ?? "", event.target.value)
-                    }
-                  />
-                </label>
-                <div className="buttons">
-                  <button
-                    type="button"
-                    aria-pressed={dust.leaves}
-                    onClick={() =>
-                      void changeDust(() =>
-                        saveLeavesDust(photo.id, !dust.leaves),
-                      )
-                    }
-                  >
-                    Leave this photo's dust
-                  </button>
-                </div>
-              </>
-            )}
-          </section>
-        )}
 
         <section className="editor-panel">
           <h3>Crop</h3>

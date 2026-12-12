@@ -12,7 +12,7 @@ import { basename, dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { isUntouched } from "../../shared/edit.js";
 import type { ExportFiles, ExportWrite, Written } from "../domain/exporter.js";
-import { copyMetadata, renderEdit, visibleDust } from "./images.js";
+import { copyMetadata, renderEdit } from "./images.js";
 import { exists } from "./local-files.js";
 
 const run = promisify(execFile);
@@ -72,19 +72,20 @@ async function render(
   request: ExportWrite,
   partial: string,
 ): Promise<void> {
-  const edit = {
-    ...request.edit,
-    spots: [
-      ...request.edit.spots,
-      ...(await visibleDust(source, request.dust)),
-    ],
-  };
-  if (isUntouched(edit) && request.longestSide === null) {
+  const { edit, dust } = request;
+  if (isUntouched(edit) && dust.length === 0 && request.longestSide === null) {
     await copyFile(source, partial);
   } else {
     await writeFile(
       partial,
-      await renderEdit(source, edit, request.quality, request.longestSide),
+      await renderEdit(
+        source,
+        edit,
+        request.quality,
+        request.longestSide,
+        null,
+        dust,
+      ),
     );
     await copyMetadata(source, partial);
   }

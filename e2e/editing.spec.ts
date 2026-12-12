@@ -241,7 +241,11 @@ test("removes spots by clicking, and pastes them onto another photo", async ({
   await expect(page.locator(".editor canvas.healed")).toBeVisible();
   await page.mouse.click(box.x + box.width * 0.7, box.y + box.height * 0.6);
   await expect(page.locator(".editor .spots circle")).toHaveCount(2);
+  await page.mouse.click(box.x + box.width * 0.7, box.y + box.height * 0.6);
+  await expect(page.locator(".editor .spots circle")).toHaveCount(1);
   await page.keyboard.press("Control+z");
+  await expect(page.locator(".editor .spots circle")).toHaveCount(2);
+  await page.mouse.click(box.x + box.width * 0.7, box.y + box.height * 0.6);
   await expect(page.locator(".editor .spots circle")).toHaveCount(1);
   await page.keyboard.press("Enter");
   await expect(page.locator(".editor")).toBeHidden();
@@ -265,7 +269,7 @@ async function dustOf(lightbox: Lightbox, name: string) {
   return (await fetch(`${lightbox.address}/api/photos/${id}/dust`)).json();
 }
 
-test("marks sensor dust once and heals it in the other photos of the camera", async ({
+test("removes sensor dust from every photo of the camera with one click, and measures it", async ({
   page,
   lightbox,
 }) => {
@@ -274,25 +278,53 @@ test("marks sensor dust once and heals it in the other photos of the camera", as
   await page.keyboard.press("d");
   const box = await page.locator(".editor .frame").boundingBox();
   if (!box) throw new Error("No frame.");
+  const at = [box.x + box.width * 0.3, box.y + box.height * 0.2] as const;
 
-  await page.getByRole("button", { name: "Mark sensor dust" }).click();
-  await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.2);
+  await page.getByRole("button", { name: /Remove spots/ }).click();
+  await page.getByRole("button", { name: "This camera" }).click();
+  await expect(page.getByLabel("From")).toHaveValue("2027-01-03");
+  await page.mouse.click(...at);
+  await expect(page.locator(".editor .spots circle[data-camera]")).toHaveCount(
+    1,
+  );
   await expect(page.locator(".editor .dust-line")).toContainText(
-    /Sensor dust: 1 spot, healed in [1-8] of 8 photos/,
+    /Sensor dust: 1 spot, measured across [1-8] photos/,
   );
   await expect(page.locator(".editor canvas.healed")).toBeVisible();
   expect((await editOf(lightbox, "DSCF0001")).edit.spots).toHaveLength(0);
 
+  await expect
+    .poll(
+      async () => (await dustOf(lightbox, "DSCF0005")).applied[0]?.transmission,
+    )
+    .not.toBeNull();
   const other = await dustOf(lightbox, "DSCF0005");
   expect(other.spots).toHaveLength(1);
   expect(other.applied).toHaveLength(1);
   expect(other.photos).toBe(8);
+  expect(other.spots[0].x).toBeCloseTo(0.3, 1);
 
-  await page.getByRole("button", { name: "Leave this photo's dust" }).click();
+  const keep = page.getByRole("checkbox", {
+    name: "Remove sensor dust from this photo",
+  });
+  await expect(keep).toBeChecked();
+  await keep.uncheck();
+  await expect(keep).not.toBeChecked();
   await expect(page.locator(".editor canvas.healed")).toBeHidden();
-  expect((await dustOf(lightbox, "DSCF0001")).leaves).toBe(true);
+  await expect
+    .poll(async () => (await dustOf(lightbox, "DSCF0001")).leaves)
+    .toBe(true);
   expect((await dustOf(lightbox, "DSCF0001")).applied).toHaveLength(0);
   expect((await dustOf(lightbox, "DSCF0005")).applied).toHaveLength(1);
+  await keep.check();
+  await expect(page.locator(".editor canvas.healed")).toBeVisible();
+
+  await page.mouse.click(...at);
+  await expect(page.locator(".editor .spots circle")).toHaveCount(0);
+  await expect
+    .poll(async () => (await dustOf(lightbox, "DSCF0005")).spots)
+    .toHaveLength(0);
+  await expect(keep).toBeHidden();
 });
 
 test("rotates a photo in the editor, saves it and the grid shows it upright", async ({

@@ -2,13 +2,22 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import sharp from "sharp";
 import {
+  correctDust,
+  type DustCorrection,
+  type DustProfile,
+  type DustSample,
+  measureProfile,
+  snapDust,
+  windowAround,
+} from "../../shared/dust.js";
+import {
   type Edit,
   luma,
   type Spot,
   straightenedScale,
   toneTables,
 } from "../../shared/edit.js";
-import { dustShows, healSpots } from "../../shared/healing.js";
+import { healSpots } from "../../shared/healing.js";
 import { orientedSpots, turnsSides } from "../../shared/orientation.js";
 
 const run = promisify(execFile);
@@ -73,6 +82,7 @@ export async function renderEdit(
   quality: number,
   longestSide: number | null = null,
   knownOrientation: number | null = null,
+  dust: DustCorrection[] = [],
 ): Promise<Buffer> {
   const orientation = knownOrientation ?? (await orientationOf(source));
   const decoded = sharp(source).rotate();
@@ -91,10 +101,9 @@ export async function renderEdit(
     .raw()
     .toBuffer({ resolveWithObject: true });
   const { width, height } = info;
-  healSpots(
-    { data, width, height, channels: 3 },
-    orientedSpots(edit.spots, orientation, { width, height }),
-  );
+  const raw = { data, width, height, channels: 3 } as const;
+  correctDust(raw, orientedSpots(dust, orientation, { width, height }));
+  healSpots(raw, orientedSpots(edit.spots, orientation, { width, height }));
 
   const { red, green, blue } = toneTables(edit);
   const bytes = [red, green, blue].map((table) =>
@@ -171,15 +180,14 @@ export async function renderEdit(
 }
 
 const dustAnalysisSide = 1200;
+const dustReading = 4;
 
-export async function visibleDust(
+async function dustWindow(
   source: string,
-  dust: Spot[],
-): Promise<Spot[]> {
-  if (dust.length === 0) return [];
-  const orientation = await orientationOf(source);
+  spot: Spot,
+  aperture: number | null,
+): Promise<DustSample | null> {
   const { data, info } = await sharp(source)
-    .rotate()
     .resize(dustAnalysisSide, dustAnalysisSide, {
       fit: "inside",
       withoutEnlargement: true,
@@ -188,17 +196,39 @@ export async function visibleDust(
     .removeAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });
-  const pixels = {
-    data,
-    width: info.width,
-    height: info.height,
-    channels: 3,
-  } as const;
-  const oriented = orientedSpots(dust, orientation, pixels);
-  return dust.filter((_, index) => {
-    const spot = oriented[index];
-    return spot !== undefined && dustShows(pixels, spot);
-  });
+  return windowAround(
+    { data, width: info.width, height: info.height, channels: 3 },
+    spot,
+    aperture,
+  );
+}
+
+export interface DustReading {
+  source: string;
+  aperture: number | null;
+}
+
+export interface MeasuredDust {
+  spot: Spot;
+  profile: DustProfile;
+}
+
+export async function measureDust(
+  spot: Spot,
+  photos: DustReading[],
+  snaps: boolean,
+): Promise<MeasuredDust> {
+  const samples: DustSample[] = [];
+  for (let start = 0; start < photos.length; start += dustReading) {
+    const read = await Promise.all(
+      photos
+        .slice(start, start + dustReading)
+        .map(({ source, aperture }) => dustWindow(source, spot, aperture)),
+    );
+    for (const sample of read) if (sample) samples.push(sample);
+  }
+  const found = snaps ? snapDust(samples, spot) : spot;
+  return { spot: found, profile: measureProfile(samples, found) };
 }
 
 export async function orientedSizeOf(

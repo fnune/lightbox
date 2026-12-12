@@ -156,12 +156,9 @@ export function gapLabel(
   return `Taken ${span} after ${count === 1 ? "this one" : "the last of these"}`;
 }
 
-export function dustLine(
-  spots: number,
-  coverage: { healed: number; photos: number } | null,
-): string {
+export function dustLine(spots: number, measured: number | null): string {
   const marked = `Sensor dust: ${plural(spots, "spot")}`;
-  return coverage === null
-    ? marked
-    : `${marked}, healed in ${coverage.healed} of ${plural(coverage.photos, "photo")}`;
+  if (measured === null) return `${marked}, measuring`;
+  if (measured === 0) return `${marked}, no photo to measure it in`;
+  return `${marked}, measured across ${plural(measured, "photo")}`;
 }

@@ -1,7 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { EditChanges } from "../shared/api.js";
-import { type Edit, type Spot, untouched } from "../shared/edit.js";
+import { type Edit, untouched } from "../shared/edit.js";
 import { isNoTurn, type Turn } from "../shared/turning.js";
 import { findCards } from "./data/cards.js";
 import { modelJudge } from "./data/close-call-judge.js";
@@ -14,11 +14,11 @@ import {
 import type { FaceDetector } from "./data/face-detector.js";
 import { folderExport } from "./data/folder-export.js";
 import {
+  measureDust,
   orientationOf,
   orientedSizeOf,
   renderEdit,
   samplePixels,
-  visibleDust,
 } from "./data/images.js";
 import { exists, localFiles } from "./data/local-files.js";
 import { createMeasurer } from "./data/measurer.js";
@@ -55,8 +55,8 @@ export async function openLibrary(
   const previews = new Previews(join(stateDirectory, "previews"));
   const editedPreviews = new EditedPreviews(
     join(stateDirectory, "edited"),
-    (source, edit, longestSide, orientation) =>
-      renderEdit(source, edit, 88, longestSide, orientation),
+    (source, edit, longestSide, orientation, dust) =>
+      renderEdit(source, edit, 88, longestSide, orientation, dust),
   );
 
   async function previewPath(photoId: number): Promise<string | null> {
@@ -101,21 +101,19 @@ export async function openLibrary(
     return current.edit;
   }
 
-  const dust = new SensorDust(library, async (photoId, spots) => {
-    const path = library.jpegPath(photoId);
-    return path === null ? [] : visibleDust(join(libraryRoot, path), spots);
+  const dust = new SensorDust(library, {
+    measure: (spot, photos, snaps) =>
+      measureDust(
+        spot,
+        photos.flatMap(({ id, aperture }) => {
+          const path = library.jpegPath(id);
+          return path === null
+            ? []
+            : [{ source: join(libraryRoot, path), aperture }];
+        }),
+        snaps,
+      ),
   });
-
-  async function editWithDust(photoId: number, edit: Edit): Promise<Edit> {
-    const path = library.jpegPath(photoId);
-    const candidates = dust.candidates(photoId);
-    if (path === null || candidates.length === 0) return edit;
-    const applied: Spot[] = await visibleDust(
-      join(libraryRoot, path),
-      candidates,
-    );
-    return { ...edit, spots: [...edit.spots, ...applied] };
-  }
 
   const model = settings.provider
     ? visionModel(settings.provider, () => storedSecret())
@@ -194,10 +192,11 @@ export async function openLibrary(
   });
 
   workshop.continuePendingWork();
-  const timer = setInterval(
-    () => workshop.continuePendingWork(),
-    pendingWorkInterval,
-  );
+  void dust.refresh();
+  const timer = setInterval(() => {
+    workshop.continuePendingWork();
+    void dust.refresh();
+  }, pendingWorkInterval);
 
   return {
     isBusy: () => workshop.isBusy(),
@@ -269,10 +268,9 @@ export async function openLibrary(
         if (path === null) return 1;
         return orientationOf(path);
       },
-      dust: (photoId) => dust.view(photoId),
+      dust: async (photoId) => dust.view(photoId),
       markDust: async (photoId, request) => dust.mark(photoId, request),
       leaveDust: async (photoId, leaves) => dust.leave(photoId, leaves),
-      dustCoverage: (photoId) => dust.coverage(photoId),
       videoPath: (photoId) => {
         const path = library.videoPath(photoId);
         return path === null ? null : join(libraryRoot, path);
@@ -290,11 +288,12 @@ export async function openLibrary(
           return editedPreviews.get(
             photoId,
             jpeg,
-            await editWithDust(photoId, await editFor(photoId)),
+            await editFor(photoId),
             size,
             original === null
               ? 1
               : await orientationOf(join(libraryRoot, original)),
+            dust.candidates(photoId),
           );
         }
         const other = await anyPreviewPath(photoId);

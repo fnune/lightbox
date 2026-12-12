@@ -49,13 +49,14 @@ export function sensorPosition(
   }
 }
 
-export function orientedSpots(
-  spots: Spot[],
+export function orientedSpots<T extends Spot>(
+  spots: T[],
   orientation: number,
   oriented: { width: number; height: number },
-): Spot[] {
+): T[] {
   const scale = turnsSides(orientation) ? oriented.height / oriented.width : 1;
   return spots.map((spot) => ({
+    ...spot,
     ...orientedPosition(spot, orientation),
     radius: spot.radius * scale,
   }));

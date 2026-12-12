@@ -4,7 +4,7 @@ import { join } from "node:path";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { untouched } from "../../shared/edit.js";
-import { renderEdit, visibleDust } from "./images.js";
+import { measureDust, renderEdit } from "./images.js";
 
 let folder: string;
 let source: string;
@@ -164,14 +164,13 @@ describe("renderEdit of a photo tagged with an orientation", () => {
   });
 });
 
-describe("visibleDust", () => {
-  async function sky(name: string, orientation: number, dotted: boolean) {
+describe("measureDust", () => {
+  async function sky(name: string, orientation: number, brightness: number) {
     const width = 600;
     const height = 400;
-    const dot = dotted
-      ? `<circle cx="180" cy="100" r="9" fill="#6c94c0"/>`
-      : "";
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="#8cb4e0"/>${dot}</svg>`;
+    const base = Math.round(brightness * 255);
+    const dust = Math.round(base * 0.8);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="rgb(${base},${base},${base})"/><circle cx="180" cy="100" r="9" fill="rgb(${dust},${dust},${dust})"/></svg>`;
     const path = join(folder, name);
     await sharp(Buffer.from(svg))
       .withMetadata({ orientation })
@@ -180,26 +179,54 @@ describe("visibleDust", () => {
     return path;
   }
 
-  const spot = { x: 180 / 600, y: 100 / 400, radius: 0.02 };
+  const clicked = { x: 188 / 600, y: 104 / 400, radius: 0.02 };
 
-  it("keeps the dust that shows and drops the dust that does not", async () => {
-    expect(await visibleDust(await sky("v1.jpg", 1, true), [spot])).toEqual([
-      spot,
-    ]);
-    expect(await visibleDust(await sky("v2.jpg", 1, false), [spot])).toEqual(
-      [],
+  it("snaps the click to the dust and measures it across photos, whatever their orientation", async () => {
+    const photos = await Promise.all(
+      [1, 3, 6, 8, 1, 3].map(async (orientation, index) => ({
+        source: await sky(`m${index}.jpg`, orientation, 0.4 + index * 0.08),
+        aperture: 2.8,
+      })),
     );
+    const { spot, profile } = await measureDust(clicked, photos, true);
+    expect(Math.abs(spot.x * 599 - 180)).toBeLessThan(3);
+    expect(Math.abs(spot.y * 399 - 100)).toBeLessThan(3);
+    expect(profile.photos).toBe(6);
+    expect(Math.min(...(profile.all?.transmission[0] ?? []))).toBeLessThan(0.9);
   });
 
-  it("finds the same sensor position in a photo that is turned", async () => {
-    for (const orientation of [3, 6, 8]) {
-      const path = await sky(`v-o${orientation}.jpg`, orientation, true);
-      expect(await visibleDust(path, [spot])).toEqual([spot]);
-    }
+  it("keeps the spot when it is already snapped", async () => {
+    const photos = [
+      { source: await sky("k0.jpg", 1, 0.5), aperture: null },
+      { source: await sky("k1.jpg", 1, 0.6), aperture: null },
+    ];
+    expect((await measureDust(clicked, photos, false)).spot).toEqual(clicked);
   });
 
-  it("asks nothing of a photo when there is no dust", async () => {
-    expect(await visibleDust(join(folder, "missing.jpg"), [])).toEqual([]);
+  it("measures nothing where there are no photos", async () => {
+    expect((await measureDust(clicked, [], true)).profile.photos).toBe(0);
+  });
+
+  it("removes the dust from a render by dividing it out", async () => {
+    const path = await sky("render.jpg", 1, 0.6);
+    const photos = [path, await sky("render2.jpg", 1, 0.5)].map((source) => ({
+      source,
+      aperture: null,
+    }));
+    const { spot, profile } = await measureDust(clicked, photos, true);
+    const centre = async (contents: Buffer) => {
+      const { data, info } = await sharp(contents)
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      return data[(100 * info.width + 180) * info.channels] ?? 0;
+    };
+    const dust = [{ ...spot, transmission: profile.all?.transmission ?? null }];
+    const before = await centre(await renderEdit(path, untouched, 95));
+    const after = await centre(
+      await renderEdit(path, untouched, 95, null, null, dust),
+    );
+    expect(Math.abs(after - 153)).toBeLessThan(Math.abs(before - 153));
+    expect(Math.abs(after - 153)).toBeLessThan(6);
   });
 });
 

@@ -1,6 +1,5 @@
 import type {
   Copies,
-  DustCoverage,
   DustRequest,
   EditChat,
   EditChatAnswer,
@@ -68,12 +67,6 @@ export async function saveKeys(keys: KeyBindings): Promise<void> {
 
 export async function fetchDust(photoId: number): Promise<PhotoDust> {
   return (await send(`api/photos/${photoId}/dust`)).json();
-}
-
-export async function fetchDustCoverage(
-  photoId: number,
-): Promise<DustCoverage> {
-  return (await send(`api/photos/${photoId}/dust/coverage`)).json();
 }
 
 export async function saveDust(

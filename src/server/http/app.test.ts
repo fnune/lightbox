@@ -66,7 +66,6 @@ function setup(video: string | null = null) {
     },
     markDust: async () => {},
     leaveDust: async () => {},
-    dustCoverage: async () => ({ photos: 0, healed: 0 }),
   };
   return { app: createApp({ libraries, library: () => routes }), ratings };
 }

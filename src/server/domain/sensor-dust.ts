@@ -1,9 +1,20 @@
-import type { DustCoverage, DustRequest, PhotoDust } from "../../shared/api.js";
+import type { DustRequest, PhotoDust } from "../../shared/api.js";
+import {
+  type DustCorrection,
+  type DustProfile,
+  showsDust,
+  transmissionFor,
+} from "../../shared/dust.js";
 import type { Spot } from "../../shared/edit.js";
 
 export interface DustSubject {
   camera: string;
   day: string;
+  aperture: number | null;
+}
+
+export interface DustSpot extends Spot {
+  snapped: boolean;
 }
 
 export interface DustRecord {
@@ -11,21 +22,45 @@ export interface DustRecord {
   camera: string;
   from: string;
   to: string;
-  spots: Spot[];
+  spots: DustSpot[];
+}
+
+export interface DustPhoto {
+  id: number;
+  aperture: number | null;
+}
+
+export interface MeasuredSpot {
+  spot: Spot;
+  profile: DustProfile;
+}
+
+export interface DustMeasurement {
+  stamp: string;
+  spots: MeasuredSpot[];
 }
 
 export interface DustRecords {
   dustSubject(photoId: number): DustSubject | null;
   dustRecords(camera: string): DustRecord[];
+  allDust(): DustRecord[];
   saveDust(record: Omit<DustRecord, "id"> & { id: number | null }): void;
   deleteDust(id: number): void;
-  jpegPhotosOf(camera: string, from: string, to: string): number[];
+  dustPhotosOf(camera: string, from: string, to: string): DustPhoto[];
+  dustMeasurement(recordId: number): DustMeasurement | null;
+  saveDustMeasurement(recordId: number, measurement: DustMeasurement): void;
   leavesDust(photoId: number): boolean;
   setLeavesDust(photoId: number, leaves: boolean): void;
   touchPhotos(photoIds: number[]): void;
 }
 
-export type VisibleDust = (photoId: number, spots: Spot[]) => Promise<Spot[]>;
+export interface DustMeasurer {
+  measure(
+    spot: Spot,
+    photos: DustPhoto[],
+    snaps: boolean,
+  ): Promise<MeasuredSpot>;
+}
 
 export class DustRefused extends Error {}
 
@@ -36,12 +71,32 @@ export function covers(
   return record.from <= day && day <= record.to;
 }
 
+function sameSpot(a: Spot, b: Spot): boolean {
+  return a.x === b.x && a.y === b.y && a.radius === b.radius;
+}
+
+export function stampOf(
+  record: Pick<DustRecord, "from" | "to" | "spots">,
+  photos: DustPhoto[],
+): string {
+  const ids = photos.reduce((sum, { id }) => sum + id, 0);
+  return JSON.stringify([
+    record.from,
+    record.to,
+    record.spots.map(({ x, y, radius }) => [x, y, radius]),
+    photos.length,
+    ids,
+  ]);
+}
+
 export class SensorDust {
-  private readonly counted = new Map<string, number>();
+  private active: Promise<void> | null = null;
+  private again = false;
+  private readonly failed = new Map<number, string>();
 
   constructor(
     private readonly records: DustRecords,
-    private readonly visible: VisibleDust,
+    private readonly measurer: DustMeasurer,
   ) {}
 
   private covering(subject: DustSubject): DustRecord[] {
@@ -50,13 +105,39 @@ export class SensorDust {
       .filter((record) => covers(record, subject.day));
   }
 
-  candidates(photoId: number): Spot[] {
-    const subject = this.records.dustSubject(photoId);
-    if (subject === null || this.records.leavesDust(photoId)) return [];
-    return this.covering(subject).flatMap(({ spots }) => spots);
+  private correctionsOf(
+    record: DustRecord,
+    aperture: number | null,
+  ): DustCorrection[] {
+    const measurement = this.records.dustMeasurement(record.id);
+    return record.spots.flatMap((spot) => {
+      const found = measurement?.spots.find((each) =>
+        sameSpot(each.spot, spot),
+      );
+      const transmission = found
+        ? transmissionFor(found.profile, aperture)
+        : null;
+      if (found && !showsDust(transmission)) return [];
+      return [
+        {
+          x: spot.x,
+          y: spot.y,
+          radius: spot.radius,
+          transmission: found ? transmission : null,
+        },
+      ];
+    });
   }
 
-  async view(photoId: number): Promise<PhotoDust> {
+  candidates(photoId: number): DustCorrection[] {
+    const subject = this.records.dustSubject(photoId);
+    if (subject === null || this.records.leavesDust(photoId)) return [];
+    return this.covering(subject).flatMap((record) =>
+      this.correctionsOf(record, subject.aperture),
+    );
+  }
+
+  view(photoId: number): PhotoDust {
     const subject = this.records.dustSubject(photoId);
     if (subject === null) {
       return {
@@ -67,21 +148,39 @@ export class SensorDust {
         from: null,
         to: null,
         photos: 0,
+        measured: null,
       };
     }
     const [record] = this.covering(subject);
-    const leaves = this.records.leavesDust(photoId);
     const from = record?.from ?? subject.day;
     const to = record?.to ?? subject.day;
     return {
       camera: subject.camera,
-      spots: record?.spots ?? [],
-      applied: await this.visible(photoId, this.candidates(photoId)),
-      leaves,
+      spots: (record?.spots ?? []).map(({ x, y, radius }) => ({
+        x,
+        y,
+        radius,
+      })),
+      applied: this.candidates(photoId),
+      leaves: this.records.leavesDust(photoId),
       from,
       to,
-      photos: this.records.jpegPhotosOf(subject.camera, from, to).length,
+      photos: this.records.dustPhotosOf(subject.camera, from, to).length,
+      measured: record ? this.measuredAcross(record) : null,
     };
+  }
+
+  private measuredAcross(record: DustRecord): number | null {
+    if (record.spots.length === 0) return null;
+    const measurement = this.records.dustMeasurement(record.id);
+    if (measurement === null) return null;
+    const counts: number[] = [];
+    for (const spot of record.spots) {
+      const found = measurement.spots.find((each) => sameSpot(each.spot, spot));
+      if (!found) return null;
+      counts.push(found.profile.photos);
+    }
+    return Math.min(...counts);
   }
 
   mark(photoId: number, { spots, from, to }: DustRequest): void {
@@ -97,7 +196,9 @@ export class SensorDust {
     const [record] = this.covering(subject);
     const affected = new Set(
       record
-        ? this.records.jpegPhotosOf(subject.camera, record.from, record.to)
+        ? this.records
+            .dustPhotosOf(subject.camera, record.from, record.to)
+            .map(({ id }) => id)
         : [],
     );
     if (spots.length === 0) {
@@ -108,13 +209,24 @@ export class SensorDust {
         camera: subject.camera,
         from,
         to,
-        spots,
+        spots: spots.map((spot) => ({
+          ...spot,
+          snapped:
+            record?.spots.some(
+              (each) => each.snapped && sameSpot(each, spot),
+            ) ?? false,
+        })),
       });
-      for (const id of this.records.jpegPhotosOf(subject.camera, from, to)) {
+      for (const { id } of this.records.dustPhotosOf(
+        subject.camera,
+        from,
+        to,
+      )) {
         affected.add(id);
       }
     }
     this.records.touchPhotos([...affected]);
+    void this.refresh();
   }
 
   leave(photoId: number, leaves: boolean): void {
@@ -122,24 +234,69 @@ export class SensorDust {
     this.records.touchPhotos([photoId]);
   }
 
-  async coverage(photoId: number): Promise<DustCoverage> {
-    const subject = this.records.dustSubject(photoId);
-    const [record] = subject ? this.covering(subject) : [];
-    if (!subject || !record) return { photos: 0, healed: 0 };
-    const photoIds = this.records.jpegPhotosOf(
-      subject.camera,
-      record.from,
-      record.to,
-    );
-    const key = JSON.stringify(record.spots);
-    let healed = 0;
-    for (const id of photoIds) {
-      if (this.records.leavesDust(id)) continue;
-      const cached = this.counted.get(`${id}:${key}`);
-      const count = cached ?? (await this.visible(id, record.spots)).length;
-      this.counted.set(`${id}:${key}`, count);
-      if (count > 0) healed += 1;
+  refresh(): Promise<void> {
+    if (this.active) {
+      this.again = true;
+      return this.active;
     }
-    return { photos: photoIds.length, healed };
+    const started = this.measureAll().finally(() => {
+      this.active = null;
+    });
+    this.active = started;
+    return started;
+  }
+
+  private async measureAll(): Promise<void> {
+    do {
+      this.again = false;
+      for (const record of this.records.allDust()) {
+        const photos = this.records.dustPhotosOf(
+          record.camera,
+          record.from,
+          record.to,
+        );
+        const stamp = stampOf(record, photos);
+        const current = this.records.dustMeasurement(record.id);
+        const unsnapped = record.spots.some(({ snapped }) => !snapped);
+        if (!unsnapped && current?.stamp === stamp) continue;
+        if (this.failed.get(record.id) === stamp) continue;
+        try {
+          await this.measure(record, photos, current);
+          this.failed.delete(record.id);
+        } catch (error) {
+          this.failed.set(record.id, stamp);
+          console.error(
+            `Measuring sensor dust for ${record.camera} from ${record.from} to ${record.to} failed.`,
+            error,
+          );
+        }
+      }
+    } while (this.again);
+  }
+
+  private async measure(
+    record: DustRecord,
+    photos: DustPhoto[],
+    previous: DustMeasurement | null,
+  ): Promise<void> {
+    const measured: MeasuredSpot[] = [];
+    for (const spot of record.spots) {
+      const { x, y, radius } = spot;
+      measured.push(
+        await this.measurer.measure({ x, y, radius }, photos, !spot.snapped),
+      );
+    }
+    const latest = this.records
+      .dustRecords(record.camera)
+      .find(({ id }) => id === record.id);
+    if (!latest || stampOf(latest, photos) !== stampOf(record, photos)) return;
+    const spots = measured.map(({ spot }) => ({ ...spot, snapped: true }));
+    const next = { ...record, spots };
+    this.records.saveDust(next);
+    const measurement = { stamp: stampOf(next, photos), spots: measured };
+    this.records.saveDustMeasurement(record.id, measurement);
+    const changed =
+      JSON.stringify(previous?.spots) !== JSON.stringify(measurement.spots);
+    if (changed) this.records.touchPhotos(photos.map(({ id }) => id));
   }
 }

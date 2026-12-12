@@ -1,4 +1,4 @@
-import { luma, type Spot } from "./edit.js";
+import type { Spot } from "./edit.js";
 
 export interface HealablePixels {
   data: Uint8Array | Uint8ClampedArray;
@@ -18,18 +18,18 @@ const directions: [number, number][] = [
   [-Math.SQRT1_2, -Math.SQRT1_2],
 ];
 const distances = [3, 4.5, 6];
-const ringStart = 1.1;
-const ringEnd = 1.6;
+export const ringStart = 1.1;
+export const ringEnd = 1.6;
 const featherShare = 0.35;
-const minimumRadius = 2;
+export const minimumRadius = 2;
 
-interface Disc {
+export interface Disc {
   x: number;
   y: number;
   radius: number;
 }
 
-function fits(pixels: HealablePixels, { x, y, radius }: Disc): boolean {
+export function fits(pixels: HealablePixels, { x, y, radius }: Disc): boolean {
   const reach = Math.ceil(radius * ringEnd);
   return (
     x - reach >= 0 &&
@@ -39,7 +39,7 @@ function fits(pixels: HealablePixels, { x, y, radius }: Disc): boolean {
   );
 }
 
-function ringOffsets(radius: number): [number, number][] {
+export function ringOffsets(radius: number): [number, number][] {
   const stride = Math.max(1, Math.floor(radius / 10));
   const outer = Math.ceil(radius * ringEnd);
   const offsets: [number, number][] = [];
@@ -54,7 +54,7 @@ function ringOffsets(radius: number): [number, number][] {
   return offsets;
 }
 
-function indexOf(pixels: HealablePixels, x: number, y: number): number {
+export function indexOf(pixels: HealablePixels, x: number, y: number): number {
   return (y * pixels.width + x) * pixels.channels;
 }
 
@@ -131,29 +131,52 @@ function bestSource(
   return best;
 }
 
-function healSpot(pixels: HealablePixels, spot: Spot): void {
-  const radius = Math.max(minimumRadius, spot.radius * pixels.width);
-  const target = {
+export interface Patch {
+  target: Disc;
+  reach: number;
+  side: number;
+  filled: Float32Array;
+  weights: Float32Array;
+}
+
+export function discOf(pixels: HealablePixels, spot: Spot): Disc {
+  return {
     x: Math.round(spot.x * (pixels.width - 1)),
     y: Math.round(spot.y * (pixels.height - 1)),
-    radius,
+    radius: Math.max(minimumRadius, spot.radius * pixels.width),
   };
-  if (!fits(pixels, target)) return;
+}
+
+export function featherOf(radius: number): number {
+  return Math.max(1.5, radius * featherShare);
+}
+
+export function featherWeight(
+  distance: number,
+  radius: number,
+  feather: number,
+): number {
+  if (distance >= radius + feather) return 0;
+  return distance <= radius ? 1 : smooth(1 - (distance - radius) / feather);
+}
+
+export function clonePatch(pixels: HealablePixels, spot: Spot): Patch | null {
+  const target = discOf(pixels, spot);
+  const { radius } = target;
+  if (!fits(pixels, target)) return null;
   const offsets = ringOffsets(radius);
   const source = bestSource(pixels, target, offsets);
-  if (!source) return;
+  if (!source) return null;
   const shift = ringShift(pixels, target, source, offsets);
-  const feather = Math.max(1.5, radius * featherShare);
+  const feather = featherOf(radius);
   const reach = Math.ceil(radius + feather);
   const side = reach * 2 + 1;
   const filled = new Float32Array(side * side * 3);
   const weights = new Float32Array(side * side);
   for (let dy = -reach; dy <= reach; dy += 1) {
     for (let dx = -reach; dx <= reach; dx += 1) {
-      const distance = Math.sqrt(dx * dx + dy * dy);
-      if (distance >= radius + feather) continue;
-      const weight =
-        distance <= radius ? 1 : smooth(1 - (distance - radius) / feather);
+      const weight = featherWeight(Math.hypot(dx, dy), radius, feather);
+      if (weight === 0) continue;
       const slot = (dy + reach) * side + dx + reach;
       weights[slot] = weight;
       const here = indexOf(pixels, target.x + dx, target.y + dy);
@@ -166,6 +189,11 @@ function healSpot(pixels: HealablePixels, spot: Spot): void {
       }
     }
   }
+  return { target, reach, side, filled, weights };
+}
+
+export function paintPatch(pixels: HealablePixels, patch: Patch): void {
+  const { target, reach, side, filled, weights } = patch;
   for (let dy = -reach; dy <= reach; dy += 1) {
     for (let dx = -reach; dx <= reach; dx += 1) {
       const slot = (dy + reach) * side + dx + reach;
@@ -182,65 +210,8 @@ function healSpot(pixels: HealablePixels, spot: Spot): void {
 }
 
 export function healSpots(pixels: HealablePixels, spots: Spot[]): void {
-  for (const spot of spots) healSpot(pixels, spot);
-}
-
-export const dustVisibility = {
-  innerShare: 0.6,
-  minimumDip: 8,
-  noiseMultiple: 2,
-};
-
-function lumaAt(pixels: HealablePixels, x: number, y: number): number {
-  const at = indexOf(pixels, x, y);
-  return (
-    luma.red * (pixels.data[at] ?? 0) +
-    luma.green * (pixels.data[at + 1] ?? 0) +
-    luma.blue * (pixels.data[at + 2] ?? 0)
-  );
-}
-
-export function dustShows(pixels: HealablePixels, spot: Spot): boolean {
-  const radius = Math.max(minimumRadius, spot.radius * pixels.width);
-  const target = {
-    x: Math.round(spot.x * (pixels.width - 1)),
-    y: Math.round(spot.y * (pixels.height - 1)),
-    radius,
-  };
-  if (!fits(pixels, target)) return false;
-  const inner = radius * dustVisibility.innerShare;
-  const reach = Math.ceil(radius * ringEnd);
-  let insideSum = 0;
-  let insideCount = 0;
-  let ringSum = 0;
-  let ringSquares = 0;
-  let ringCount = 0;
-  for (let dy = -reach; dy <= reach; dy += 1) {
-    for (let dx = -reach; dx <= reach; dx += 1) {
-      const distance = Math.sqrt(dx * dx + dy * dy);
-      const inside = distance <= inner;
-      const inRing =
-        distance >= radius * ringStart && distance <= radius * ringEnd;
-      if (!inside && !inRing) continue;
-      const level = lumaAt(pixels, target.x + dx, target.y + dy);
-      if (inside) {
-        insideSum += level;
-        insideCount += 1;
-      } else {
-        ringSum += level;
-        ringSquares += level * level;
-        ringCount += 1;
-      }
-    }
+  for (const spot of spots) {
+    const patch = clonePatch(pixels, spot);
+    if (patch) paintPatch(pixels, patch);
   }
-  if (insideCount === 0 || ringCount === 0) return false;
-  const ringMean = ringSum / ringCount;
-  const noise = Math.sqrt(
-    Math.max(0, ringSquares / ringCount - ringMean * ringMean),
-  );
-  const dip = ringMean - insideSum / insideCount;
-  return (
-    dip >
-    Math.max(dustVisibility.minimumDip, dustVisibility.noiseMultiple * noise)
-  );
 }

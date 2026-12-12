@@ -7,7 +7,6 @@ import {
   type Copies,
   cardRequestSchema,
   copiesSchema,
-  type DustCoverage,
   type DustRequest,
   dustRequestSchema,
   type EditChat,
@@ -74,7 +73,6 @@ export interface LibraryRoutes {
   dust(photoId: number): Promise<PhotoDust>;
   markDust(photoId: number, request: DustRequest): Promise<void>;
   leaveDust(photoId: number, leaves: boolean): Promise<void>;
-  dustCoverage(photoId: number): Promise<DustCoverage>;
   status(): Promise<LibraryStatus>;
   startImport(card: string): Promise<"started" | "busy" | "unknown card">;
   openCard(card: string): Promise<boolean>;
@@ -296,12 +294,6 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
   routes.get("/photos/:id/dust", async (context) =>
     context.json(
       await context.var.library.dust(Number(context.req.param("id"))),
-    ),
-  );
-
-  routes.get("/photos/:id/dust/coverage", async (context) =>
-    context.json(
-      await context.var.library.dustCoverage(Number(context.req.param("id"))),
     ),
   );
 

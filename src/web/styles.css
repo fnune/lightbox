@@ -1486,6 +1486,12 @@ aside p {
   label[data-touched] output {
     color: var(--text);
   }
+
+  label.check {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+  }
 }
 
 .presets {
@@ -2058,6 +2064,10 @@ kbd.shortcut {
     stroke-width: 1.5px;
     filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.8));
   }
+
+  circle[data-camera] {
+    stroke-dasharray: 5 4;
+  }
 }
 
 .frame[data-healing] {
@@ -2115,4 +2125,13 @@ kbd.shortcut {
   fill: var(--background);
   stroke: currentcolor;
   stroke-width: 1.4;
+}
+
+.editor-panel label.check input {
+  width: auto;
+  margin: 0;
+}
+
+.editor-panel label.check span {
+  display: inline;
 }

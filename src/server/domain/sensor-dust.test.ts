@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { profileBins } from "../../shared/dust.js";
 import type { Spot } from "../../shared/edit.js";
 import {
   covers,
+  type DustMeasurement,
+  type DustMeasurer,
+  type DustPhoto,
   type DustRecord,
   type DustRecords,
   DustRefused,
   type DustSubject,
+  type MeasuredSpot,
   SensorDust,
 } from "./sensor-dust.js";
 
@@ -15,22 +20,27 @@ const other: Spot = { x: 0.7, y: 0.6, radius: 0.01 };
 interface FakePhoto {
   camera: string | null;
   day: string | null;
+  aperture: number | null;
   leaves: boolean;
 }
 
 class FakeRecords implements DustRecords {
   photos = new Map<number, FakePhoto>();
   records: DustRecord[] = [];
+  measurements = new Map<number, DustMeasurement>();
   touched: number[] = [];
   private next = 1;
   dustSubject(photoId: number): DustSubject | null {
     const photo = this.photos.get(photoId);
     return photo?.camera && photo.day
-      ? { camera: photo.camera, day: photo.day }
+      ? { camera: photo.camera, day: photo.day, aperture: photo.aperture }
       : null;
   }
   dustRecords(camera: string) {
     return this.records.filter((record) => record.camera === camera);
+  }
+  allDust() {
+    return this.records;
   }
   saveDust(record: Omit<DustRecord, "id"> & { id: number | null }) {
     if (record.id === null) {
@@ -43,8 +53,9 @@ class FakeRecords implements DustRecords {
   }
   deleteDust(id: number) {
     this.records = this.records.filter((record) => record.id !== id);
+    this.measurements.delete(id);
   }
-  jpegPhotosOf(camera: string, from: string, to: string) {
+  dustPhotosOf(camera: string, from: string, to: string): DustPhoto[] {
     return [...this.photos.entries()]
       .filter(
         ([, photo]) =>
@@ -52,7 +63,13 @@ class FakeRecords implements DustRecords {
           photo.day !== null &&
           covers({ from, to }, photo.day),
       )
-      .map(([id]) => id);
+      .map(([id, photo]) => ({ id, aperture: photo.aperture }));
+  }
+  dustMeasurement(recordId: number) {
+    return this.measurements.get(recordId) ?? null;
+  }
+  saveDustMeasurement(recordId: number, measurement: DustMeasurement) {
+    this.measurements.set(recordId, measurement);
   }
   leavesDust(photoId: number) {
     return this.photos.get(photoId)?.leaves ?? false;
@@ -66,42 +83,148 @@ class FakeRecords implements DustRecords {
   }
 }
 
+const level = 0.6;
+
+class FakeMeasurer implements DustMeasurer {
+  calls: { spot: Spot; photos: number[]; snaps: boolean }[] = [];
+  gate: Promise<void> | null = null;
+  async measure(
+    spot: Spot,
+    photos: DustPhoto[],
+    snaps: boolean,
+  ): Promise<MeasuredSpot> {
+    this.calls.push({ spot, photos: photos.map(({ id }) => id), snaps });
+    if (this.gate) await this.gate;
+    const group = {
+      photos: photos.length,
+      transmission: [0, 1, 2].map(() => Array(profileBins).fill(level)),
+    };
+    return {
+      spot: snaps ? { ...spot, x: spot.x + 0.001 } : spot,
+      profile: { photos: photos.length, all: group, groups: {} },
+    };
+  }
+}
+
 function setUp() {
   const records = new FakeRecords();
-  const shown = new Set<number>();
-  const asked: number[] = [];
-  const dust = new SensorDust(records, async (photoId, spots) => {
-    asked.push(photoId);
-    return shown.has(photoId) ? spots : [];
-  });
-  const add = (id: number, camera: string | null, day: string | null) =>
-    records.photos.set(id, { camera, day, leaves: false });
+  const measurer = new FakeMeasurer();
+  const dust = new SensorDust(records, measurer);
+  const add = (
+    id: number,
+    camera: string | null,
+    day: string | null,
+    aperture: number | null = 2.8,
+  ) => records.photos.set(id, { camera, day, aperture, leaves: false });
   add(1, "X-T5 #1", "2027-01-03");
   add(2, "X-T5 #1", "2027-01-03");
   add(3, "X-T5 #1", "2027-01-04");
   add(4, "X-T5 #2", "2027-01-03");
   add(5, null, "2027-01-03");
-  return { records, dust, shown, asked };
+  return { records, measurer, dust };
 }
 
 const span = { from: "2027-01-03", to: "2027-01-03" };
+const snapped = { ...spot, x: spot.x + 0.001 };
+const flat = Array.from({ length: 3 }, () => Array(profileBins).fill(level));
 
 describe("sensor dust", () => {
-  it("applies to the photos of the same camera within the span", () => {
+  it("applies to the photos of the same camera within the span, healed by cloning until measured", () => {
     const { dust } = setUp();
     dust.mark(1, { spots: [spot], ...span });
-    expect(dust.candidates(1)).toEqual([spot]);
-    expect(dust.candidates(2)).toEqual([spot]);
+    const cloned = { ...spot, transmission: null };
+    expect(dust.candidates(1)).toEqual([cloned]);
+    expect(dust.candidates(2)).toEqual([cloned]);
     expect(dust.candidates(3)).toEqual([]);
     expect(dust.candidates(4)).toEqual([]);
     expect(dust.candidates(5)).toEqual([]);
+  });
+
+  it("measures the dust in the background, snaps the spot and applies the measured transmission", async () => {
+    const { dust, records, measurer } = setUp();
+    dust.mark(1, { spots: [spot], ...span });
+    await dust.refresh();
+    expect(measurer.calls).toEqual([{ spot, photos: [1, 2], snaps: true }]);
+    expect(records.records[0]?.spots).toEqual([{ ...snapped, snapped: true }]);
+    expect(dust.candidates(2)).toEqual([{ ...snapped, transmission: flat }]);
+    expect(dust.view(1)).toMatchObject({ spots: [snapped], measured: 2 });
+    expect(records.touched.filter((id) => id === 2)).toHaveLength(2);
+  });
+
+  it("measures nothing again until the spots, the span or the photos change", async () => {
+    const { dust, records, measurer } = setUp();
+    dust.mark(1, { spots: [spot], ...span });
+    await dust.refresh();
+    await dust.refresh();
+    expect(measurer.calls).toHaveLength(1);
+    records.photos.set(6, {
+      camera: "X-T5 #1",
+      day: "2027-01-03",
+      aperture: 8,
+      leaves: false,
+    });
+    await dust.refresh();
+    expect(measurer.calls).toHaveLength(2);
+    expect(measurer.calls[1]).toEqual({
+      spot: snapped,
+      photos: [1, 2, 6],
+      snaps: false,
+    });
+    dust.mark(1, { spots: [snapped], from: "2027-01-02", to: "2027-01-03" });
+    await dust.refresh();
+    expect(measurer.calls[2]?.snaps).toBe(false);
+    dust.mark(1, { spots: [snapped, other], ...span });
+    await dust.refresh();
+    expect(measurer.calls.slice(3).map(({ snaps }) => snaps)).toEqual([
+      false,
+      true,
+    ]);
+  });
+
+  it("drops a measurement made for spots that changed meanwhile", async () => {
+    const { dust, records, measurer } = setUp();
+    let release = () => {};
+    measurer.gate = new Promise((resolve) => {
+      release = resolve;
+    });
+    dust.mark(1, { spots: [spot], ...span });
+    const first = dust.refresh();
+    dust.mark(1, { spots: [spot, other], ...span });
+    release();
+    await first;
+    expect(records.records[0]?.spots.map(({ x, y }) => ({ x, y }))).toEqual([
+      { x: snapped.x, y: snapped.y },
+      { x: other.x + 0.001, y: other.y },
+    ]);
+  });
+
+  it("does not apply dust that does not show at the aperture of the photo", async () => {
+    const { dust, records, measurer } = setUp();
+    dust.mark(1, { spots: [spot], ...span });
+    await dust.refresh();
+    const measurement = records.measurements.get(1) as DustMeasurement;
+    records.measurements.set(1, {
+      ...measurement,
+      spots: measurement.spots.map(({ spot: each, profile }) => ({
+        spot: each,
+        profile: {
+          ...profile,
+          all: profile.all && {
+            ...profile.all,
+            transmission: flat.map((row) => row.map(() => 1)),
+          },
+        },
+      })),
+    });
+    expect(dust.candidates(2)).toEqual([]);
+    expect(measurer.calls).toHaveLength(1);
   });
 
   it("applies to a wider span of days once it is widened", () => {
     const { dust } = setUp();
     dust.mark(1, { spots: [spot], ...span });
     dust.mark(1, { spots: [spot], from: "2027-01-02", to: "2027-01-04" });
-    expect(dust.candidates(3)).toEqual([spot]);
+    expect(dust.candidates(3)).toEqual([{ ...spot, transmission: null }]);
   });
 
   it("keeps one record per span when spots are added", () => {
@@ -109,14 +232,16 @@ describe("sensor dust", () => {
     dust.mark(1, { spots: [spot], ...span });
     dust.mark(2, { spots: [spot, other], ...span });
     expect(records.records).toHaveLength(1);
-    expect(dust.candidates(1)).toEqual([spot, other]);
+    expect(dust.candidates(1).map(({ x }) => x)).toEqual([spot.x, other.x]);
   });
 
-  it("forgets the record when the last spot is taken away", () => {
+  it("forgets the record and its measurement when the last spot is taken away", async () => {
     const { dust, records } = setUp();
     dust.mark(1, { spots: [spot], ...span });
+    await dust.refresh();
     dust.mark(1, { spots: [], ...span });
     expect(records.records).toEqual([]);
+    expect(records.measurements.size).toBe(0);
     expect(dust.candidates(2)).toEqual([]);
   });
 
@@ -125,9 +250,9 @@ describe("sensor dust", () => {
     dust.mark(1, { spots: [spot], ...span });
     dust.leave(2, true);
     expect(dust.candidates(2)).toEqual([]);
-    expect(dust.candidates(1)).toEqual([spot]);
+    expect(dust.candidates(1)).toHaveLength(1);
     dust.leave(2, false);
-    expect(dust.candidates(2)).toEqual([spot]);
+    expect(dust.candidates(2)).toHaveLength(1);
   });
 
   it("touches every photo whose picture can change, before and after a new span", () => {
@@ -153,9 +278,9 @@ describe("sensor dust", () => {
     ).toThrow(DustRefused);
   });
 
-  it("describes the dust of a photo, with the spots that show in it", async () => {
-    const { dust, shown } = setUp();
-    expect(await dust.view(1)).toEqual({
+  it("describes the dust of a photo and how many photos it was measured across", async () => {
+    const { dust } = setUp();
+    expect(dust.view(1)).toEqual({
       camera: "X-T5 #1",
       spots: [],
       applied: [],
@@ -163,41 +288,21 @@ describe("sensor dust", () => {
       from: "2027-01-03",
       to: "2027-01-03",
       photos: 2,
+      measured: null,
     });
     dust.mark(1, { spots: [spot], ...span });
-    shown.add(1);
-    expect(await dust.view(1)).toMatchObject({
+    expect(dust.view(1)).toMatchObject({
       spots: [spot],
-      applied: [spot],
+      applied: [{ ...spot, transmission: null }],
       photos: 2,
+      measured: null,
     });
-    expect(await dust.view(2)).toMatchObject({ spots: [spot], applied: [] });
-    expect(await dust.view(5)).toMatchObject({ camera: null, photos: 0 });
-  });
-
-  it("counts the photos where the dust is healed, and not those that leave it", async () => {
-    const { dust, shown } = setUp();
-    dust.mark(1, { spots: [spot], from: "2027-01-03", to: "2027-01-04" });
-    shown.add(1);
-    shown.add(3);
-    expect(await dust.coverage(1)).toEqual({ photos: 3, healed: 2 });
-    dust.leave(3, true);
-    expect(await dust.coverage(1)).toEqual({ photos: 3, healed: 1 });
-  });
-
-  it("looks at each photo once for the same spots", async () => {
-    const { dust, asked } = setUp();
-    dust.mark(1, { spots: [spot], ...span });
-    await dust.coverage(1);
-    await dust.coverage(1);
-    expect(asked).toEqual([1, 2]);
-    dust.mark(1, { spots: [spot, other], ...span });
-    await dust.coverage(1);
-    expect(asked).toEqual([1, 2, 1, 2]);
-  });
-
-  it("has no coverage for a photo without dust", async () => {
-    const { dust } = setUp();
-    expect(await dust.coverage(1)).toEqual({ photos: 0, healed: 0 });
+    await dust.refresh();
+    expect(dust.view(2)).toMatchObject({
+      spots: [snapped],
+      applied: [{ ...snapped, transmission: flat }],
+      measured: 2,
+    });
+    expect(dust.view(5)).toMatchObject({ camera: null, photos: 0 });
   });
 });

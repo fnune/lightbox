@@ -125,9 +125,16 @@ describe("folder export of sensor dust", () => {
     return data[(150 * info.width + 200) * info.channels] ?? 0;
   }
 
-  const dust = [{ x: 200 / 399, y: 150 / 299, radius: 0.02 }];
+  const dust = [
+    {
+      x: 200 / 399,
+      y: 150 / 299,
+      radius: 0.02,
+      transmission: [0, 1, 2].map(() => Array(8).fill(0.75)),
+    },
+  ];
 
-  it("heals dust that shows, even when nothing else changes", async () => {
+  it("corrects measured dust, even when nothing else changes", async () => {
     const { library, target, files } = await setUp();
     await dustySource(library, "dusty.jpg");
     const path = join(target, "out.jpg");
@@ -141,14 +148,14 @@ describe("folder export of sensor dust", () => {
     expect(Math.abs((await centre(path)) - 0x8c)).toBeLessThan(6);
   });
 
-  it("copies the photo as it is when the dust does not show", async () => {
+  it("copies the photo as it is when no dust applies", async () => {
     const { library, target, files } = await setUp();
     const path = join(target, "out.jpg");
     await files.write({
       ...request(path),
       edit: untouched,
       longestSide: null,
-      dust,
+      dust: [],
     });
     expect(await sharp(path).raw().toBuffer()).toEqual(
       await sharp(join(library, "photo.jpg")).raw().toBuffer(),

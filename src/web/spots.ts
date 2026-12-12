@@ -29,18 +29,36 @@ export interface Shown {
   height: number;
 }
 
-export function toggledSpot(
+export type SpotKind = "photo" | "camera";
+
+export interface SpotHit {
+  kind: SpotKind;
+  index: number;
+}
+
+export function hitSpot(
+  photo: Spot[],
+  camera: Spot[],
+  point: Point,
+  shown: Shown,
+): SpotHit | null {
+  const index = spotAt(
+    orientedSpots([...photo, ...camera], shown.orientation, shown),
+    point,
+    shown.width / shown.height,
+  );
+  if (index === null) return null;
+  return index < photo.length
+    ? { kind: "photo", index }
+    : { kind: "camera", index: index - photo.length };
+}
+
+export function addedSpot(
   spots: Spot[],
   point: Point,
   radius: number,
   shown: Shown,
 ): Spot[] {
-  const hit = spotAt(
-    orientedSpots(spots, shown.orientation, shown),
-    point,
-    shown.width / shown.height,
-  );
-  if (hit !== null) return spots.filter((_, index) => index !== hit);
   if (spots.length >= maxSpots) return spots;
   return [...spots, { ...sensorPosition(point, shown.orientation), radius }];
 }

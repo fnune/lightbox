@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Spot } from "./edit.js";
-import { dustShows, type HealablePixels, healSpots } from "./healing.js";
+import { type HealablePixels, healSpots } from "./healing.js";
 
 const width = 200;
 const height = 150;
@@ -133,70 +133,5 @@ describe("healSpots", () => {
     const before = Uint8ClampedArray.from(pixels.data);
     healSpots(pixels, [{ x: 0.005, y: 0.007, radius: 0.03 }]);
     expect(pixels.data).toEqual(before);
-  });
-});
-
-describe("dustShows", () => {
-  const dot = { x: 100 / (width - 1), y: 75 / (height - 1), radius: 0.03 };
-
-  function brighten(pixels: HealablePixels, level: number) {
-    for (let y = 70; y < 80; y += 1) {
-      for (let x = 95; x < 105; x += 1) {
-        const at = (y * width + x) * 3;
-        pixels.data[at] = level;
-        pixels.data[at + 1] = level;
-        pixels.data[at + 2] = level;
-      }
-    }
-  }
-
-  it("sees a dark dot on a flat field", () => {
-    const pixels = field(() => 180);
-    darkDot(pixels, 100, 75, 6);
-    expect(dustShows(pixels, dot)).toBe(true);
-  });
-
-  it("sees a dark dot on a gentle gradient", () => {
-    const pixels = field((x) => 150 + x / 10);
-    darkDot(pixels, 100, 75, 6);
-    expect(dustShows(pixels, dot)).toBe(true);
-  });
-
-  it("leaves a flat field alone", () => {
-    expect(
-      dustShows(
-        field(() => 180),
-        dot,
-      ),
-    ).toBe(false);
-  });
-
-  it("leaves a brighter spot alone", () => {
-    const pixels = field(() => 100);
-    brighten(pixels, 200);
-    expect(dustShows(pixels, dot)).toBe(false);
-  });
-
-  it("leaves a busy textured area alone", () => {
-    let seed = 7;
-    const pixels = field(() => {
-      seed = (seed * 1_103_515_245 + 12_345) % 2 ** 31;
-      return 60 + (seed / 2 ** 31) * 140;
-    });
-    for (let y = 0; y < height; y += 1) {
-      for (let x = 0; x < width; x += 1) {
-        if (Math.hypot(x - 100, y - 75) > 6) continue;
-        const at = (y * width + x) * 3;
-        for (let channel = 0; channel < 3; channel += 1) {
-          pixels.data[at + channel] = (pixels.data[at + channel] ?? 0) - 25;
-        }
-      }
-    }
-    expect(dustShows(pixels, dot)).toBe(false);
-  });
-
-  it("ignores a spot too close to the edge", () => {
-    const pixels = field(() => 180);
-    expect(dustShows(pixels, { x: 0.01, y: 0.01, radius: 0.03 })).toBe(false);
   });
 });
