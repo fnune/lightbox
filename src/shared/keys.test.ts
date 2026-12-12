@@ -13,7 +13,7 @@ describe("key bindings", () => {
     expect(actionFor({}, "p")).toBe("pick");
     expect(actionFor({}, "x")).toBe("reject");
     expect(actionFor({}, "u")).toBe("clear");
-    expect(actionFor({}, "\\")).toBe("beforeAfter");
+    expect(actionFor({}, "b")).toBe("beforeAfter");
   });
 
   it("ignores Caps Lock on letters", () => {

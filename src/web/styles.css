@@ -670,7 +670,7 @@ aside p {
 
 .keybar .state {
   margin-left: auto;
-  color: var(--attention);
+  color: var(--quiet);
 }
 
 .modal {

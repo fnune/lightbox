@@ -320,6 +320,7 @@ function Workspace({
   const [filter, setFilter] = useState<Filter>("unrated");
   const [currentId, setCurrentId] = useState<number | null>(null);
   const [view, setView] = useState<"loupe" | "grid" | "compare">("loupe");
+  const viewBeforeCompare = useRef<"loupe" | "grid">("loupe");
   const [showsBefore, setShowsBefore] = useState(false);
   const [showsRaw, setShowsRaw] = useState(false);
   const [showsClipping, setShowsClipping] = useState(false);
@@ -525,7 +526,11 @@ function Workspace({
       }
       if (action === "grid") return setView("grid");
       if (action === "loupe") return setView("loupe");
-      if (action === "compare") return setView("compare");
+      if (action === "compare") {
+        if (view === "compare") return setView(viewBeforeCompare.current);
+        viewBeforeCompare.current = view;
+        return setView("compare");
+      }
       if (action === "info") return setShowsInfo((shown) => !shown);
       if (action === "clipping") return setShowsClipping((shown) => !shown);
       if (!current) return;

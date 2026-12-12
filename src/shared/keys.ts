@@ -44,7 +44,7 @@ export const actions = {
   loupe: { label: "Single photo", keys: ["e"] },
   compare: { label: "Compare the group", keys: ["c"] },
   edit: { label: "Edit", keys: ["d"] },
-  beforeAfter: { label: "Before and after", keys: ["\\"] },
+  beforeAfter: { label: "Before and after", keys: ["b"] },
   editOnOff: { label: "Turn the edit off or on", keys: ["o"] },
   raw: { label: "JPEG or RAW", keys: ["r"] },
   clipping: { label: "Clipping", keys: ["w"] },
