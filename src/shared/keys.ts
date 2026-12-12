@@ -10,7 +10,7 @@ export const actions = {
   grid: { label: "Grid", key: "g" },
   loupe: { label: "Single photo", key: "e" },
   compare: { label: "Compare the group", key: "c" },
-  acceptSuggestion: { label: "Pick the suggested photo", key: "s" },
+  acceptSuggestion: { label: "Pick the first frame of the group", key: "s" },
   edit: { label: "Edit", key: "d" },
   beforeAfter: { label: "Before and after", key: "\\" },
   editOnOff: { label: "Turn the edit off or on", key: "o" },

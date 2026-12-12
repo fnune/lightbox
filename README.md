@@ -53,7 +53,7 @@ The defaults follow Lightroom. Change them in Keys, in the library menu.
 | `G`     | Grid                     |
 | `E`     | Single photo             |
 | `C`     | Compare the group        |
-| `S`     | Pick the suggested photo |
+| `S`     | Pick the first frame of the group |
 | `D`     | Edit                     |
 | `\`     | Before and after         |
 | `O`     | Turn the edit off or on  |

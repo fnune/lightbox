@@ -730,7 +730,7 @@ const hints: Partial<Record<Action, string>> = {
   reject: "Reject",
   clear: "Clear",
   compare: "Compare",
-  acceptSuggestion: "Pick suggested",
+  acceptSuggestion: "Pick first frame",
   beforeAfter: "Before",
   raw: "RAW",
   clipping: "Clipping",
