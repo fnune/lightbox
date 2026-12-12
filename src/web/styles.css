@@ -408,6 +408,12 @@ aside p {
 
 .filter-clear {
   margin-left: auto;
+  padding: var(--space-1) var(--space-4);
+
+  &[hidden] {
+    display: inline-block;
+    visibility: hidden;
+  }
 }
 
 .facet-option {
@@ -1514,8 +1520,4 @@ kbd.shortcut {
     justify-self: start;
     max-width: 85%;
   }
-}
-
-.candidate[data-hidden] .candidate-photo {
-  opacity: 0.3;
 }

@@ -37,15 +37,14 @@ export function FilterBar({ photos, chosen, onChange }: FilterBarProps) {
       {varied.length === 0 && (
         <span className="quiet">These photos share every value.</span>
       )}
-      {isFiltered(chosen) && (
-        <button
-          type="button"
-          className="filter-clear"
-          onClick={() => onChange({})}
-        >
-          Clear
-        </button>
-      )}
+      <button
+        type="button"
+        className="filter-clear"
+        hidden={!isFiltered(chosen)}
+        onClick={() => onChange({})}
+      >
+        Clear
+      </button>
     </section>
   );
 }

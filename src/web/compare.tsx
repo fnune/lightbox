@@ -21,7 +21,8 @@ export function Compare({
   isShown?: (photo: PhotoView) => boolean;
 }) {
   const pick = pickOf(members);
-  const hidden = members.filter((photo) => !isShown(photo)).length;
+  const shown = members.filter(isShown);
+  const hidden = members.length - shown.length;
   return (
     <div className="compare">
       <p className="compare-caption">
@@ -32,7 +33,7 @@ export function Compare({
         </span>
       </p>
       <div className="candidates">
-        {members.map((photo) => {
+        {shown.map((photo) => {
           const comparison = compareInGroup(photo, members);
           const face = largestFace(photo.measurement?.faces ?? []);
           const aspect = aspectOf(photo);
@@ -43,7 +44,6 @@ export function Compare({
               className="candidate"
               aria-current={photo.id === currentId || undefined}
               data-rating={photo.rating ?? "unrated"}
-              data-hidden={!isShown(photo) || undefined}
               style={{ "--aspect": aspect } as CSSProperties}
               onClick={() => onSelect(photo)}
             >

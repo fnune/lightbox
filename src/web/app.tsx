@@ -479,9 +479,13 @@ function Workspace({
     setShowsBefore(false);
   }, []);
 
-  const members = useMemo(
+  const burst = useMemo(
     () => (current ? groupMembers(photos, current) : []),
     [photos, current],
+  );
+  const members = useMemo(
+    () => burst.filter((photo) => matchesFacets(photo, chosen)),
+    [burst, chosen],
   );
 
   const sections = useMemo(
@@ -1020,7 +1024,7 @@ function Workspace({
             />
           ) : view === "compare" && current ? (
             <Compare
-              members={members}
+              members={burst}
               currentId={current.id}
               onSelect={(photo) => show(photo.id)}
               isShown={(photo) => matchesFacets(photo, chosen)}
@@ -1040,7 +1044,7 @@ function Workspace({
           {showsInfo && view === "loupe" && !editing && current && (
             <Dock
               photo={current}
-              members={members}
+              members={burst}
               pixels={pixels}
               showsRaw={showsRawNow}
               showsClipping={showsClipping}
