@@ -1,6 +1,7 @@
 import type { Coordinates } from "./coordinates.js";
 
 export const suggestionReach = 2 * 60 * 60 * 1000;
+export const groupBreak = 30 * 60 * 1000;
 
 export interface Timed {
   id: number;
@@ -12,8 +13,14 @@ export interface Timed {
 export interface LocationSuggestion extends Coordinates {
   sourceId: number;
   sourceName: string;
-  photoIds: number[];
   gap: { side: "before" | "after" | "among"; milliseconds: number };
+}
+
+export interface LocationGroup {
+  photoIds: number[];
+  firstTakenAt: string | null;
+  lastTakenAt: string | null;
+  suggestion: LocationSuggestion | null;
 }
 
 export function timeOf(takenAt: string | null): number | null {
@@ -34,65 +41,78 @@ export function timeOf(takenAt: string | null): number | null {
   );
 }
 
-export function suggestLocations(
+export function locationGroups(
   chosen: Timed[],
   photos: Timed[],
-): LocationSuggestion[] {
+): LocationGroup[] {
   const sources = photos.flatMap((photo) => {
     const time = timeOf(photo.takenAt);
-    return photo.place && time !== null ? [{ photo, time }] : [];
+    return photo.place && time !== null
+      ? [{ photo, place: photo.place, time }]
+      : [];
   });
-  const clusters = new Map<
-    number,
-    {
-      photo: Timed;
-      place: Coordinates;
-      targets: { id: number; time: number }[];
-    }
-  >();
-  for (const target of chosen) {
-    const time = timeOf(target.takenAt);
-    if (target.place || time === null) continue;
-    let nearest: { photo: Timed; distance: number } | null = null;
+  const targets = chosen.filter((photo) => photo.place === null);
+  const timed = targets
+    .flatMap((photo) => {
+      const time = timeOf(photo.takenAt);
+      return time === null ? [] : [{ photo, time }];
+    })
+    .sort((a, b) => a.time - b.time || a.photo.id - b.photo.id);
+  const runs: { photo: Timed; time: number }[][] = [];
+  for (const entry of timed) {
+    const run = runs.at(-1);
+    const previous = run?.at(-1);
+    if (run && previous && entry.time - previous.time <= groupBreak)
+      run.push(entry);
+    else runs.push([entry]);
+  }
+  const groups: LocationGroup[] = runs.map((run) => {
+    const first = run[0] as { photo: Timed; time: number };
+    const last = run.at(-1) as { photo: Timed; time: number };
+    let nearest: { source: (typeof sources)[number]; distance: number } | null =
+      null;
     for (const source of sources) {
-      const distance = Math.abs(source.time - time);
+      const distance =
+        source.time < first.time
+          ? first.time - source.time
+          : source.time > last.time
+            ? source.time - last.time
+            : 0;
       if (
         distance <= suggestionReach &&
         (nearest === null || distance < nearest.distance)
-      ) {
-        nearest = { photo: source.photo, distance };
-      }
+      )
+        nearest = { source, distance };
     }
-    if (nearest?.photo.place == null) continue;
-    const cluster = clusters.get(nearest.photo.id) ?? {
-      photo: nearest.photo,
-      place: nearest.photo.place,
-      targets: [],
+    const suggestion: LocationSuggestion | null = nearest && {
+      sourceId: nearest.source.photo.id,
+      sourceName: nearest.source.photo.name,
+      latitude: nearest.source.place.latitude,
+      longitude: nearest.source.place.longitude,
+      gap: {
+        side:
+          nearest.source.time < first.time
+            ? "before"
+            : nearest.source.time > last.time
+              ? "after"
+              : "among",
+        milliseconds: nearest.distance,
+      },
     };
-    cluster.targets.push({ id: target.id, time });
-    clusters.set(nearest.photo.id, cluster);
-  }
-  return [...clusters.values()]
-    .map(({ photo, place, targets }) => {
-      const sourceTime = timeOf(photo.takenAt) ?? 0;
-      const first = Math.min(...targets.map(({ time }) => time));
-      const last = Math.max(...targets.map(({ time }) => time));
-      const gap =
-        sourceTime < first
-          ? { side: "before" as const, milliseconds: first - sourceTime }
-          : sourceTime > last
-            ? { side: "after" as const, milliseconds: sourceTime - last }
-            : { side: "among" as const, milliseconds: 0 };
-      return {
-        sourceId: photo.id,
-        sourceName: photo.name,
-        latitude: place.latitude,
-        longitude: place.longitude,
-        photoIds: targets.map(({ id }) => id),
-        gap,
-        first,
-      };
-    })
-    .sort((a, b) => a.first - b.first)
-    .map(({ first: _first, ...suggestion }) => suggestion);
+    return {
+      photoIds: run.map(({ photo }) => photo.id),
+      firstTakenAt: first.photo.takenAt,
+      lastTakenAt: last.photo.takenAt,
+      suggestion,
+    };
+  });
+  const untimed = targets.filter((photo) => timeOf(photo.takenAt) === null);
+  if (untimed.length > 0)
+    groups.push({
+      photoIds: untimed.map(({ id }) => id),
+      firstTakenAt: null,
+      lastTakenAt: null,
+      suggestion: null,
+    });
+  return groups;
 }

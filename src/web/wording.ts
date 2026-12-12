@@ -99,6 +99,45 @@ export function cardName(path: string): string {
   return path.split("/").filter(Boolean).at(-1) ?? path;
 }
 
+const months = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+function dayOf(takenAt: string): string {
+  const month = months[Number(takenAt.slice(5, 7)) - 1] ?? "";
+  return `${month} ${Number(takenAt.slice(8, 10))}`;
+}
+
+export function groupSpanLabel(
+  count: number,
+  firstTakenAt: string | null,
+  lastTakenAt: string | null,
+  showsDay: boolean,
+): string {
+  const photos = plural(count, "photo");
+  if (!firstTakenAt || !lastTakenAt) return `${photos} with no capture time`;
+  const from = firstTakenAt.slice(11, 16);
+  const to = lastTakenAt.slice(11, 16);
+  const sameDay = firstTakenAt.slice(0, 10) === lastTakenAt.slice(0, 10);
+  if (!sameDay)
+    return `${photos} from ${dayOf(firstTakenAt)}, ${from} to ${dayOf(lastTakenAt)}, ${to}`;
+  const day = showsDay ? ` on ${dayOf(firstTakenAt)}` : "";
+  return from === to
+    ? `${photos}${day} at ${from}`
+    : `${photos}${day} from ${from} to ${to}`;
+}
+
 export function gapLabel(
   gap: { side: "before" | "after" | "among"; milliseconds: number },
   count: number,

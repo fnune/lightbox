@@ -2,11 +2,15 @@ import { useContext, useEffect, useMemo, useState } from "react";
 import type { PhotoPlace, PhotoView } from "../shared/api";
 import { type Coordinates, readCoordinates } from "../shared/coordinates";
 import { actionFor, chordOf } from "../shared/keys";
-import { suggestLocations, type Timed } from "../shared/location-suggestions";
+import {
+  type LocationGroup,
+  locationGroups,
+  type Timed,
+} from "../shared/location-suggestions";
 import { thumbnailUrl } from "./api";
 import { tilesAround } from "./map-tiles";
 import { KeysContext, Shortcut } from "./shortcut";
-import { gapLabel, plural } from "./wording";
+import { gapLabel, groupSpanLabel, plural } from "./wording";
 
 export function coordinatesLabel({ latitude, longitude }: Coordinates): string {
   return `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
@@ -70,11 +74,6 @@ function timed(photo: PhotoView): Timed {
   };
 }
 
-interface Candidate {
-  place: Coordinates;
-  photoIds: number[];
-}
-
 interface LocationSetterProps {
   photos: PhotoView[];
   missing: PhotoView[];
@@ -86,29 +85,75 @@ export function LocationSetter({
   missing,
   onUse,
 }: LocationSetterProps) {
-  const keys = useContext(KeysContext);
-  const [text, setText] = useState("");
-  const suggestions = useMemo(
-    () => suggestLocations(missing.map(timed), photos.map(timed)),
+  const groups = useMemo(
+    () => locationGroups(missing.map(timed), photos.map(timed)),
     [missing, photos],
   );
-  const pasted = readCoordinates(text);
-  const everyId = missing.map(({ id }) => id);
-  const [only, ...others] = suggestions;
-  const candidate: Candidate | null =
-    pasted.kind === "place"
-      ? { place: pasted, photoIds: everyId }
-      : only && others.length === 0
-        ? { place: only, photoIds: only.photoIds }
-        : null;
+  const days = new Set(
+    groups.flatMap(({ firstTakenAt, lastTakenAt }) =>
+      [firstTakenAt, lastTakenAt].flatMap((at) =>
+        at ? [at.slice(0, 10)] : [],
+      ),
+    ),
+  );
+  const byId = new Map(photos.map((photo) => [photo.id, photo]));
 
-  const use = (found: Candidate) => {
-    onUse(found.photoIds, found.place);
+  return (
+    <section className="dock-section" aria-label="Set a location">
+      <header className="location-count">
+        <h3>Location</h3>
+        <p>{plural(missing.length, "photo")} without a location</p>
+      </header>
+      {groups.map((group) => (
+        <LocationGroupCard
+          key={group.photoIds[0]}
+          group={group}
+          first={byId.get(group.photoIds[0] ?? -1) ?? null}
+          source={
+            group.suggestion
+              ? (byId.get(group.suggestion.sourceId) ?? null)
+              : null
+          }
+          showsDay={days.size > 1}
+          isOnly={groups.length === 1}
+          onUse={(place) => onUse(group.photoIds, place)}
+        />
+      ))}
+    </section>
+  );
+}
+
+function LocationGroupCard({
+  group,
+  first,
+  source,
+  showsDay,
+  isOnly,
+  onUse,
+}: {
+  group: LocationGroup;
+  first: PhotoView | null;
+  source: PhotoView | null;
+  showsDay: boolean;
+  isOnly: boolean;
+  onUse: (place: Coordinates) => void;
+}) {
+  const keys = useContext(KeysContext);
+  const [text, setText] = useState("");
+  const [pastes, setPastes] = useState(group.suggestion === null);
+  const pasted = readCoordinates(text);
+  const { suggestion } = group;
+  const count = group.photoIds.length;
+  const candidate =
+    pasted.kind === "place" ? pasted : pastes ? null : suggestion;
+
+  const use = (place: Coordinates) => {
+    onUse(place);
     setText("");
   };
 
   useEffect(() => {
-    if (candidate === null) return;
+    if (!isOnly || candidate === null) return;
     const onKey = (event: KeyboardEvent) => {
       const chord = chordOf(event);
       if (chord === null || actionFor(keys, chord) !== "usePlace") return;
@@ -119,90 +164,92 @@ export function LocationSetter({
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const thumbnailOf = (id: number) => photos.find((photo) => photo.id === id);
-
   return (
-    <section className="dock-section" aria-label="Set a location">
-      <header className="location-count">
-        <h3>Location</h3>
-        <p>{plural(missing.length, "photo")} without a location</p>
-      </header>
-      {suggestions.length === 0 && (
-        <p className="quiet">
+    <div className="location-group">
+      <div className="location-group-head">
+        {first && (
+          <img
+            className="location-group-first"
+            src={thumbnailUrl(first)}
+            alt=""
+          />
+        )}
+        <span>
+          {groupSpanLabel(
+            count,
+            group.firstTakenAt,
+            group.lastTakenAt,
+            showsDay,
+          )}
+        </span>
+      </div>
+      {suggestion === null && (
+        <p className="quiet location-hint">
           No photo with a location was taken within two hours of these.
         </p>
       )}
-      {suggestions.map((suggestion) => {
-        const source = thumbnailOf(suggestion.sourceId);
-        const found = { place: suggestion, photoIds: suggestion.photoIds };
-        return (
-          <PlaceCard
-            key={suggestion.sourceId}
-            place={suggestion}
-            thumbnail={source ? thumbnailUrl(source) : null}
-            title={`Same place as ${suggestion.sourceName}`}
-            detail={gapLabel(suggestion.gap, suggestion.photoIds.length)}
-            covers={
-              suggestions.length > 1
-                ? plural(suggestion.photoIds.length, "photo")
-                : null
-            }
-            showsKey={candidate?.place === suggestion}
-            onUse={() => use(found)}
-          />
-        );
-      })}
-      <div className="location-paste">
-        <input
-          type="text"
-          aria-label="Map link or coordinates"
-          placeholder="Paste a map link or coordinates"
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && pasted.kind === "place") {
-              event.preventDefault();
-              use({
-                place: pasted,
-                photoIds: everyId,
-              });
-            }
-          }}
+      {suggestion && pasted.kind !== "place" && (
+        <PlaceCard
+          place={suggestion}
+          thumbnail={source ? thumbnailUrl(source) : null}
+          title={`Same place as ${suggestion.sourceName}`}
+          detail={gapLabel(suggestion.gap, count)}
+          showsKey={isOnly && candidate === suggestion}
+          onUse={() => use(suggestion)}
         />
-        {pasted.kind === "nothing" && text.trim() === "" && (
-          <p className="quiet location-hint">
-            A Google Maps or OpenStreetMap link, or 40.4168, -3.7038.
-          </p>
-        )}
-        {pasted.kind === "nothing" && text.trim() !== "" && (
-          <p className="quiet location-hint" role="status">
-            Lightbox could not read a place from that.
-          </p>
-        )}
-        {pasted.kind === "short link" && (
-          <p className="quiet location-hint" role="status">
-            Short links cannot be read. Open it and copy the address from the
-            browser.
-          </p>
-        )}
-      </div>
+      )}
+      {pastes ? (
+        <div className="location-paste">
+          <input
+            type="text"
+            aria-label="Map link or coordinates"
+            placeholder="Paste a map link or coordinates"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && pasted.kind === "place") {
+                event.preventDefault();
+                use(pasted);
+              }
+            }}
+          />
+          {pasted.kind === "nothing" && text.trim() === "" && (
+            <p className="quiet location-hint">
+              A Google Maps or OpenStreetMap link, or 40.4168, -3.7038.
+            </p>
+          )}
+          {pasted.kind === "nothing" && text.trim() !== "" && (
+            <p className="quiet location-hint" role="status">
+              Lightbox could not read a place from that.
+            </p>
+          )}
+          {pasted.kind === "short link" && (
+            <p className="quiet location-hint" role="status">
+              Short links cannot be read. Open it and copy the address from the
+              browser.
+            </p>
+          )}
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="location-other"
+          onClick={() => setPastes(true)}
+        >
+          Paste another place
+        </button>
+      )}
       {pasted.kind === "place" && (
         <PlaceCard
           place={pasted}
           thumbnail={null}
           title={coordinatesLabel(pasted)}
           detail={null}
-          covers={null}
-          showsKey
-          onUse={() =>
-            use({
-              place: pasted,
-              photoIds: everyId,
-            })
-          }
+          showsKey={isOnly}
+          onUse={() => use(pasted)}
         />
       )}
-    </section>
+    </div>
   );
 }
 
@@ -211,7 +258,6 @@ function PlaceCard({
   thumbnail,
   title,
   detail,
-  covers,
   showsKey,
   onUse,
 }: {
@@ -219,7 +265,6 @@ function PlaceCard({
   thumbnail: string | null;
   title: string;
   detail: string | null;
-  covers: string | null;
   showsKey: boolean;
   onUse: () => void;
 }) {
@@ -234,7 +279,6 @@ function PlaceCard({
       <div className="place-card-text">
         <strong>{title}</strong>
         {detail && <span className="quiet">{detail}</span>}
-        {covers && <span className="quiet">For {covers}</span>}
       </div>
       <button type="button" className="primary" onClick={onUse}>
         Use this place

@@ -5,6 +5,7 @@ import {
   duration,
   gapLabel,
   groupCaption,
+  groupSpanLabel,
   modelName,
   plural,
   rankLabel,
@@ -126,6 +127,23 @@ describe("gapLabel", () => {
     );
     expect(gapLabel({ side: "before", milliseconds: 5000 }, 1)).toBe(
       "Taken less than a minute before this one",
+    );
+  });
+});
+
+describe("groupSpanLabel", () => {
+  it("names the time span of a group, with the day only when the groups span several", () => {
+    expect(
+      groupSpanLabel(3, "2026-12-12T11:08:51", "2026-12-12T11:08:55", false),
+    ).toBe("3 photos at 11:08");
+    expect(
+      groupSpanLabel(11, "2026-12-12T14:02:13", "2026-12-12T14:14:40", true),
+    ).toBe("11 photos on Dec 12 from 14:02 to 14:14");
+    expect(
+      groupSpanLabel(2, "2026-12-12T23:50:00", "2026-12-13T00:10:00", false),
+    ).toBe("2 photos from Dec 12, 23:50 to Dec 13, 00:10");
+    expect(groupSpanLabel(1, null, null, false)).toBe(
+      "1 photo with no capture time",
     );
   });
 });
