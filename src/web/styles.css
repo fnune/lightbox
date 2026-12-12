@@ -753,7 +753,7 @@ aside p {
   padding: 0;
   overflow: hidden;
   text-align: left;
-  background: var(--surface);
+  background: #121212;
   border: none;
   border-radius: var(--radius-small);
 }
