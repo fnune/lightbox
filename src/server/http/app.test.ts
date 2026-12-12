@@ -38,6 +38,8 @@ function setup() {
     changeEdits: async () => {},
     originalPreviewPath: async () => null,
     editedPreview: async () => null,
+    startExporting: () => true,
+    openExport: () => true,
     startPublishing: () => false,
     startRefining: () => false,
     startAsking: () => "no model",

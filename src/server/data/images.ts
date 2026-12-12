@@ -144,7 +144,10 @@ export function createRenderer(libraryRoot: string): Renderer {
   };
 }
 
-async function copyMetadata(original: string, target: string): Promise<void> {
+export async function copyMetadata(
+  original: string,
+  target: string,
+): Promise<void> {
   const { width, height } = await sharp(target).metadata();
   await run("exiftool", [
     "-quiet",

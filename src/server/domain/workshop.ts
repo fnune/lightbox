@@ -5,6 +5,11 @@ import {
   type CloseCallDependencies,
   needsConfirmation,
 } from "./close-calls.js";
+import {
+  type ExporterDependencies,
+  exportAll,
+  planExport,
+} from "./exporter.js";
 import { type ImporterDependencies, importCard } from "./importer.js";
 import { type MeasuringDependencies, measureAll } from "./measuring.js";
 import {
@@ -31,6 +36,7 @@ export interface WorkshopDependencies extends ImporterDependencies {
   isMirrorConnected(): Promise<boolean>;
   backup: Backup | null;
   publisher: PublisherDependencies | null;
+  exporter: ExporterDependencies;
   refiner: RefinerDependencies | null;
   measuring: Omit<MeasuringDependencies, "pause">;
   closeCalls: CloseCallDependencies | null;
@@ -50,6 +56,9 @@ export class Workshop {
   );
   private readonly publishTask = new BackgroundTask((report) =>
     this.publishKept(report),
+  );
+  private readonly exportTask = new BackgroundTask((report) =>
+    exportAll(this.dependencies.exporter, report),
   );
   private readonly refineTask = new BackgroundTask((report) =>
     this.refineKept(report),
@@ -100,6 +109,26 @@ export class Workshop {
         ...this.backupTask.progress,
         waiting: records.filesWithoutCopy(backupDestination).length,
       },
+      exporting:
+        this.dependencies.exporter.targets.length === 0
+          ? null
+          : {
+              ...this.exportTask.progress,
+              targets: await Promise.all(
+                this.dependencies.exporter.targets.map(async (target) => {
+                  const plan = planExport(target, this.dependencies.exporter);
+                  return {
+                    name: target.name,
+                    folder: target.folder,
+                    isConnected: await this.dependencies.exporter.files.exists(
+                      target.root,
+                    ),
+                    writes: plan.writes.length,
+                    removals: plan.removals.length,
+                  };
+                }),
+              ),
+            },
       publishing: publisher && {
         ...this.publishTask.progress,
         waiting: waitingPhotos(publisher).length,
@@ -157,6 +186,7 @@ export class Workshop {
         this.mirrorTask,
         this.backupTask,
         this.publishTask,
+        this.exportTask,
         this.refineTask,
         this.askTask,
       ].some((task) => task.progress.isRunning)
@@ -167,6 +197,21 @@ export class Workshop {
     if (this.dependencies.publisher === null) return false;
     this.publishRequested = true;
     void this.publishTask.start();
+    return true;
+  }
+
+  startExporting(): boolean {
+    if (this.dependencies.exporter.targets.length === 0) return false;
+    void this.exportTask.start();
+    return true;
+  }
+
+  openExport(name: string): boolean {
+    const target = this.dependencies.exporter.targets.find(
+      (each) => each.name === name,
+    );
+    if (!target) return false;
+    this.dependencies.openFolder(target.folder);
     return true;
   }
 

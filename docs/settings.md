@@ -10,6 +10,7 @@ Settings are edited in the app and kept in two places:
 A profile holds what libraries share:
 
 - Second disk: a folder on another disk. Each library is copied into its own folder inside it.
+- Exports: folders that get the picked photos with their edits. See [exports](#exports).
 - Backup: an rclone remote, which also gets a folder per library, and an optional `--bwlimit` such as `1M`.
 - Immich: the server and its API key. The key needs the permissions `asset.upload`, `asset.update`, `asset.delete`, `album.read`, `album.create` and `albumAsset.create`.
 - Model: the model Lightbox may ask, used only when you start it.
@@ -19,6 +20,18 @@ A profile holds what libraries share:
 A key typed into a profile goes to the desktop keyring (KWallet, GNOME Keyring or any other Secret Service), never into Lightbox's files. A profile can name a command that prints the key instead, such as `rbw get anthropic`, and then the command wins.
 
 The Immich album is named after the library unless the library names one.
+
+## Exports
+
+An export has a name, a folder, a size and a JPEG quality, such as Full at full size and 95, and Web at 2048 px and 85. Export in Activity renders every picked and great photo with its edit into a folder named after the library inside each export's folder:
+
+- Files are named by capture time and the original name, such as `2026-12-12_14-03-22_DSCF0001.jpg`, so they sort by time and two cameras never clash.
+- Capture time, camera and location come from the original. Great photos get a 5-star rating.
+- Exporting again writes only photos whose edit, rating or export settings changed, and removes the photos no longer picked. Before removing ten or more it asks.
+- Lightbox only overwrites or removes files it wrote and that nobody changed since. Other files in the folder, and files changed outside Lightbox, stay, and Activity says which.
+- If an export's folder is missing, for example an unmounted drive, nothing is written to it.
+
+An export can sit in a folder that Syncthing or rclone keeps in step. Each file is written into `.lightbox-partial/` next to it and then moved into place, so a half-written photo never syncs. To keep the partial files out of sync too, add `.lightbox-partial` to `.stignore`, or pass `--exclude ".lightbox-partial/**"` to rclone. Exporting to a local folder and letting rclone copy it is sturdier than writing to an `rclone mount`, which needs `--vfs-cache-mode writes`. Removing a photo from an export removes it from every place the folder syncs to.
 
 ## Presets
 

@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type {
+  ExportTarget,
   LibrarySummary,
   Profile,
   Provider,
@@ -160,6 +161,127 @@ interface ProfileDialogProps {
   onClose: () => void;
 }
 
+const sizes = [
+  { label: "Full size", value: null },
+  { label: "3840 px", value: 3840 },
+  { label: "2560 px", value: 2560 },
+  { label: "2048 px", value: 2048 },
+  { label: "1600 px", value: 1600 },
+];
+
+function ExportTargetsField({
+  targets,
+  onChange,
+  onProblem,
+}: {
+  targets: ExportTarget[];
+  onChange: (targets: ExportTarget[]) => void;
+  onProblem: (problem: string) => void;
+}) {
+  const update = (index: number, changes: Partial<ExportTarget>) =>
+    onChange(
+      targets.map((target, each) =>
+        each === index ? { ...target, ...changes } : target,
+      ),
+    );
+
+  const choose = async (index: number) => {
+    try {
+      const folder = await pickFolder(targets[index]?.folder || null);
+      if (folder) update(index, { folder });
+    } catch (error) {
+      onProblem(messageOf(error));
+    }
+  };
+
+  const add = () => {
+    const first = targets.length === 0;
+    onChange([
+      ...targets,
+      {
+        name: first ? "Full" : "Web",
+        folder: "",
+        longestSide: first ? null : 2048,
+        quality: first ? 95 : 85,
+      },
+    ]);
+  };
+
+  return (
+    <fieldset className="export-targets">
+      <legend>Exports</legend>
+      {targets.map((target, index) => (
+        <div key={index} className="export-target">
+          <span className="row">
+            <input
+              aria-label="Export name"
+              value={target.name}
+              onChange={(event) => update(index, { name: event.target.value })}
+            />
+            <button
+              type="button"
+              onClick={() =>
+                onChange(targets.filter((_, each) => each !== index))
+              }
+            >
+              Remove
+            </button>
+          </span>
+          <span className="row">
+            <output className={target.folder ? "mono" : undefined}>
+              {target.folder || "No folder"}
+            </output>
+            <button type="button" onClick={() => void choose(index)}>
+              Choose…
+            </button>
+          </span>
+          <span className="row">
+            <select
+              aria-label="Size"
+              value={target.longestSide ?? ""}
+              onChange={(event) =>
+                update(index, {
+                  longestSide:
+                    event.target.value === ""
+                      ? null
+                      : Number(event.target.value),
+                })
+              }
+            >
+              {sizes.map((size) => (
+                <option key={size.label} value={size.value ?? ""}>
+                  {size.label}
+                </option>
+              ))}
+            </select>
+            <label className="row">
+              <span>Quality</span>
+              <input
+                type="number"
+                min={50}
+                max={100}
+                value={target.quality}
+                onChange={(event) =>
+                  update(index, { quality: Number(event.target.value) })
+                }
+              />
+            </label>
+          </span>
+        </div>
+      ))}
+      <button type="button" onClick={add}>
+        Add export
+      </button>
+      <small>
+        Picked photos are rendered with their edits into a folder per library
+        inside each export's folder, named by capture time. Export in Activity
+        keeps them up to date. Point an export at a synced folder or an rclone
+        mount to send it on.
+      </small>
+    </fieldset>
+  );
+}
+
 export function ProfileDialog({
   initial,
   storedSecrets,
@@ -169,6 +291,9 @@ export function ProfileDialog({
 }: ProfileDialogProps) {
   const [name, setName] = useState(initial?.name ?? "");
   const [mirror, setMirror] = useState(initial?.mirror ?? "");
+  const [exports, setExports] = useState<ExportTarget[]>(
+    initial?.exports ?? [],
+  );
   const [remote, setRemote] = useState(initial?.backup?.remote ?? "");
   const [bandwidth, setBandwidth] = useState(initial?.backup?.bandwidth ?? "");
   const [immichUrl, setImmichUrl] = useState(initial?.immich?.url ?? "");
@@ -207,6 +332,10 @@ export function ProfileDialog({
   };
 
   const save = () => {
+    if (exports.some((target) => target.folder === "")) {
+      setProblem("Choose a folder for each export.");
+      return;
+    }
     const immichCommand = words(immichKey);
     const modelCommand = words(modelKey);
     const provider: Provider | null =
@@ -227,6 +356,14 @@ export function ProfileDialog({
     const profile: Profile = {
       name: name.trim(),
       ...(mirror ? { mirror } : {}),
+      ...(exports.length > 0
+        ? {
+            exports: exports.map((target) => ({
+              ...target,
+              name: target.name.trim(),
+            })),
+          }
+        : {}),
       ...(remote
         ? { backup: { remote, ...(bandwidth ? { bandwidth } : {}) } }
         : {}),
@@ -281,6 +418,11 @@ export function ProfileDialog({
           </span>
           <small>Each library gets its own folder inside this one.</small>
         </fieldset>
+        <ExportTargetsField
+          targets={exports}
+          onChange={setExports}
+          onProblem={setProblem}
+        />
         <fieldset>
           <legend>Backup</legend>
           <label>
@@ -592,6 +734,37 @@ export function RefineDialog({
         </button>
         <button type="button" className="primary" onClick={onRefine}>
           Ask
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+export function RemoveExportsDialog({
+  removals,
+  onExport,
+  onClose,
+}: {
+  removals: number;
+  onExport: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <Modal
+      title={`Remove ${plural(removals, "exported photo")}`}
+      onClose={onClose}
+    >
+      <p>
+        These photos are no longer picked, so their exported files go. Folders
+        that sync, such as Syncthing or an rclone remote, then remove them
+        everywhere. Files changed outside Lightbox stay.
+      </p>
+      <div className="actions">
+        <button type="button" onClick={onClose}>
+          Cancel
+        </button>
+        <button type="button" className="primary" onClick={onExport}>
+          Export and remove
         </button>
       </div>
     </Modal>

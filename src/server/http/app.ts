@@ -51,6 +51,8 @@ export interface LibraryRoutes {
   startImport(card: string): Promise<"started" | "busy" | "unknown card">;
   openCard(card: string): Promise<boolean>;
   startPublishing(): boolean;
+  startExporting(): boolean;
+  openExport(name: string): boolean;
   startRefining(): boolean;
   startAsking(confirmed: number | null): "started" | "confirm" | "no model";
 }
@@ -337,6 +339,18 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
     context.var.library.startPublishing()
       ? context.body(null, 202)
       : context.json({ error: "The library's profile has no Immich." }, 409),
+  );
+
+  routes.post("/export", (context) =>
+    context.var.library.startExporting()
+      ? context.body(null, 202)
+      : context.json({ error: "The library's profile has no exports." }, 409),
+  );
+
+  routes.post("/exports/:name/open", (context) =>
+    context.var.library.openExport(context.req.param("name"))
+      ? context.body(null, 204)
+      : context.json({ error: "There is no such export." }, 404),
   );
 
   routes.post("/refine", (context) =>

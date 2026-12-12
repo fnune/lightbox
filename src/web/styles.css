@@ -825,6 +825,24 @@ aside p {
   color: var(--quiet);
 }
 
+.fields .export-target {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--border);
+  border-radius: var(--radius);
+
+  label.row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  input[type="number"] {
+    width: 5em;
+  }
+}
+
 .fields output {
   flex: 1;
   overflow-wrap: anywhere;
@@ -986,6 +1004,24 @@ aside p {
     margin-left: auto;
     color: var(--quiet);
     font-variant-numeric: tabular-nums;
+  }
+}
+
+.exports {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .export-name {
+    flex: 1;
   }
 }
 

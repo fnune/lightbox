@@ -1,0 +1,165 @@
+import { describe, expect, it } from "vitest";
+import { type Edit, untouched } from "../../shared/edit.js";
+import {
+  type ExportablePhoto,
+  type ExportFiles,
+  type ExportRecord,
+  type ExportRecords,
+  type ExportTarget,
+  type ExportWrite,
+  exportAll,
+  fileNameOf,
+  planExport,
+} from "./exporter.js";
+
+const target: ExportTarget = {
+  name: "Full",
+  root: "/exports",
+  folder: "/exports/holiday",
+  longestSide: null,
+  quality: 95,
+};
+
+class FakeRecords implements ExportRecords {
+  readonly records = new Map<string, ExportRecord>();
+  constructor(public photos: ExportablePhoto[]) {}
+  exportablePhotos() {
+    return this.photos;
+  }
+  exportRecords(name: string) {
+    return [...this.records.entries()]
+      .filter(([key]) => key.startsWith(`${name}/`))
+      .map(([, record]) => record);
+  }
+  recordExport(name: string, record: ExportRecord) {
+    this.records.set(`${name}/${record.photoId}`, record);
+  }
+  forgetExport(name: string, photoId: number) {
+    this.records.delete(`${name}/${photoId}`);
+  }
+}
+
+class FakeFiles implements ExportFiles {
+  readonly contents = new Map<string, string>();
+  readonly writes: ExportWrite[] = [];
+  roots = new Set(["/exports"]);
+  async exists(path: string) {
+    return this.roots.has(path);
+  }
+  async sha256(path: string) {
+    return this.contents.get(path) ?? null;
+  }
+  async write(request: ExportWrite) {
+    const current = this.contents.get(request.path) ?? null;
+    const sha256 = JSON.stringify([request.edit.exposure, request.isGreat]);
+    if (current !== null && current !== request.expected && current !== sha256)
+      return { conflict: true as const };
+    this.writes.push(request);
+    this.contents.set(request.path, sha256);
+    return { sha256 };
+  }
+  async remove(path: string) {
+    this.contents.delete(path);
+  }
+}
+
+function photo(id: number, isGreat = false): ExportablePhoto {
+  return {
+    id,
+    name: `DSCF000${id}`,
+    jpegPath: `2026-12-12/DSCF000${id}.JPG`,
+    takenAt: `2026-12-12T14:03:0${id}`,
+    isGreat,
+  };
+}
+
+function setUp(photos: ExportablePhoto[]) {
+  const edits = new Map<number, Edit>(photos.map(({ id }) => [id, untouched]));
+  const records = new FakeRecords(photos);
+  const files = new FakeFiles();
+  const dependencies = {
+    targets: [target],
+    records,
+    files,
+    editFor: async (id: number) => edits.get(id) ?? untouched,
+    knownEdit: (id: number) => edits.get(id) ?? null,
+  };
+  return { edits, records, files, dependencies };
+}
+
+const report = () => {};
+
+describe("exporting", () => {
+  it("names files by capture time, so they sort and never collide across cameras", () => {
+    expect(fileNameOf(photo(1))).toBe("2026-12-12_14-03-01_DSCF0001.jpg");
+    expect(fileNameOf({ name: "IMG_1", takenAt: null })).toBe("IMG_1.jpg");
+  });
+
+  it("writes each kept photo once, and nothing when nothing changed", async () => {
+    const { files, dependencies } = setUp([photo(1), photo(2)]);
+    await exportAll(dependencies, report);
+    expect([...files.contents.keys()]).toEqual([
+      "/exports/holiday/2026-12-12_14-03-01_DSCF0001.jpg",
+      "/exports/holiday/2026-12-12_14-03-02_DSCF0002.jpg",
+    ]);
+    await exportAll(dependencies, report);
+    expect(files.writes).toHaveLength(2);
+  });
+
+  it("writes again when the edit or the rating changes", async () => {
+    const { edits, records, files, dependencies } = setUp([photo(1)]);
+    await exportAll(dependencies, report);
+    edits.set(1, { ...untouched, exposure: 0.5 });
+    expect(planExport(target, dependencies).writes).toHaveLength(1);
+    await exportAll(dependencies, report);
+    records.photos = [photo(1, true)];
+    await exportAll(dependencies, report);
+    expect(files.writes.map((write) => write.isGreat)).toEqual([
+      false,
+      false,
+      true,
+    ]);
+  });
+
+  it("removes the files of photos no longer kept", async () => {
+    const { records, files, dependencies } = setUp([photo(1), photo(2)]);
+    await exportAll(dependencies, report);
+    records.photos = [photo(1)];
+    expect(planExport(target, dependencies).removals).toHaveLength(1);
+    await exportAll(dependencies, report);
+    expect(files.contents.size).toBe(1);
+  });
+
+  it("leaves files changed outside Lightbox, and says so", async () => {
+    const { edits, records, files, dependencies } = setUp([photo(1), photo(2)]);
+    await exportAll(dependencies, report);
+    files.contents.set(
+      "/exports/holiday/2026-12-12_14-03-01_DSCF0001.jpg",
+      "mine",
+    );
+    files.contents.set(
+      "/exports/holiday/2026-12-12_14-03-02_DSCF0002.jpg",
+      "mine",
+    );
+    edits.set(1, { ...untouched, exposure: 0.5 });
+    records.photos = [photo(1)];
+    await expect(exportAll(dependencies, report)).rejects.toThrow(
+      "changed outside Lightbox",
+    );
+    expect(
+      files.contents.get("/exports/holiday/2026-12-12_14-03-01_DSCF0001.jpg"),
+    ).toBe("mine");
+    expect(
+      files.contents.get("/exports/holiday/2026-12-12_14-03-02_DSCF0002.jpg"),
+    ).toBe("mine");
+  });
+
+  it("never writes into a target that is not there, such as an unmounted drive", async () => {
+    const { files, dependencies } = setUp([photo(1)]);
+    files.roots.clear();
+    await expect(exportAll(dependencies, report)).rejects.toThrow(
+      "/exports is not there",
+    );
+    expect(files.writes).toHaveLength(0);
+  });
+});

@@ -55,10 +55,33 @@ export const providerSchema = z.discriminatedUnion("type", [
 ]);
 export type Provider = z.infer<typeof providerSchema>;
 
+export const exportTargetSchema = z
+  .object({
+    name: z.string().trim().min(1),
+    folder: z.string().startsWith("/"),
+    longestSide: z.number().int().min(256).max(20000).nullable(),
+    quality: z.number().int().min(50).max(100),
+  })
+  .strict();
+export type ExportTarget = z.infer<typeof exportTargetSchema>;
+
 export const profileSchema = z
   .object({
     name: z.string().trim().min(1),
     mirror: z.string().startsWith("/").optional(),
+    exports: z
+      .array(exportTargetSchema)
+      .refine(
+        (targets) =>
+          new Set(targets.map(({ name }) => name)).size === targets.length,
+        "Give each export its own name",
+      )
+      .refine(
+        (targets) =>
+          new Set(targets.map(({ folder }) => folder)).size === targets.length,
+        "Give each export its own folder",
+      )
+      .optional(),
     backup: z
       .object({ remote: z.string().min(1), bandwidth: z.string().optional() })
       .strict()
@@ -202,6 +225,17 @@ export interface LibraryStatus {
   mirrorProblem: string | null;
   activeImport: ImportProgress | null;
   backup: (TaskProgress & { waiting: number }) | null;
+  exporting:
+    | (TaskProgress & {
+        targets: {
+          name: string;
+          folder: string;
+          isConnected: boolean;
+          writes: number;
+          removals: number;
+        }[];
+      })
+    | null;
   publishing: (TaskProgress & { waiting: number; album: string }) | null;
   refining:
     | (TaskProgress & { waiting: number; model: string; isLocal: boolean })

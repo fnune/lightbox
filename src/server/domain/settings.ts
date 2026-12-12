@@ -9,6 +9,13 @@ export interface ResolvedSettings {
   name: string;
   profile: string | null;
   mirror: string | null;
+  exports: {
+    name: string;
+    root: string;
+    folder: string;
+    longestSide: number | null;
+    quality: number;
+  }[];
   backup: { remote: string; bandwidth: string | undefined } | null;
   immich: {
     url: string;
@@ -35,6 +42,13 @@ export function resolveSettings(
     name,
     profile: profile?.name ?? null,
     mirror: profile?.mirror ? join(profile.mirror, name) : null,
+    exports: (profile?.exports ?? []).map((target) => ({
+      name: target.name,
+      root: target.folder,
+      folder: join(target.folder, name),
+      longestSide: target.longestSide,
+      quality: target.quality,
+    })),
     backup: backup
       ? {
           remote: `${backup.remote.replace(/\/+$/, "")}/${name}`,

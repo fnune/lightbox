@@ -193,6 +193,7 @@ const baseStatus: LibraryStatus = {
   activeImport: null,
   backup: null,
   publishing: null,
+  exporting: null,
   refining: null,
   measuring: {
     isRunning: false,
@@ -402,6 +403,8 @@ function ActivityExample({
         onImport={ignore}
         onOpenCard={ignore}
         onPublish={ignore}
+        onExport={ignore}
+        onOpenExport={ignore}
         onRefine={ignore}
         onAsk={ignore}
       />

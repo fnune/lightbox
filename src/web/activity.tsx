@@ -12,6 +12,8 @@ interface ActivityProps {
   onImport: (card: string) => void;
   onOpenCard: (card: string) => void;
   onPublish: () => void;
+  onExport: () => void;
+  onOpenExport: (name: string) => void;
   onRefine: () => void;
   onAsk: () => void;
 }
@@ -35,10 +37,13 @@ export function Activity({
   onImport,
   onOpenCard,
   onPublish,
+  onExport,
+  onOpenExport,
   onRefine,
   onAsk,
 }: ActivityProps) {
-  const { activeImport, asking, backup, publishing, refining } = status;
+  const { activeImport, asking, backup, exporting, publishing, refining } =
+    status;
   const importing = isImporting(status);
 
   return (
@@ -129,6 +134,14 @@ export function Activity({
           title="Backup"
           task={backup}
           idle="Every file is backed up"
+        />
+      )}
+
+      {exporting && (
+        <ExportSection
+          exporting={exporting}
+          onExport={onExport}
+          onOpen={onOpenExport}
         />
       )}
 
@@ -226,6 +239,83 @@ function ImportSection({ progress }: { progress: ImportProgress }) {
   );
 }
 
+export function exportLabel(
+  exporting: NonNullable<LibraryStatus["exporting"]>,
+): string | null {
+  const writes = sum(exporting.targets.map((target) => target.writes));
+  const removals = sum(exporting.targets.map((target) => target.removals));
+  if (writes === 0 && removals === 0) return null;
+  if (removals === 0) return `Export ${writes}`;
+  if (writes === 0) return `Remove ${removals}`;
+  return `Export ${writes}, remove ${removals}`;
+}
+
+function sum(values: number[]): number {
+  return values.reduce((total, value) => total + value, 0);
+}
+
+function describeTarget(
+  target: NonNullable<LibraryStatus["exporting"]>["targets"][number],
+): string {
+  if (!target.isConnected) return "Not connected";
+  if (target.writes === 0 && target.removals === 0) return "Up to date";
+  return [
+    target.writes > 0 ? `${target.writes} to export` : null,
+    target.removals > 0 ? `${target.removals} to remove` : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
+function ExportSection({
+  exporting,
+  onExport,
+  onOpen,
+}: {
+  exporting: NonNullable<LibraryStatus["exporting"]>;
+  onExport: () => void;
+  onOpen: (name: string) => void;
+}) {
+  const label = exportLabel(exporting);
+  return (
+    <section>
+      <header>
+        <h3>Exports</h3>
+        {label && !exporting.isRunning && (
+          <button type="button" onClick={onExport}>
+            {label}
+          </button>
+        )}
+      </header>
+      {exporting.isRunning && exporting.total > 0 && (
+        <Meter
+          done={exporting.done}
+          total={exporting.total}
+          label={`${exporting.done} of ${exporting.total}`}
+        />
+      )}
+      <ul className="exports">
+        {exporting.targets.map((target) => (
+          <li key={target.name}>
+            <span className="export-name">{target.name}</span>
+            <span className="quiet">{describeTarget(target)}</span>
+            <button
+              type="button"
+              className="quiet"
+              disabled={!target.isConnected}
+              title={target.folder}
+              aria-label={`Open the ${target.name} folder`}
+              onClick={() => onOpen(target.name)}
+            >
+              Open
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function TaskSection({
   title,
   detail,
@@ -291,6 +381,7 @@ function problems(status: LibraryStatus): string[] {
     status.mirrorProblem,
     status.backup?.problem,
     status.publishing?.problem,
+    status.exporting?.problem,
     status.refining?.problem,
     status.asking?.problem,
   ].filter((problem): problem is string => typeof problem === "string");

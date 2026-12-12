@@ -131,6 +131,14 @@ export async function startPublishing(): Promise<void> {
   await send("api/publish", "POST");
 }
 
+export async function startExporting(): Promise<void> {
+  await send("api/export", "POST");
+}
+
+export async function openExport(name: string): Promise<void> {
+  await send(`api/exports/${encodeURIComponent(name)}/open`, "POST");
+}
+
 export async function startAsking(confirmed: number | null): Promise<void> {
   await send("api/close-calls/ask", "POST", { confirmed });
 }

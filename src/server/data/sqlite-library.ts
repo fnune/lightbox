@@ -20,6 +20,11 @@ import {
 } from "../../shared/measurements.js";
 import type { ModelAnswer } from "../../shared/suggestions.js";
 import type {
+  ExportablePhoto,
+  ExportRecord,
+  ExportRecords,
+} from "../domain/exporter.js";
+import type {
   ChangeSet,
   HistoryRecords,
   PhotoChange,
@@ -76,6 +81,14 @@ const schema = `
     contents TEXT NOT NULL,
     is_favorite INTEGER NOT NULL,
     is_ours INTEGER NOT NULL
+  ) STRICT;
+  CREATE TABLE IF NOT EXISTS exports (
+    target TEXT NOT NULL,
+    photo_id INTEGER NOT NULL REFERENCES photos (id),
+    file_name TEXT NOT NULL,
+    contents TEXT NOT NULL,
+    sha256 TEXT NOT NULL,
+    PRIMARY KEY (target, photo_id)
   ) STRICT;
   CREATE TABLE IF NOT EXISTS model_answers (
     group_key TEXT PRIMARY KEY,
@@ -158,6 +171,19 @@ const keptRow = z.object({
   publishedFavorite: z.number().nullable(),
   isOurs: z.number().nullable(),
 });
+const exportableRow = z.object({
+  id: z.number(),
+  name: z.string(),
+  jpegPath: z.string(),
+  takenAt: z.string().nullable(),
+  rating: ratingSchema,
+});
+const exportRecordRow = z.object({
+  photoId: z.number(),
+  fileName: z.string(),
+  contents: z.string(),
+  sha256: z.string(),
+});
 const refinableRow = z.object({ id: z.number(), name: z.string() });
 const storedFileRow = z.object({
   id: z.number(),
@@ -186,6 +212,7 @@ export class SqliteLibrary
     ImportCatalog,
     CopyRecords,
     PublicationRecords,
+    ExportRecords,
     MeasurementRecords,
     HistoryRecords
 {
@@ -504,6 +531,54 @@ export class SqliteLibrary
                 },
         };
       });
+  }
+
+  exportablePhotos(): ExportablePhoto[] {
+    return this.database
+      .prepare(
+        `SELECT photos.id, stem AS name, relative_path AS jpegPath,
+                taken_at AS takenAt, rating
+         FROM photos JOIN files ON files.photo_id = photos.id
+         WHERE extension = '.jpg' AND rating IN ('yes', 'great')
+         ORDER BY taken_at, photos.id`,
+      )
+      .all()
+      .map((row) => {
+        const { rating, ...photo } = exportableRow.parse(row);
+        return { ...photo, isGreat: rating === "great" };
+      });
+  }
+
+  exportRecords(target: string): ExportRecord[] {
+    return this.database
+      .prepare(
+        `SELECT photo_id AS photoId, file_name AS fileName, contents, sha256
+         FROM exports WHERE target = ? ORDER BY photo_id`,
+      )
+      .all(target)
+      .map((row) => exportRecordRow.parse(row));
+  }
+
+  recordExport(target: string, record: ExportRecord): void {
+    this.database
+      .prepare(
+        `INSERT OR REPLACE INTO exports
+           (target, photo_id, file_name, contents, sha256)
+         VALUES (?, ?, ?, ?, ?)`,
+      )
+      .run(
+        target,
+        record.photoId,
+        record.fileName,
+        record.contents,
+        record.sha256,
+      );
+  }
+
+  forgetExport(target: string, photoId: number): void {
+    this.database
+      .prepare("DELETE FROM exports WHERE target = ? AND photo_id = ?")
+      .run(target, photoId);
   }
 
   recordPublication(photoId: number, publication: Publication): void {

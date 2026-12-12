@@ -22,6 +22,7 @@ import {
   fetchPhotos,
   fetchStatus,
   openCard,
+  openExport,
   openLibrary,
   originalUrl,
   pickFolder,
@@ -36,6 +37,7 @@ import {
   saveRatings,
   saveSecret,
   startAsking,
+  startExporting,
   startImport,
   startPublishing,
   startRefining,
@@ -67,6 +69,7 @@ import {
   messageOf,
   ProfileDialog,
   RefineDialog,
+  RemoveExportsDialog,
 } from "./dialogs";
 import { Dock, usePixels } from "./dock";
 import { copiedTone } from "./editing";
@@ -81,6 +84,7 @@ import { deeperFrom, upFrom, type View } from "./views";
 import { plural } from "./wording";
 
 const statusInterval = 2_000;
+const manyRemovals = 10;
 
 interface Editing {
   photo: PhotoView;
@@ -377,6 +381,9 @@ function Workspace({
   const [showsActivity, setShowsActivity] = useState(false);
   const [isMenuOpen, setMenuOpen] = useState(false);
   const [editing, setEditing] = useState<Editing | null>(null);
+  const [confirmingRemovals, setConfirmingRemovals] = useState<number | null>(
+    null,
+  );
   const [confirmingRefine, setConfirmingRefine] = useState<{
     model: string;
     photos: number;
@@ -738,6 +745,7 @@ function Workspace({
       isDialogOpen ||
       confirmingAsk ||
       confirmingRefine ||
+      confirmingRemovals !== null ||
       showsHelp
     )
       return;
@@ -761,6 +769,7 @@ function Workspace({
     perform,
     showsHelp,
     confirmingRefine,
+    confirmingRemovals,
   ]);
 
   const showsRawNow = showsRaw && current?.hasRaw === true;
@@ -966,6 +975,15 @@ function Workspace({
               onImport={(card) => void attempt(() => startImport(card))}
               onOpenCard={(card) => void attempt(() => openCard(card))}
               onPublish={() => void attempt(startPublishing)}
+              onExport={() => {
+                const removals = (status.exporting?.targets ?? []).reduce(
+                  (total, target) => total + target.removals,
+                  0,
+                );
+                if (removals >= manyRemovals) setConfirmingRemovals(removals);
+                else void attempt(startExporting);
+              }}
+              onOpenExport={(name) => void attempt(() => openExport(name))}
               onRefine={() => {
                 const refining = status.refining;
                 if (!refining) return;
@@ -990,6 +1008,16 @@ function Workspace({
             />
           )}
         </div>
+        {confirmingRemovals !== null && (
+          <RemoveExportsDialog
+            removals={confirmingRemovals}
+            onClose={() => setConfirmingRemovals(null)}
+            onExport={() => {
+              setConfirmingRemovals(null);
+              void attempt(startExporting);
+            }}
+          />
+        )}
         {confirmingRefine && (
           <RefineDialog
             model={confirmingRefine.model}

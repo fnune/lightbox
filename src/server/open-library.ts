@@ -7,6 +7,7 @@ import { modelJudge } from "./data/close-call-judge.js";
 import { EditedPreviews } from "./data/edited-previews.js";
 import { exiftoolCaptureTimes, exiftoolDetails } from "./data/exiftool.js";
 import type { FaceDetector } from "./data/face-detector.js";
+import { folderExport } from "./data/folder-export.js";
 import { createRenderer, renderEdit, samplePixels } from "./data/images.js";
 import { immichGallery } from "./data/immich.js";
 import { exists, localFiles } from "./data/local-files.js";
@@ -114,6 +115,13 @@ export async function openLibrary(
           album: settings.immich.album,
         }
       : null,
+    exporter: {
+      targets: settings.exports,
+      records: library,
+      files: folderExport(libraryRoot),
+      editFor,
+      knownEdit: (photoId) => library.edit(photoId)?.edit ?? null,
+    },
     measuring: {
       records: library,
       measurer: createMeasurer(libraryRoot, faceDetector),
@@ -214,6 +222,8 @@ export async function openLibrary(
       startImport: (card) => workshop.startImport(card),
       openCard: (card) => workshop.openCard(card),
       startPublishing: () => workshop.startPublishing(),
+      startExporting: () => workshop.startExporting(),
+      openExport: (name) => workshop.openExport(name),
       startRefining: () => workshop.startRefining(),
       startAsking: (confirmed) => workshop.startAsking(confirmed),
     },
