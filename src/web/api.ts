@@ -1,4 +1,6 @@
 import type {
+  EditChat,
+  EditChatAnswer,
   EditRequest,
   EditsRequest,
   LibrariesView,
@@ -106,6 +108,15 @@ export async function saveEdit(
   request: EditRequest,
 ): Promise<PhotoEdit> {
   return (await send(`api/photos/${photoId}/edit`, "PUT", request)).json();
+}
+
+export async function discussEdit(
+  photoId: number,
+  chat: EditChat,
+): Promise<EditChatAnswer> {
+  return (
+    await send(`api/photos/${photoId}/edit/discuss`, "POST", chat)
+  ).json();
 }
 
 export async function fetchAutomaticEdit(photoId: number): Promise<Edit> {

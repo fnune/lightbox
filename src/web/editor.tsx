@@ -27,6 +27,7 @@ import {
   resizeCrop,
   shapes,
 } from "./cropping";
+import { type ChatModel, EditChatPanel } from "./edit-chat";
 import {
   automaticFrom,
   changed,
@@ -58,6 +59,7 @@ interface EditorProps {
   onCancel: () => void;
   onSavePreset: (preset: Preset) => Promise<void>;
   onDeletePreset: (name: string) => Promise<void>;
+  model: ChatModel | null;
 }
 
 const panels: {
@@ -127,6 +129,7 @@ export function Editor({
   onCancel,
   onSavePreset,
   onDeletePreset,
+  model,
 }: EditorProps) {
   const [pending, setPending] = useState<Pending>(() => started(initial.edit));
   const [shape, setShape] = useState<(typeof shapes)[number]>(shapes[0]);
@@ -346,6 +349,15 @@ export function Editor({
             </p>
           )}
         </header>
+
+        {model && count === 1 && (
+          <EditChatPanel
+            photoId={photo.id}
+            edit={edit}
+            model={model}
+            onEdit={change}
+          />
+        )}
 
         {panels.map(({ title, sliders }) => (
           <section key={title} className="editor-panel">

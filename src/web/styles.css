@@ -1454,3 +1454,37 @@ kbd.shortcut {
 .wrap-anywhere {
   overflow-wrap: anywhere;
 }
+
+.edit-chat {
+  form input {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.chat {
+  display: grid;
+  gap: var(--space-3);
+  max-height: 14rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+
+  li {
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-small);
+    background: var(--raised);
+  }
+
+  li[data-from="person"] {
+    justify-self: end;
+    max-width: 85%;
+    background: color-mix(in srgb, var(--text) 14%, transparent);
+  }
+
+  li[data-from="model"] {
+    justify-self: start;
+    max-width: 85%;
+  }
+}

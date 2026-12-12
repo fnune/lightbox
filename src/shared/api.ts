@@ -149,6 +149,27 @@ export interface PhotoDetails {
   longitude: number | null;
 }
 
+export const editChatSchema = z
+  .object({
+    edit: editSchema,
+    messages: z
+      .array(
+        z.object({
+          from: z.enum(["person", "model"]),
+          text: z.string().trim().min(1).max(2000),
+        }),
+      )
+      .min(1)
+      .max(40),
+  })
+  .strict();
+export type EditChat = z.infer<typeof editChatSchema>;
+
+export interface EditChatAnswer {
+  reply: string;
+  edit: Edit;
+}
+
 export const editRequestSchema = z.discriminatedUnion("source", [
   z.object({ source: z.literal("manual"), edit: editSchema }),
   z.object({ source: z.literal("automatic") }),

@@ -11,7 +11,7 @@ Lightbox imports photos from a camera card, groups the bursts, helps you pick th
 - Compares a group side by side, each frame with its largest face enlarged.
 - Gives every photo a light automatic edit that you can change, straighten and crop, one photo at a time or a selection at once, with presets. Edits never change the imported files. Videos and photos with only a RAW are shown, rated and backed up, but not edited or exported.
 - Copies the library to a second disk and an rclone remote, and exports the picks with their edits to folders at the sizes you choose.
-- Optionally asks a model, on this computer or hosted, to choose between frames that are hard to tell apart.
+- Optionally asks a model, on this computer or hosted, to choose between frames that are hard to tell apart, and lets you talk an edit over with it in the editor: it moves the sliders, and nothing is kept until you save.
 
 ![Compare: the frames of a group side by side, faces enlarged](docs/screenshots/compare.jpg)
 

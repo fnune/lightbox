@@ -90,6 +90,7 @@ export async function openLibrary(
   const model = settings.provider
     ? visionModel(settings.provider, () => storedSecret("model"))
     : null;
+  const retoucher = model ? modelRetoucher(model, requiredPreview) : null;
 
   const workshop = new Workshop({
     name: settings.name,
@@ -152,19 +153,20 @@ export async function openLibrary(
           save: (key, answer) => library.saveModelAnswer(key, answer),
         }
       : null,
-    refiner: model
-      ? {
-          modelName: model.name,
-          isLocal: model.isLocal,
-          retoucher: modelRetoucher(model, requiredPreview),
-          automaticallyEdited: () => library.automaticallyEdited(),
-          editFor,
-          saveUnlessChanged: (photoId, edit) =>
-            void history.track("AI edit", [photoId], () =>
-              library.saveRefinedEdit(photoId, edit),
-            ),
-        }
-      : null,
+    refiner:
+      model && retoucher
+        ? {
+            modelName: model.name,
+            isLocal: model.isLocal,
+            retoucher,
+            automaticallyEdited: () => library.automaticallyEdited(),
+            editFor,
+            saveUnlessChanged: (photoId, edit) =>
+              void history.track("AI edit", [photoId], () =>
+                library.saveRefinedEdit(photoId, edit),
+              ),
+          }
+        : null,
   });
 
   workshop.continuePendingWork();
@@ -202,6 +204,11 @@ export async function openLibrary(
       },
       edit: (photoId) => edits.current(photoId),
       automaticEdit: (photoId) => edits.automatic(photoId),
+      discussEdit: async (photoId, { edit, messages }) => {
+        if (retoucher === null) return "no model";
+        if (library.jpegPath(photoId) === null) return "no photo";
+        return retoucher.discuss(photoId, edit, messages);
+      },
       changeEdit: (photoId, request) =>
         history.track("Edit", [photoId], () => edits.change(photoId, request)),
       changeEdits: async ({ photoIds, automatic, changes }) => {

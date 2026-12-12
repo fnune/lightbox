@@ -1,7 +1,7 @@
 import sharp from "sharp";
 import { z } from "zod/v4";
-import { type Edit, maxStraighten } from "../../shared/edit.js";
-import type { Retoucher } from "../domain/refiner.js";
+import { type Edit, maxExposure, maxStraighten } from "../../shared/edit.js";
+import type { EditMessage, Retoucher } from "../domain/refiner.js";
 import type { VisionModel } from "./vision-model.js";
 
 const suggestionSchema = z.object({
@@ -14,6 +14,29 @@ const suggestionSchema = z.object({
 });
 
 const strongest = 0.5;
+
+const replySchema = z.object({
+  reply: z.string(),
+  exposure: z.number(),
+  contrast: z.number(),
+  highlights: z.number(),
+  shadows: z.number(),
+  warmth: z.number(),
+  tint: z.number(),
+  saturation: z.number(),
+  straighten: z.number(),
+});
+
+const discussion = `You help a photographer edit one photo. The image is the photo before any edit. They tell you what they want, and you answer with one or two plain sentences saying what you changed, and the full set of values for the edit.
+
+The values, where zero changes nothing:
+- exposure: stops, from -2 to 2
+- contrast, highlights, shadows, saturation: from -1 to 1
+- warmth: from -1 (cooler) to 1 (warmer)
+- tint: from -1 (greener) to 1 (more magenta)
+- straighten: degrees clockwise, from -10 to 10
+
+Change only what they ask for, and keep the rest of the current values. Small steps are usually enough: 0.1 is visible.`;
 
 const instructions = `You make slight corrections to travel photos so that a whole album looks consistent. The photos are JPEGs from a Fujifilm X-T4 and already have the look of a film simulation: keep that look.
 
@@ -46,6 +69,53 @@ export function modelRetoucher(
       });
       return withinLimits(suggestion, current);
     },
+
+    async discuss(photoId, current, messages) {
+      const image = await sharp(await previewPath(photoId))
+        .resize(1024, 1024, { fit: "inside" })
+        .jpeg({ quality: 85 })
+        .toBuffer();
+      const { crop, ...numbers } = current;
+      const answer = await model.ask({
+        system: discussion,
+        images: [image],
+        text: discussionText(numbers, messages),
+        answer: replySchema,
+      });
+      return { reply: answer.reply.trim(), edit: inRange(answer, current) };
+    },
+  };
+}
+
+export function discussionText(
+  numbers: Omit<Edit, "crop">,
+  messages: EditMessage[],
+): string {
+  const conversation = messages
+    .map(
+      ({ from, text }) =>
+        `${from === "person" ? "Photographer" : "You"}: ${text}`,
+    )
+    .join("\n");
+  return `The current values are ${JSON.stringify(numbers)}.\n\n${conversation}`;
+}
+
+export function inRange(
+  answer: Omit<z.infer<typeof replySchema>, "reply">,
+  current: Edit,
+): Edit {
+  const limit = (value: number, most: number) =>
+    Math.round(Math.min(most, Math.max(-most, value)) * 100) / 100 || 0;
+  return {
+    exposure: limit(answer.exposure, maxExposure),
+    contrast: limit(answer.contrast, 1),
+    highlights: limit(answer.highlights, 1),
+    shadows: limit(answer.shadows, 1),
+    warmth: limit(answer.warmth, 1),
+    tint: limit(answer.tint, 1),
+    saturation: limit(answer.saturation, 1),
+    straighten: limit(answer.straighten, maxStraighten),
+    crop: current.crop,
   };
 }
 

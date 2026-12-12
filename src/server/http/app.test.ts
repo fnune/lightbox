@@ -38,6 +38,7 @@ function setup(video: string | null = null) {
     edit: async () => null,
     changeEdit: async () => null,
     automaticEdit: async () => null,
+    discussEdit: async () => "no model",
     changeEdits: async () => {},
     originalPreviewPath: async () => null,
     editedPreview: async () => null,

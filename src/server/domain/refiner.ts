@@ -6,8 +6,23 @@ export interface RefinablePhoto {
   name: string;
 }
 
+export interface EditMessage {
+  from: "person" | "model";
+  text: string;
+}
+
+export interface EditReply {
+  reply: string;
+  edit: Edit;
+}
+
 export interface Retoucher {
   refine(photoId: number, current: Edit): Promise<Edit>;
+  discuss(
+    photoId: number,
+    current: Edit,
+    messages: EditMessage[],
+  ): Promise<EditReply>;
 }
 
 export interface RefinerDependencies {

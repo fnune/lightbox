@@ -6,7 +6,12 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { SecretService } from "../src/shared/api.js";
 import { writeCard } from "./card.js";
-import { fakeModel, fakeReason } from "./fake-model.js";
+import {
+  fakeEdit,
+  fakeEditReply,
+  fakeModel,
+  fakeReason,
+} from "./fake-model.js";
 
 const workspace = await mkdtemp(join(tmpdir(), "lightbox-e2e-"));
 process.env.XDG_CONFIG_HOME = join(workspace, "config");
@@ -58,9 +63,11 @@ const model = createServer(async (request, response) => {
     response.end(JSON.stringify(requests));
     return;
   }
-  await body(request);
+  const asked = await body(request);
   requests.push({ authorization: request.headers.authorization ?? null });
-  const answer = { frame: 2, reason: fakeReason };
+  const answer = asked.includes("help a photographer edit")
+    ? { reply: fakeEditReply, ...fakeEdit }
+    : { frame: 2, reason: fakeReason };
   response.setHeader("content-type", "application/json");
   response.end(
     JSON.stringify({

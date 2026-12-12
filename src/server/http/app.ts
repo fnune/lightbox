@@ -5,8 +5,11 @@ import { Hono } from "hono";
 import {
   askRequestSchema,
   cardRequestSchema,
+  type EditChat,
+  type EditChatAnswer,
   type EditRequest,
   type EditsRequest,
+  editChatSchema,
   editRequestSchema,
   editsRequestSchema,
   type LibrariesView,
@@ -40,6 +43,10 @@ export interface LibraryRoutes {
   rateMany(request: RatingsRequest): Promise<void>;
   edit(photoId: number): Promise<PhotoEdit | null>;
   automaticEdit(photoId: number): Promise<Edit | null>;
+  discussEdit(
+    photoId: number,
+    chat: EditChat,
+  ): Promise<EditChatAnswer | "no model" | "no photo">;
   changeEdit(photoId: number, request: EditRequest): Promise<PhotoEdit | null>;
   changeEdits(request: EditsRequest): Promise<void>;
   undo(): Reverted | null;
@@ -268,6 +275,32 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
     return edit === null
       ? context.json({ error: "No such photo." }, 404)
       : context.json(edit);
+  });
+
+  routes.post("/photos/:id/edit/discuss", async (context) => {
+    const chat = editChatSchema.safeParse(
+      await context.req.json().catch(() => null),
+    );
+    if (!chat.success) {
+      return context.json({ error: "Write what to change." }, 400);
+    }
+    const answer = await context.var.library.discussEdit(
+      Number(context.req.param("id")),
+      chat.data,
+    );
+    if (answer === "no model") {
+      return context.json(
+        { error: "The library's profile has no model." },
+        409,
+      );
+    }
+    if (answer === "no photo") {
+      return context.json(
+        { error: "Only photos with a JPEG can be edited." },
+        404,
+      );
+    }
+    return context.json(answer);
   });
 
   routes.put("/photos/:id/edit", async (context) => {
