@@ -80,3 +80,73 @@ function cameraName(
     ? model
     : `${brand} ${model}`;
 }
+
+const focusSchema = z
+  .array(
+    z.object({
+      FocusPixel: z.string().optional(),
+      ExifImageWidth: number,
+      ExifImageHeight: number,
+      ImageWidth: number,
+      ImageHeight: number,
+      Orientation: number,
+    }),
+  )
+  .length(1);
+
+export interface FocusPoint {
+  x: number;
+  y: number;
+}
+
+export async function exiftoolFocusPoint(
+  path: string,
+): Promise<FocusPoint | null> {
+  const { stdout } = await run("exiftool", [
+    "-json",
+    "-n",
+    "-FocusPixel",
+    "-ExifImageWidth",
+    "-ExifImageHeight",
+    "-ImageWidth",
+    "-ImageHeight",
+    "-Orientation",
+    path,
+  ]);
+  const [tags = {}] = focusSchema.parse(JSON.parse(stdout));
+  return focusPointFrom(tags);
+}
+
+export function focusPointFrom(tags: {
+  FocusPixel?: string;
+  ExifImageWidth?: number;
+  ExifImageHeight?: number;
+  ImageWidth?: number;
+  ImageHeight?: number;
+  Orientation?: number;
+}): FocusPoint | null {
+  const [x, y] = (tags.FocusPixel ?? "").split(" ").map(Number);
+  const width = tags.ExifImageWidth ?? tags.ImageWidth;
+  const height = tags.ExifImageHeight ?? tags.ImageHeight;
+  if (
+    x === undefined ||
+    y === undefined ||
+    Number.isNaN(x) ||
+    Number.isNaN(y)
+  ) {
+    return null;
+  }
+  if (!width || !height) return null;
+  const u = x / width;
+  const v = y / height;
+  switch (tags.Orientation) {
+    case 3:
+      return { x: 1 - u, y: 1 - v };
+    case 6:
+      return { x: 1 - v, y: u };
+    case 8:
+      return { x: v, y: 1 - u };
+    default:
+      return { x: u, y: v };
+  }
+}

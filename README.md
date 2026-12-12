@@ -21,6 +21,15 @@ Files imported before are skipped, so a card can be imported again at any time, 
 
 Only photos with a JPEG are shown. Videos and photos with only a RAW are copied and backed up, but not shown or published.
 
+## Measurements
+
+After an import, Lightbox measures every photo on the laptop, one at a time, while nothing is being imported. It reads the JPEG at 1024 pixels on the long side and never the RAW. Libraries measured by an older version are measured again.
+
+- Sharpness: the variance of the Laplacian of the luminance, around the focus point when the camera records one (Fujifilm `FocusPixel`), else over the whole frame.
+- Shake: how much stronger edges are across one direction than along it. Shake smears edges in one direction; missed focus softens them in all.
+- Noise: estimated in the flattest half of the frame, so that a noisy frame does not pass for a sharp one.
+- Clipping: the share of pixels with a channel at 250 or above, and of pixels with all channels at 5 or below.
+
 ## Keys
 
 The defaults follow Lightroom. Change them in Keys, in the library menu.

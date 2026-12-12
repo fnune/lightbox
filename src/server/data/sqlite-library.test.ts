@@ -37,6 +37,22 @@ describe("SqliteLibrary", () => {
     expect(library.counts()).toEqual({ files: 2, inOnePlace: 2 });
   });
 
+  it("measures again what an older version measured", () => {
+    const measurement = {
+      sharpness: 120,
+      region: "frame" as const,
+      anisotropy: 1.2,
+      blurAngle: 0,
+      noise: 2,
+      highlights: 0.01,
+      shadows: 0,
+    };
+    expect(library.unmeasured()).toMatchObject([{ id: 1, name: "DSCF0001" }]);
+    library.saveMeasurement(1, measurement);
+    expect(library.unmeasured()).toEqual([]);
+    expect(library.measurements().get(1)).toEqual(measurement);
+  });
+
   it("brings a manual edit back after comparing with the original", () => {
     library.saveEdit(1, { source: "manual", edit: manual });
     library.useOriginal(1);

@@ -1,6 +1,7 @@
 import type { Card, ImportProgress, LibraryStatus } from "../../shared/api.js";
 import { BackgroundTask, type Report } from "./background-task.js";
 import { type ImporterDependencies, importCard } from "./importer.js";
+import { type MeasuringDependencies, measureAll } from "./measuring.js";
 import {
   type Backup,
   backupDestination,
@@ -26,7 +27,12 @@ export interface WorkshopDependencies extends ImporterDependencies {
   backup: Backup | null;
   publisher: PublisherDependencies | null;
   refiner: RefinerDependencies | null;
+  measuring: Omit<MeasuringDependencies, "pause">;
 }
+
+const importCheckInterval = 1_000;
+
+export class WorkshopStopped extends Error {}
 
 export class Workshop {
   private importProgress: ImportProgress | null = null;
@@ -42,6 +48,13 @@ export class Workshop {
   private readonly refineTask = new BackgroundTask((report) =>
     this.refineKept(report),
   );
+  private readonly measureTask = new BackgroundTask((report) =>
+    measureAll(
+      { ...this.dependencies.measuring, pause: () => this.pause() },
+      report,
+    ),
+  );
+  private stopped = false;
 
   constructor(private readonly dependencies: WorkshopDependencies) {}
 
@@ -79,6 +92,10 @@ export class Workshop {
         ...this.publishTask.progress,
         waiting: waitingPhotos(publisher).length,
         album: publisher.album,
+      },
+      measuring: {
+        ...this.measureTask.progress,
+        waiting: this.dependencies.measuring.records.unmeasured().length,
       },
       refining: refiner && {
         ...this.refineTask.progress,
@@ -138,8 +155,24 @@ export class Workshop {
     return true;
   }
 
+  stop(): void {
+    this.stopped = true;
+  }
+
+  private async pause(): Promise<void> {
+    do {
+      if (this.stopped) throw new WorkshopStopped("The library was closed");
+      await new Promise((resolve) =>
+        this.importing
+          ? setTimeout(resolve, importCheckInterval)
+          : setImmediate(resolve),
+      );
+    } while (this.importing);
+  }
+
   continuePendingWork(): void {
-    if (this.importing) return;
+    if (this.importing || this.stopped) return;
+    void this.measureTask.start();
     void this.mirrorTask.start();
     void this.backupTask.start();
     if (this.publishRequested) void this.publishTask.start();

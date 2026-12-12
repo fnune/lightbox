@@ -1,0 +1,154 @@
+export interface Luminance {
+  data: Float32Array;
+  width: number;
+  height: number;
+}
+
+export interface Region {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export function wholeFrame({ width, height }: Luminance): Region {
+  return { left: 0, top: 0, width, height };
+}
+
+export function clampRegion(image: Luminance, region: Region): Region {
+  const left = Math.max(1, Math.min(image.width - 3, Math.round(region.left)));
+  const top = Math.max(1, Math.min(image.height - 3, Math.round(region.top)));
+  return {
+    left,
+    top,
+    width: Math.max(
+      2,
+      Math.min(image.width - 1 - left, Math.round(region.width)),
+    ),
+    height: Math.max(
+      2,
+      Math.min(image.height - 1 - top, Math.round(region.height)),
+    ),
+  };
+}
+
+function* interior(image: Luminance, region: Region): Generator<number> {
+  const { left, top, width, height } = clampRegion(image, region);
+  for (let y = top; y < top + height; y += 1) {
+    for (let x = left; x < left + width; x += 1) {
+      yield y * image.width + x;
+    }
+  }
+}
+
+export function laplacianVariance(image: Luminance, region: Region): number {
+  const { data, width } = image;
+  let sum = 0;
+  let sumOfSquares = 0;
+  let count = 0;
+  for (const index of interior(image, region)) {
+    const value =
+      (data[index - 1] ?? 0) +
+      (data[index + 1] ?? 0) +
+      (data[index - width] ?? 0) +
+      (data[index + width] ?? 0) -
+      4 * (data[index] ?? 0);
+    sum += value;
+    sumOfSquares += value * value;
+    count += 1;
+  }
+  if (count === 0) return 0;
+  const mean = sum / count;
+  return sumOfSquares / count - mean * mean;
+}
+
+const directions = [0, 45, 90, 135] as const;
+
+export interface DirectionalEnergy {
+  anisotropy: number;
+  weakestAngle: number;
+}
+
+export function directionalEnergy(
+  image: Luminance,
+  region: Region,
+): DirectionalEnergy {
+  const { data, width } = image;
+  const energy = [0, 0, 0, 0];
+  const offsets = [1, 1 - width, width, 1 + width];
+  const distances = [1, 2, 1, 2];
+  for (const index of interior(image, region)) {
+    const here = data[index] ?? 0;
+    for (let direction = 0; direction < 4; direction += 1) {
+      const difference = (data[index + (offsets[direction] ?? 0)] ?? 0) - here;
+      energy[direction] =
+        (energy[direction] ?? 0) +
+        (difference * difference) / (distances[direction] ?? 1);
+    }
+  }
+  let result: DirectionalEnergy = { anisotropy: 1, weakestAngle: 0 };
+  for (const [one, other] of [
+    [0, 2],
+    [1, 3],
+  ] as const) {
+    const weak = Math.min(energy[one] ?? 0, energy[other] ?? 0);
+    const strong = Math.max(energy[one] ?? 0, energy[other] ?? 0);
+    const ratio = weak > 0 ? strong / weak : strong > 0 ? Infinity : 1;
+    if (ratio > result.anisotropy) {
+      const weakIndex =
+        (energy[one] ?? 0) <= (energy[other] ?? 0) ? one : other;
+      result = { anisotropy: ratio, weakestAngle: directions[weakIndex] };
+    }
+  }
+  return result;
+}
+
+const flatShare = 0.5;
+
+export function noiseSigma(image: Luminance): number {
+  const { data, width, height } = image;
+  const responses: { flatness: number; response: number }[] = [];
+  for (let y = 1; y < height - 1; y += 2) {
+    for (let x = 1; x < width - 1; x += 2) {
+      const at = (dx: number, dy: number) =>
+        data[(y + dy) * width + x + dx] ?? 0;
+      const response =
+        at(-1, -1) -
+        2 * at(0, -1) +
+        at(1, -1) -
+        2 * at(-1, 0) +
+        4 * at(0, 0) -
+        2 * at(1, 0) +
+        at(-1, 1) -
+        2 * at(0, 1) +
+        at(1, 1);
+      const gradientX =
+        at(1, -1) +
+        2 * at(1, 0) +
+        at(1, 1) -
+        at(-1, -1) -
+        2 * at(-1, 0) -
+        at(-1, 1);
+      const gradientY =
+        at(-1, 1) +
+        2 * at(0, 1) +
+        at(1, 1) -
+        at(-1, -1) -
+        2 * at(0, -1) -
+        at(1, -1);
+      responses.push({
+        flatness: Math.abs(gradientX) + Math.abs(gradientY),
+        response: Math.abs(response),
+      });
+    }
+  }
+  if (responses.length === 0) return 0;
+  responses.sort((a, b) => a.flatness - b.flatness);
+  const flat = responses.slice(
+    0,
+    Math.max(1, Math.floor(responses.length * flatShare)),
+  );
+  const mean =
+    flat.reduce((total, { response }) => total + response, 0) / flat.length;
+  return (Math.sqrt(Math.PI / 2) * mean) / 6;
+}

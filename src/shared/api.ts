@@ -133,4 +133,5 @@ export interface LibraryStatus {
   backup: (TaskProgress & { waiting: number }) | null;
   publishing: (TaskProgress & { waiting: number; album: string }) | null;
   refining: (TaskProgress & { waiting: number }) | null;
+  measuring: TaskProgress & { waiting: number };
 }

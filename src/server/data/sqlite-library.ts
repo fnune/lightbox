@@ -14,11 +14,20 @@ import {
   untouched,
 } from "../../shared/edit.js";
 import {
+  type Measurement,
+  measurementSchema,
+  measurementVersion,
+} from "../../shared/measurements.js";
+import {
   type PhotoLocation,
   type PlannedFile,
   relativePath,
 } from "../domain/import-plan.js";
 import type { ImportCatalog } from "../domain/importer.js";
+import type {
+  MeasurementRecords,
+  PhotoToMeasure,
+} from "../domain/measuring.js";
 import type { CopyRecords, StoredFile } from "../domain/mirror.js";
 import type {
   Publication,
@@ -60,6 +69,11 @@ const schema = `
     contents TEXT NOT NULL,
     is_favorite INTEGER NOT NULL,
     is_ours INTEGER NOT NULL
+  ) STRICT;
+  CREATE TABLE IF NOT EXISTS measurements (
+    photo_id INTEGER PRIMARY KEY REFERENCES photos (id),
+    version INTEGER NOT NULL,
+    measurement TEXT NOT NULL
   ) STRICT;
 `;
 
@@ -112,10 +126,19 @@ const storedFileRow = z.object({
   relativePath: z.string(),
   sha256: z.string(),
 });
+const toMeasureRow = z.object({
+  id: z.number(),
+  name: z.string(),
+  jpegPath: z.string(),
+});
+const measurementRow = z.object({
+  photoId: z.number(),
+  measurement: z.string(),
+});
 const countsRow = z.object({ files: z.number(), inOnePlace: z.number() });
 
 export class SqliteLibrary
-  implements ImportCatalog, CopyRecords, PublicationRecords
+  implements ImportCatalog, CopyRecords, PublicationRecords, MeasurementRecords
 {
   private readonly database: DatabaseSync;
 
@@ -367,6 +390,45 @@ export class SqliteLibrary
     this.database
       .prepare("INSERT INTO copies (file_id, destination) VALUES (?, ?)")
       .run(fileId, destination);
+  }
+
+  unmeasured(): PhotoToMeasure[] {
+    return this.database
+      .prepare(
+        `SELECT photos.id, stem AS name, relative_path AS jpegPath
+         FROM photos JOIN files ON files.photo_id = photos.id
+         LEFT JOIN measurements ON measurements.photo_id = photos.id
+         WHERE extension = '.jpg'
+           AND (measurements.version IS NULL OR measurements.version < ?)
+         ORDER BY taken_at, photos.id`,
+      )
+      .all(measurementVersion)
+      .map((row) => toMeasureRow.parse(row));
+  }
+
+  saveMeasurement(photoId: number, measurement: Measurement): void {
+    this.database
+      .prepare(
+        `INSERT OR REPLACE INTO measurements (photo_id, version, measurement)
+         VALUES (?, ?, ?)`,
+      )
+      .run(photoId, measurementVersion, JSON.stringify(measurement));
+  }
+
+  measurements(): Map<number, Measurement> {
+    const rows = this.database
+      .prepare(
+        `SELECT photo_id AS photoId, measurement FROM measurements
+         WHERE version = ?`,
+      )
+      .all(measurementVersion)
+      .map((row) => measurementRow.parse(row));
+    return new Map(
+      rows.map(({ photoId, measurement }) => [
+        photoId,
+        measurementSchema.parse(JSON.parse(measurement)),
+      ]),
+    );
   }
 
   counts(): { files: number; inOnePlace: number } {

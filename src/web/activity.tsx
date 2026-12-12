@@ -96,6 +96,14 @@ export function Activity({
         </section>
       )}
 
+      {(status.measuring.isRunning || status.measuring.waiting > 0) && (
+        <TaskSection
+          title="Measuring"
+          task={status.measuring}
+          idle="Every photo is measured"
+        />
+      )}
+
       {backup && (
         <TaskSection
           title="Backup"

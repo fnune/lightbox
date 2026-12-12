@@ -7,6 +7,7 @@ import { exiftoolCaptureTimes, exiftoolDetails } from "./data/exiftool.js";
 import { createRenderer, renderEdit, samplePixels } from "./data/images.js";
 import { immichGallery } from "./data/immich.js";
 import { exists, localFiles } from "./data/local-files.js";
+import { createMeasurer } from "./data/measurer.js";
 import { Previews } from "./data/previews.js";
 import { rcloneBackup } from "./data/rclone.js";
 import { secretFrom } from "./data/secret.js";
@@ -90,6 +91,7 @@ export async function openLibrary(
           album: settings.immich.album,
         }
       : null,
+    measuring: { records: library, measurer: createMeasurer(libraryRoot) },
     refiner: settings.claude
       ? {
           retoucher: claudeRetoucher(
@@ -114,6 +116,7 @@ export async function openLibrary(
     isBusy: () => workshop.isBusy(),
     stop: () => {
       clearInterval(timer);
+      workshop.stop();
       library.close();
     },
     routes: {
