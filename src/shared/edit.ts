@@ -16,12 +16,16 @@ export const cropSchema = z
   );
 export type Crop = z.infer<typeof cropSchema>;
 
+export const maxExposure = 2;
+
 export const toneSchema = z.object({
-  exposure: slight,
-  warmth: slight,
-  tint: slight,
+  exposure: z.number().min(-maxExposure).max(maxExposure),
+  contrast: slight.default(0),
   highlights: slight,
   shadows: slight,
+  warmth: slight,
+  tint: slight,
+  saturation: slight.default(0),
 });
 export type Tone = z.infer<typeof toneSchema>;
 
@@ -43,10 +47,12 @@ export type EditSource = z.infer<typeof editSourceSchema>;
 
 export const untouched: Edit = {
   exposure: 0,
-  warmth: 0,
-  tint: 0,
+  contrast: 0,
   highlights: 0,
   shadows: 0,
+  warmth: 0,
+  tint: 0,
+  saturation: 0,
   straighten: 0,
   crop: null,
 };
@@ -78,7 +84,30 @@ function adjust(value: number, tone: Tone, gain: number): number {
   const exposed = fromLinear(1 - (1 - toLinear(value)) ** gain);
   const shadows = 0.9 * tone.shadows * exposed * (1 - exposed) ** 3;
   const highlights = 0.9 * tone.highlights * (1 - exposed) * exposed ** 3;
-  return Math.min(1, Math.max(0, exposed + shadows + highlights));
+  const toned = clamp(exposed + shadows + highlights);
+  const curved = toned * toned * (3 - 2 * toned);
+  return clamp(toned + tone.contrast * (curved - toned));
+}
+
+function clamp(value: number): number {
+  return Math.min(1, Math.max(0, value));
+}
+
+export const luma = { red: 0.2126, green: 0.7152, blue: 0.0722 };
+
+export function saturate(
+  red: number,
+  green: number,
+  blue: number,
+  saturation: number,
+): [number, number, number] {
+  const level = luma.red * red + luma.green * green + luma.blue * blue;
+  const scale = 1 + saturation;
+  return [
+    clamp(level + (red - level) * scale),
+    clamp(level + (green - level) * scale),
+    clamp(level + (blue - level) * scale),
+  ];
 }
 
 export function toLinear(value: number): number {

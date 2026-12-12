@@ -44,14 +44,14 @@ export function modelRetoucher(
         text: `This is the unedited photo. An automatic correction suggests ${JSON.stringify(numbers)}. Return the numbers you would use.`,
         answer: suggestionSchema,
       });
-      return withinLimits(suggestion, crop);
+      return withinLimits(suggestion, current);
     },
   };
 }
 
 export function withinLimits(
   suggestion: z.infer<typeof suggestionSchema>,
-  crop: Edit["crop"],
+  current: Edit,
 ): Edit {
   const limit = (value: number, most: number) =>
     Math.round(Math.min(most, Math.max(-most, value)) * 100) / 100 || 0;
@@ -62,6 +62,8 @@ export function withinLimits(
     highlights: limit(suggestion.highlights, strongest),
     shadows: limit(suggestion.shadows, strongest),
     straighten: limit(suggestion.straighten, maxStraighten / 2),
-    crop,
+    contrast: current.contrast,
+    saturation: current.saturation,
+    crop: current.crop,
   };
 }

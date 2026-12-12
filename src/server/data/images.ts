@@ -7,12 +7,30 @@ import sharp from "sharp";
 import {
   type Edit,
   isUntouched,
+  luma,
   straightenedScale,
   toneTables,
 } from "../../shared/edit.js";
 import type { Renderer } from "../domain/publisher.js";
 
 const run = promisify(execFile);
+
+function toByte(value: number): number {
+  return Math.min(255, Math.max(0, Math.round(value)));
+}
+
+function saturatePixels(data: Buffer, saturation: number): void {
+  const scale = 1 + saturation;
+  for (let offset = 0; offset < data.length; offset += 3) {
+    const red = data[offset] ?? 0;
+    const green = data[offset + 1] ?? 0;
+    const blue = data[offset + 2] ?? 0;
+    const level = luma.red * red + luma.green * green + luma.blue * blue;
+    data[offset] = toByte(level + (red - level) * scale);
+    data[offset + 1] = toByte(level + (green - level) * scale);
+    data[offset + 2] = toByte(level + (blue - level) * scale);
+  }
+}
 
 export async function renderEdit(
   source: string,
@@ -39,6 +57,7 @@ export async function renderEdit(
     data[offset + 1] = greenBytes[data[offset + 1] ?? 0] ?? 0;
     data[offset + 2] = blueBytes[data[offset + 2] ?? 0] ?? 0;
   }
+  if (edit.saturation !== 0) saturatePixels(data, edit.saturation);
 
   let pixels = { data, width, height };
   if (edit.straighten !== 0) {
