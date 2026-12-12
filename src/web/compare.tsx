@@ -9,10 +9,12 @@ export function Compare({
   members,
   currentId,
   onSelect,
+  imageOf = editedUrl,
 }: {
   members: PhotoView[];
   currentId: number;
   onSelect: (photo: PhotoView) => void;
+  imageOf?: (photo: PhotoView) => string;
 }) {
   return (
     <div
@@ -33,8 +35,8 @@ export function Compare({
             data-rating={photo.rating ?? "unrated"}
             onClick={() => onSelect(photo)}
           >
-            <img src={editedUrl(photo)} alt={photo.name} />
-            {face && <FaceCrop photo={photo} face={face} />}
+            <img src={imageOf(photo)} alt={photo.name} />
+            {face && <FaceCrop url={imageOf(photo)} face={face} />}
             <span className="candidate-name">
               {photo.name} · {ratingLabel(photo.rating)}
             </span>
@@ -91,12 +93,12 @@ export function faceCropStyle(
   };
 }
 
-function FaceCrop({ photo, face }: { photo: PhotoView; face: Face }) {
+function FaceCrop({ url, face }: { url: string; face: Face }) {
   const [aspect, setAspect] = useState<number | null>(null);
   return (
     <span className="face" aria-hidden="true">
       <img
-        src={editedUrl(photo)}
+        src={url}
         alt=""
         hidden={aspect === null}
         style={aspect === null ? undefined : faceCropStyle(face, aspect)}

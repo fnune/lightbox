@@ -302,7 +302,7 @@ aside p {
   margin: 0;
   min-height: 0;
   padding: 12px;
-  border-bottom: 3px solid transparent;
+  border-bottom: 3px solid var(--rating, transparent);
 }
 
 .stage-photo img,
@@ -320,15 +320,15 @@ aside p {
 }
 
 [data-rating="yes"] {
-  border-color: var(--pick);
+  --rating: var(--pick);
 }
 
 [data-rating="great"] {
-  border-color: var(--great);
+  --rating: var(--great);
 }
 
 [data-rating="no"] {
-  border-color: var(--reject);
+  --rating: var(--reject);
 }
 
 .grid {
@@ -346,7 +346,7 @@ aside p {
   padding: 6px;
   background: var(--surface);
   border: 2px solid transparent;
-  border-bottom-width: 4px;
+  border-bottom: 4px solid var(--rating, transparent);
 }
 
 .cell[aria-current] {
@@ -397,7 +397,7 @@ aside p {
   text-align: left;
   background: var(--surface);
   border: 2px solid transparent;
-  border-bottom-width: 4px;
+  border-bottom: 4px solid var(--rating, transparent);
 }
 
 .candidate[aria-current] {
@@ -693,4 +693,72 @@ aside p {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+.showcase {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px 32px 64px;
+  overflow-y: auto;
+  height: 100vh;
+  box-sizing: border-box;
+}
+
+.showcase section {
+  margin-top: 40px;
+}
+
+.showcase > p,
+.showcase section > p {
+  max-width: 70ch;
+  color: var(--quiet);
+  line-height: 1.5;
+}
+
+.examples {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.example {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.example-body {
+  background: var(--background);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.example figcaption {
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.example-grid {
+  grid-template-columns: 1fr;
+  overflow: visible;
+}
+
+.example-row {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  overflow: visible;
+  padding: 12px 0;
+}
+
+.example .activity,
+.example .dock {
+  position: static;
+  width: auto;
+  height: auto;
+  border: none;
+}
+
+.example[data-wide] .compare {
+  grid-template-columns: repeat(var(--columns), minmax(0, 280px));
 }

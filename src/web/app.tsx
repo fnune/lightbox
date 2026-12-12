@@ -57,6 +57,7 @@ import {
 } from "./dialogs";
 import { Dock, usePixels } from "./dock";
 import { Editor } from "./editor";
+import { Grid } from "./grid";
 import { plural } from "./wording";
 
 const statusInterval = 2_000;
@@ -764,60 +765,6 @@ function Stage({
       <img src={imageUrl} alt={photo.name} />
       {mask && <canvas ref={overlay} className="clipping" />}
     </figure>
-  );
-}
-
-function Grid({
-  photos,
-  currentId,
-  onOpen,
-  onSelect,
-}: {
-  photos: PhotoView[];
-  currentId: number | null;
-  onOpen: (photo: PhotoView) => void;
-  onSelect: (photo: PhotoView) => void;
-}) {
-  const selected = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    selected.current?.scrollIntoView({ block: "nearest" });
-  }, [currentId]);
-
-  if (photos.length === 0) return <p className="empty">Nothing here.</p>;
-  return (
-    <div className="grid">
-      {photos.map((photo, index) => (
-        <button
-          key={photo.id}
-          data-group-start={
-            photos[index - 1]?.group !== photo.group || undefined
-          }
-          ref={photo.id === currentId ? selected : undefined}
-          type="button"
-          className="cell"
-          aria-current={photo.id === currentId || undefined}
-          data-rating={photo.rating ?? "unrated"}
-          onClick={() => onSelect(photo)}
-          onDoubleClick={() => onOpen(photo)}
-        >
-          <img src={editedUrl(photo)} alt={photo.name} loading="lazy" />
-          <span>{photo.name}</span>
-          {photo.suggested && (
-            <span
-              className="suggested"
-              data-close={photo.suggested.closeCall || undefined}
-            >
-              {photo.suggested.closeCall ? "Suggested, close" : "Suggested"}
-            </span>
-          )}
-          {photo.modelSuggested && (
-            <span className="suggested" title={photo.modelSuggested.reason}>
-              {photo.modelSuggested.model}: {photo.modelSuggested.reason}
-            </span>
-          )}
-        </button>
-      ))}
-    </div>
   );
 }
 

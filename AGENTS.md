@@ -10,6 +10,7 @@ Lightbox is a local web app that imports, sorts and backs up camera photos. Read
 - `src/server/http`: the routes.
 - `src/server/main.ts`: the composition root, where the real implementations are wired. `src/server/open-library.ts` wires one library.
 - `src/web`: the React app. `culling.ts`, `exposure.ts` and `progress.ts` hold its decisions as pure functions.
+- `src/web/showcase.tsx`: every state of the culling components with made-up photos, at `/?showcase`, for feedback on one piece at a time.
 - `src/shared/keys.ts`: the actions, their default keys and how a key press maps to one.
 - `nix/package.nix` and `flake.nix`: the Nix package and the development shell.
 

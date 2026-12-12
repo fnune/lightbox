@@ -243,7 +243,7 @@ function describeEdit(photo: PhotoView): string {
   return photo.published ? `${source}, published` : source;
 }
 
-function Measures({
+export function Measures({
   photo,
   members,
 }: {
