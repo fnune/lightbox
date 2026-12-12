@@ -10,6 +10,7 @@ const measurement: Measurement = {
   noise: 1,
   highlights: 0,
   shadows: 0,
+  faces: [],
 };
 
 describe("measureAll", () => {

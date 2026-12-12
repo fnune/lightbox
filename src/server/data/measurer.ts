@@ -1,9 +1,10 @@
 import { join } from "node:path";
 import sharp from "sharp";
 import { clippedShares } from "../../shared/exposure.js";
-import type { Measurement } from "../../shared/measurements.js";
+import type { Face, Measurement } from "../../shared/measurements.js";
 import type { Measurer } from "../domain/measuring.js";
 import { exiftoolFocusPoint, type FocusPoint } from "./exiftool.js";
+import type { FaceDetector } from "./face-detector.js";
 import {
   directionalEnergy,
   type Luminance,
@@ -57,27 +58,58 @@ export function focusRegion(image: Luminance, focus: FocusPoint): Region {
   };
 }
 
-export function createMeasurer(libraryRoot: string): Measurer {
+export function faceRegion(
+  image: Luminance,
+  face: Omit<Face, "sharpness">,
+): Region {
+  return {
+    left: face.left * image.width,
+    top: face.top * image.height,
+    width: face.width * image.width,
+    height: face.height * image.height,
+  };
+}
+
+function largest(faces: Face[]): Face | undefined {
+  return [...faces].sort((a, b) => b.width * b.height - a.width * a.height)[0];
+}
+
+export function createMeasurer(
+  libraryRoot: string,
+  faceDetector: Promise<FaceDetector | null>,
+): Measurer {
   return {
     async measure(jpegPath): Promise<Measurement> {
       const path = join(libraryRoot, jpegPath);
-      const [{ rgb, luminance }, focus] = await Promise.all([
+      const [{ rgb, luminance }, focus, detector] = await Promise.all([
         decodeForMeasuring(path),
         exiftoolFocusPoint(path).catch(() => null),
+        faceDetector,
       ]);
-      const region = focus
-        ? focusRegion(luminance, focus)
-        : wholeFrame(luminance);
+      const detected = detector
+        ? await detector.detect(rgb, luminance.width, luminance.height)
+        : [];
+      const faces = detected.map((face) => ({
+        ...face,
+        sharpness: laplacianVariance(luminance, faceRegion(luminance, face)),
+      }));
+      const subject = largest(faces);
+      const region = subject
+        ? faceRegion(luminance, subject)
+        : focus
+          ? focusRegion(luminance, focus)
+          : wholeFrame(luminance);
       const { anisotropy, weakestAngle } = directionalEnergy(luminance, region);
       const { highlights, shadows } = clippedShares(rgb, 3);
       return {
-        sharpness: laplacianVariance(luminance, region),
-        region: focus ? "focus" : "frame",
+        sharpness: subject?.sharpness ?? laplacianVariance(luminance, region),
+        region: subject ? "faces" : focus ? "focus" : "frame",
         anisotropy: Math.min(largestAnisotropy, anisotropy),
         blurAngle: weakestAngle,
         noise: noiseSigma(luminance),
         highlights,
         shadows,
+        faces,
       };
     },
   };

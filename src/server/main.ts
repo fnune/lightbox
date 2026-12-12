@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
+import { loadFaceDetector } from "./data/face-detector.js";
 import { pickFolder } from "./data/folder-picker.js";
 import {
   readLibrarySettings,
@@ -40,10 +41,24 @@ const libraries = new Libraries(
     writeLibrary: writeLibrarySettings,
   },
   (folder, settings) =>
-    openLibrary(folder, settings, (path) =>
-      launch(path, `Open ${path} in a file manager`),
+    openLibrary(
+      folder,
+      settings,
+      (path) => launch(path, `Open ${path} in a file manager`),
+      faceDetector,
     ),
 );
+
+const faceModel = fileURLToPath(
+  new URL(
+    "../../models/yunet/face_detection_yunet_2023mar.onnx",
+    import.meta.url,
+  ),
+);
+const faceDetector = loadFaceDetector(faceModel).catch((error: unknown) => {
+  console.error("Photos are measured without faces", error);
+  return null;
+});
 
 const app = createApp({
   libraries: {

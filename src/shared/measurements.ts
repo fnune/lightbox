@@ -1,6 +1,19 @@
 import { z } from "zod";
 
-export const measurementVersion = 1;
+export const measurementVersion = 2;
+
+const point = z.tuple([z.number(), z.number()]);
+
+export const faceSchema = z.object({
+  left: z.number(),
+  top: z.number(),
+  width: z.number(),
+  height: z.number(),
+  score: z.number(),
+  landmarks: z.array(point),
+  sharpness: z.number(),
+});
+export type Face = z.infer<typeof faceSchema>;
 
 export const measurementSchema = z.object({
   sharpness: z.number(),
@@ -10,5 +23,6 @@ export const measurementSchema = z.object({
   noise: z.number(),
   highlights: z.number(),
   shadows: z.number(),
+  faces: z.array(faceSchema),
 });
 export type Measurement = z.infer<typeof measurementSchema>;

@@ -25,7 +25,8 @@ Only photos with a JPEG are shown. Videos and photos with only a RAW are copied 
 
 After an import, Lightbox measures every photo on the laptop, one at a time, while nothing is being imported. It reads the JPEG at 1024 pixels on the long side and never the RAW. Libraries measured by an older version are measured again.
 
-- Sharpness: the variance of the Laplacian of the luminance, around the focus point when the camera records one (Fujifilm `FocusPixel`), else over the whole frame.
+- Faces: found with [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet), a 230 KB model that ships with Lightbox and runs on the laptop. Each face keeps its box, its five landmarks and its own sharpness. Lightbox does not say whether eyes are closed: five landmarks place the eyes but cannot tell open from closed.
+- Sharpness: the variance of the Laplacian of the luminance on the largest face, else around the focus point when the camera records one (Fujifilm `FocusPixel`), else over the whole frame.
 - Shake: how much stronger edges are across one direction than along it. Shake smears edges in one direction; missed focus softens them in all.
 - Noise: estimated in the flattest half of the frame, so that a noisy frame does not pass for a sharp one.
 - Clipping: the share of pixels with a channel at 250 or above, and of pixels with all channels at 5 or below.

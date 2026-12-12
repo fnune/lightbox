@@ -28,13 +28,14 @@ stdenv.mkDerivation (finalAttrs: {
       ../tsconfig.web.json
       ../vite.config.ts
       ../src
+      ../models
     ];
   };
 
   pnpmDeps = fetchPnpmDeps {
     inherit (finalAttrs) pname version src;
     fetcherVersion = 5;
-    hash = "sha256-EO6ee2FoEAlJsvrrk0gFxYJCmtwhjX8ympIMPzZ8HaI=";
+    hash = "sha256-x77ty+qgRP/Nst/Z8J9obqflNK62qG4/Zy0Jgw3mg7E=";
   };
 
   nativeBuildInputs = [
@@ -71,6 +72,7 @@ stdenv.mkDerivation (finalAttrs: {
     mkdir -p $app
     rm -rf node_modules
     pnpm install --prod --offline --frozen-lockfile --ignore-scripts
+    cp -r models dist/
     cp -r package.json dist node_modules $app/
     makeWrapper ${lib.getExe nodejs_22} $out/bin/lightbox \
       --prefix PATH : ${

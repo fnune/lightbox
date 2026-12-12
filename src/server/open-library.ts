@@ -4,6 +4,7 @@ import type { Edit } from "../shared/edit.js";
 import { findCards } from "./data/cards.js";
 import { claudeRetoucher } from "./data/claude.js";
 import { exiftoolCaptureTimes, exiftoolDetails } from "./data/exiftool.js";
+import type { FaceDetector } from "./data/face-detector.js";
 import { createRenderer, renderEdit, samplePixels } from "./data/images.js";
 import { immichGallery } from "./data/immich.js";
 import { exists, localFiles } from "./data/local-files.js";
@@ -28,6 +29,7 @@ export async function openLibrary(
   libraryRoot: string,
   settings: ResolvedSettings,
   openFolder: (path: string) => void,
+  faceDetector: Promise<FaceDetector | null>,
 ): Promise<LibrarySession> {
   const stateDirectory = join(libraryRoot, ".lightbox");
   await mkdir(stateDirectory, { recursive: true });
@@ -91,7 +93,10 @@ export async function openLibrary(
           album: settings.immich.album,
         }
       : null,
-    measuring: { records: library, measurer: createMeasurer(libraryRoot) },
+    measuring: {
+      records: library,
+      measurer: createMeasurer(libraryRoot, faceDetector),
+    },
     refiner: settings.claude
       ? {
           retoucher: claudeRetoucher(

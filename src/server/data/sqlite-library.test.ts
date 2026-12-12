@@ -46,6 +46,7 @@ describe("SqliteLibrary", () => {
       noise: 2,
       highlights: 0.01,
       shadows: 0,
+      faces: [],
     };
     expect(library.unmeasured()).toMatchObject([{ id: 1, name: "DSCF0001" }]);
     library.saveMeasurement(1, measurement);
