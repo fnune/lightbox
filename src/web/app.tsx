@@ -211,24 +211,48 @@ export function App() {
   if (!current) {
     return (
       <main className="welcome">
-        <h1>Lightbox</h1>
-        <p>
-          A library is a folder on this computer where photos are copied from
-          the card.
-        </p>
+        <header>
+          <h1>Lightbox</h1>
+          <p className="lede">
+            Copy photos from a camera card, pick the ones worth keeping, and
+            send them where they belong.
+          </p>
+        </header>
+        <ol className="welcome-steps">
+          <li>
+            <strong>Choose a library folder</strong>
+            <span>
+              Photos are copied into it from the card. Nothing is ever deleted
+              from the card.
+            </span>
+          </li>
+          <li>
+            <strong>Insert a card and import</strong>
+            <span>
+              Bursts are grouped, and the sharpest frame of each is suggested.
+            </span>
+          </li>
+          <li>
+            <strong>Pick, edit and export</strong>
+            <span>Keys do most of the work. Press ? to see them all.</span>
+          </li>
+        </ol>
         <button
           type="button"
-          className="primary"
+          className="primary welcome-start"
           onClick={() => void chooseLibraryFolder()}
         >
-          Choose a folder…
+          Choose a library folder…
         </button>
         {libraries.libraries.length > 0 && (
-          <LibraryList
-            libraries={libraries.libraries}
-            current={null}
-            onOpen={(folder) => void switchTo(folder)}
-          />
+          <section className="welcome-libraries">
+            <h2>Your libraries</h2>
+            <LibraryList
+              libraries={libraries.libraries}
+              current={null}
+              onOpen={(folder) => void switchTo(folder)}
+            />
+          </section>
         )}
         {problem && <p role="alert">{problem}</p>}
         {dialogs}

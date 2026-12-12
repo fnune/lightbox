@@ -54,8 +54,8 @@
 
   --dock-width: 280px;
   --menu-width: 320px;
-  --modal-width: 440px;
-  --welcome-width: 560px;
+  --modal-width: 520px;
+  --welcome-width: 820px;
   --banner-width: 640px;
   --histogram-height: 96px;
   --map-height: 180px;
@@ -234,10 +234,80 @@ aside p {
 
 .welcome {
   display: grid;
+  align-content: center;
   justify-items: start;
-  gap: var(--space-6);
+  gap: var(--space-8);
+  box-sizing: border-box;
   max-width: var(--welcome-width);
-  margin: 15vh auto;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: var(--space-9) var(--space-7);
+  font-size: 1.3rem;
+
+  & h1 {
+    margin: 0 0 var(--space-5);
+    font-size: 3.4rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  & .lede {
+    margin: 0;
+    color: var(--quiet);
+    font-size: 1.6rem;
+    line-height: 1.4;
+  }
+
+  & h2 {
+    margin: 0 0 var(--space-5);
+    color: var(--quiet);
+    font-size: var(--text-small);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+}
+
+.welcome-steps {
+  display: grid;
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+
+  & li {
+    display: grid;
+    grid-template-columns: 2.6rem 1fr;
+    gap: var(--space-1) var(--space-5);
+    counter-increment: step;
+  }
+
+  & li::before {
+    content: counter(step);
+    grid-row: span 2;
+    display: grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    color: var(--quiet);
+    border: var(--border);
+    border-radius: 50%;
+  }
+
+  & span {
+    color: var(--quiet);
+    line-height: 1.45;
+  }
+}
+
+.welcome-start {
+  padding: var(--space-5) var(--space-8);
+  font-size: 1.3rem;
+}
+
+.welcome-libraries {
+  justify-self: stretch;
 }
 
 .workspace {
@@ -1157,7 +1227,8 @@ aside p {
 .modal {
   min-width: var(--modal-width);
   max-height: 85vh;
-  padding: var(--pad-modal);
+  padding: var(--space-8);
+  font-size: 1.05rem;
   color: var(--text);
   background: var(--surface);
   border: var(--border);
