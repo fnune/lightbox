@@ -352,9 +352,15 @@ aside p {
   border-radius: 6px;
 }
 
+.group[data-single] {
+  background: transparent;
+}
+
 .group-caption {
   flex-basis: 100%;
   width: 0;
+  height: 1.3em;
+  line-height: 1.3;
   margin: 0 2px 2px;
   font-size: 0.8rem;
   color: var(--quiet);
@@ -396,6 +402,9 @@ aside p {
 
 .cell .name {
   padding: 3px 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 0.8rem;
   color: var(--quiet);
 }

@@ -38,7 +38,14 @@ export function Grid({
     <div className="grid">
       {sections.map((section) =>
         section.kind === "photo" ? (
-          cell(section.photo)
+          <div
+            key={`photo-${section.photo.id}`}
+            className="group"
+            data-single=""
+          >
+            <p className="group-caption" aria-hidden="true" />
+            {cell(section.photo)}
+          </div>
         ) : (
           <div
             key={`group-${section.members[0]?.id}`}

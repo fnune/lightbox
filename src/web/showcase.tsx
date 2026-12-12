@@ -12,16 +12,20 @@ interface Look {
   hills: string;
   blur?: string;
   light?: number;
+  portrait?: boolean;
 }
 
 const morning: Look = { sky: "#7fb2e5", hills: "#4f5f46" };
 const dusk: Look = { sky: "#e59a6f", hills: "#4a3346" };
 
-function picture({ sky, hills, blur, light = 1 }: Look): string {
+function picture({ sky, hills, blur, light = 1, portrait }: Look): string {
   const filter = blur
     ? `<filter id="f"><feGaussianBlur stdDeviation="${blur}"/></filter>`
     : "";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400">
+  const size = portrait
+    ? 'width="400" height="600" viewBox="167 0 267 400"'
+    : 'width="600" height="400"';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" ${size}>
     ${filter}
     <g style="filter: brightness(${light})">
     <g ${blur ? 'filter="url(#f)"' : ""}>
@@ -161,6 +165,14 @@ const baseStatus: LibraryStatus = {
 };
 
 const ignore = () => {};
+
+function tall(
+  id: number,
+  group: number,
+  changes: Partial<PhotoView> = {},
+): PhotoView {
+  return photo(id, { ...morning, portrait: true }, { group, ...changes });
+}
 
 function Example({
   title,
@@ -327,6 +339,37 @@ export function Showcase() {
               { ...single, id: 9, group: 9, name: "DSCF0009", rating: "yes" },
             ]}
             currentId={sharp.id}
+          />
+        </div>
+      </section>
+
+      <section>
+        <h2>Landscape and portrait</h2>
+        <p>
+          The X-T4 shoots 3:2, held either way. Every photo sits in the same 3:2
+          frame, so a portrait one keeps the row's height and shows dark bands
+          at its sides, and photos line up whether they are in a group or not.
+        </p>
+        <div className="example-flow">
+          <Photos
+            photos={[
+              tall(10, 10),
+              { ...single, id: 11, group: 11, name: "DSCF0011" },
+              tall(12, 12, {
+                suggested: { reason: "Sharpest face of 3", closeCall: false },
+              }),
+              tall(13, 12, { measurement: measurement({ sharpness: 200 }) }),
+              {
+                ...sharp,
+                id: 14,
+                group: 12,
+                name: "DSCF0014",
+                suggested: null,
+                measurement: measurement({ sharpness: 300 }),
+              },
+              tall(15, 15, { rating: "great" }),
+              { ...single, id: 16, group: 16, name: "DSCF0016", rating: "no" },
+            ]}
           />
         </div>
       </section>
