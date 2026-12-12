@@ -86,6 +86,8 @@ type Dialog =
   | { kind: "preset"; preset: Preset | null; returnTo: Dialog | null }
   | { kind: "keys" };
 
+type View = "loupe" | "grid" | "compare";
+
 export function App() {
   const [libraries, setLibraries] = useState<LibrariesView | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -319,8 +321,8 @@ function Workspace({
   const [status, setStatus] = useState<LibraryStatus | null>(null);
   const [filter, setFilter] = useState<Filter>("unrated");
   const [currentId, setCurrentId] = useState<number | null>(null);
-  const [view, setView] = useState<"loupe" | "grid" | "compare">("loupe");
-  const viewBeforeCompare = useRef<"loupe" | "grid">("loupe");
+  const [view, setView] = useState<View>("loupe");
+  const previousView = useRef<View>("grid");
   const [showsBefore, setShowsBefore] = useState(false);
   const [showsRaw, setShowsRaw] = useState(false);
   const [showsClipping, setShowsClipping] = useState(false);
@@ -524,12 +526,16 @@ function Workspace({
         const end = endOf(photos, action, filter);
         return void (end !== null && show(end));
       }
-      if (action === "grid") return setView("grid");
-      if (action === "loupe") return setView("loupe");
-      if (action === "compare") {
-        if (view === "compare") return setView(viewBeforeCompare.current);
-        viewBeforeCompare.current = view;
-        return setView("compare");
+      const views: Partial<Record<Action, View>> = {
+        grid: "grid",
+        loupe: "loupe",
+        compare: "compare",
+      };
+      const wanted = views[action];
+      if (wanted) {
+        const next = wanted === view ? previousView.current : wanted;
+        if (next !== view) previousView.current = view;
+        return setView(next);
       }
       if (action === "info") return setShowsInfo((shown) => !shown);
       if (action === "clipping") return setShowsClipping((shown) => !shown);
@@ -546,7 +552,13 @@ function Workspace({
         });
       }
       const single = ratingActions[action];
-      if (single) return rate(current, single.rating, single.thenNext);
+      if (single) {
+        const toggled =
+          !single.thenNext && current.rating === single.rating
+            ? null
+            : single.rating;
+        return rate(current, toggled, single.thenNext);
+      }
       const grouped = groupActions[action];
       if (grouped) {
         rateGroup(
