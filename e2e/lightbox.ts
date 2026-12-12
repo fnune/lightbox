@@ -1,4 +1,5 @@
 import { type ChildProcess, spawn } from "node:child_process";
+import { once } from "node:events";
 import { rm } from "node:fs/promises";
 import { createInterface } from "node:readline";
 import { test as base, expect } from "@playwright/test";
@@ -38,21 +39,28 @@ async function measured(address: string): Promise<void> {
 }
 
 export const test = base.extend<{ lightbox: Lightbox }>({
-  lightbox: async ({ page }, use) => {
-    const server = spawn("node_modules/.bin/tsx", ["e2e/server.ts"], {
-      stdio: ["ignore", "pipe", "inherit"],
-    });
-    try {
-      const lightbox = await launch(server);
-      await measured(lightbox.address);
-      await page.goto(lightbox.address);
-      await use(lightbox);
-      server.kill();
-      await rm(lightbox.workspace, { recursive: true, force: true });
-    } finally {
-      server.kill();
-    }
-  },
+  lightbox: [
+    async ({ page }, use) => {
+      const server = spawn("node_modules/.bin/tsx", ["e2e/server.ts"], {
+        stdio: ["ignore", "pipe", "inherit"],
+      });
+      try {
+        const lightbox = await launch(server);
+        await measured(lightbox.address);
+        await page.goto(lightbox.address);
+        await page.locator(".dock .facts").first().waitFor();
+        await use(lightbox);
+        await page.close();
+        const exited = once(server, "exit");
+        server.kill();
+        await exited;
+        await rm(lightbox.workspace, { recursive: true, force: true });
+      } finally {
+        server.kill();
+      }
+    },
+    { auto: true },
+  ],
 });
 
 export { expect };

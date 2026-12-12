@@ -17,5 +17,7 @@ Lightbox is a local web app that imports, sorts and backs up camera photos. Read
 ## Before calling work done
 
 - `just check`
-- `just run <folder>` on a test library when the change touches importing or the browser. Never test on real photos.
+- `just e2e` when the change touches what the browser shows or how keys act.
+- `just run --open` with `XDG_CONFIG_HOME` set to a scratch folder, and a test library opened from it, when the change touches importing or the browser. Never test on real photos.
+- `just screenshots` when the change alters what the README screenshots show.
 - `scripts/update-nix-hash` after a change to dependencies.

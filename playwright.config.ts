@@ -4,6 +4,7 @@ export default defineConfig({
   testDir: "e2e",
   timeout: 60_000,
   fullyParallel: true,
+  workers: 3,
   reporter: process.env.CI ? "line" : "list",
   use: {
     browserName: "chromium",

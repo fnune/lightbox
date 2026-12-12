@@ -1,0 +1,133 @@
+import type { Page } from "@playwright/test";
+import { expect, test } from "./lightbox.js";
+
+const count = (page: Page, filter: string) =>
+  page.locator(".filters button", { hasText: filter }).locator(".count");
+
+const viewTab = (page: Page, name: string) =>
+  page.locator('fieldset[aria-label="View"] button', { hasText: name });
+
+async function showAll(page: Page) {
+  await page.locator(".filters button", { hasText: "All" }).click();
+}
+
+async function select(page: Page, name: string) {
+  await page.locator(".cell", { hasText: name }).click();
+}
+
+test("groups a burst and suggests its sharpest frame", async ({ page }) => {
+  await showAll(page);
+  const burst = page.locator(".group", { hasText: "DSCF0002" });
+  await expect(burst.locator(".group-caption")).toContainText("Auto-pick");
+  await expect(burst.locator(".count")).toHaveText("4 frames");
+  await expect(burst.locator(".cell").first()).toContainText("DSCF0001");
+});
+
+test("rates with a key, clears with a second press, and undoes", async ({
+  page,
+}) => {
+  await showAll(page);
+  await select(page, "DSCF0008");
+  await page.keyboard.press("p");
+  await expect(count(page, "Picks")).toHaveText("1");
+  await page.keyboard.press("p");
+  await expect(count(page, "Picks")).toHaveText("0");
+  await page.keyboard.press("Control+z");
+  await expect(count(page, "Picks")).toHaveText("1");
+  await page.keyboard.press("Control+Shift+z");
+  await expect(count(page, "Picks")).toHaveText("0");
+});
+
+test("moves to the next photo after a rating with Shift", async ({ page }) => {
+  await showAll(page);
+  await select(page, "DSCF0001");
+  await page.keyboard.press("e");
+  const name = page.locator(".dock .facts .mono").first();
+  await expect(name).toHaveText("DSCF0001");
+  await page.keyboard.press("Shift+X");
+  await expect(count(page, "Rejects")).toHaveText("1");
+  await expect(name).not.toHaveText("DSCF0001");
+});
+
+test("picks one frame and rejects the rest of its group with Alt", async ({
+  page,
+}) => {
+  await showAll(page);
+  await select(page, "DSCF0001");
+  await page.keyboard.press("Alt+p");
+  await expect(count(page, "Picks")).toHaveText("1");
+  await expect(count(page, "Rejects")).toHaveText("3");
+  await page.keyboard.press("Control+z");
+  await expect(count(page, "Picks")).toHaveText("0");
+  await expect(count(page, "Rejects")).toHaveText("0");
+});
+
+test("shows the group actions while Alt is held", async ({ page }) => {
+  await page.keyboard.down("Alt");
+  await expect(page.locator(".keybar")).toContainText(
+    "Pick this, reject the rest",
+  );
+  await page.keyboard.up("Alt");
+  await expect(page.locator(".keybar")).toContainText("All keys");
+});
+
+test("goes deeper with Enter and back with Escape", async ({ page }) => {
+  await showAll(page);
+  await select(page, "DSCF0002");
+  await page.keyboard.press("Enter");
+  await expect(viewTab(page, "Compare")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.keyboard.press("Enter");
+  await expect(viewTab(page, "Photo")).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(viewTab(page, "Compare")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.keyboard.press("Escape");
+  await expect(viewTab(page, "Grid")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("lists every key with ?", async ({ page }) => {
+  await page.keyboard.press("?");
+  const dialog = page.getByRole("dialog", { name: "Keys" });
+  await expect(dialog).toContainText("Pick this, reject the unrated rest");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+});
+
+test("shows where a photo with GPS was taken", async ({ page }) => {
+  await page.route("https://tile.openstreetmap.org/**", (route) =>
+    route.fulfill({ status: 404 }),
+  );
+  await showAll(page);
+  await select(page, "DSCF0008");
+  await page.keyboard.press("e");
+  const location = page.locator(".dock-section", { hasText: "Location" });
+  await expect(location).toContainText("38.7804, -9.4989");
+  await expect(location.locator(".map-tiles img").first()).toBeAttached();
+});
+
+test("stays on the same view, filter and photo after a reload", async ({
+  page,
+}) => {
+  await showAll(page);
+  await select(page, "DSCF0006");
+  await page.reload();
+  await expect(viewTab(page, "Grid")).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.locator(".filters button", { hasText: "All" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".cell[aria-current]")).toContainText("DSCF0006");
+});
+
+test("tags the frame its group picked", async ({ page }) => {
+  await showAll(page);
+  const burst = page.locator(".group", { hasText: "DSCF0002" });
+  await expect(burst.locator(".pick-tag")).toHaveCount(1);
+  await expect(
+    burst.locator(".cell", { has: page.locator(".pick-tag") }),
+  ).toContainText("DSCF0001");
+});

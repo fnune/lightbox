@@ -15,9 +15,9 @@ test:
 build:
     pnpm build
 
-# Run the built app on a library folder
-run library *flags: build
-    node --disable-warning=ExperimentalWarning dist/server/server/main.js "{{ library }}" {{ flags }}
+# Run the built app, such as just run --open
+run *flags: build
+    node --disable-warning=ExperimentalWarning dist/server/server/main.js {{ flags }}
 
 # Update every lock file, then run the checks
 update:
@@ -52,3 +52,7 @@ release-create version:
 # Take the README screenshots again from openly licensed photos
 screenshots: build
     pnpm exec tsx scripts/screenshots.ts
+
+# Run the end-to-end tests in a browser
+e2e *flags: build
+    pnpm exec playwright test {{ flags }}
