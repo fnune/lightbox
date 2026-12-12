@@ -86,6 +86,16 @@ const turnIcons = {
   ),
 };
 
+export function EditIcon() {
+  return (
+    <svg className="edit-icon" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M2 4.5h12M2 11.5h12" />
+      <circle cx="10" cy="4.5" r="1.8" />
+      <circle cx="6" cy="11.5" r="1.8" />
+    </svg>
+  );
+}
+
 export function TurnIcon({ action }: { action: keyof typeof turnIcons }) {
   return (
     <svg className="turn-icon" viewBox="0 0 24 24" aria-hidden="true">

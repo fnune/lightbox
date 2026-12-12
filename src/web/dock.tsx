@@ -5,7 +5,7 @@ import { histogram } from "../shared/exposure";
 import { fetchDetails } from "./api";
 import { compareInGroup, pickOf, ratingLabel } from "./culling";
 import { LocationSetter, PlaceMap, RemoveSetLocation } from "./location-picker";
-import { Issue } from "./marks";
+import { EditIcon, Issue } from "./marks";
 import { Shortcut } from "./shortcut";
 import {
   aperture,
@@ -133,7 +133,9 @@ export function Dock({
           <dt>Rating</dt>
           <dd>{ratingLabel(photo.rating)}</dd>
           <dt>Edit</dt>
-          <dd>{describeEdit(photo)}</dd>
+          <dd>
+            <EditState photo={photo} />
+          </dd>
           {details?.camera && (
             <>
               <dt>Camera</dt>
@@ -295,9 +297,18 @@ function formatTime(takenAt: string): string {
   });
 }
 
-function describeEdit(photo: PhotoView): string {
-  if (photo.kind !== "jpeg") return "Not editable without a JPEG";
-  return editLabel(photo.editSource) ?? "None";
+function EditState({ photo }: { photo: PhotoView }) {
+  if (photo.kind !== "jpeg")
+    return <span className="quiet">Not editable without a JPEG</span>;
+  const label = editLabel(photo.editSource);
+  if (!label) return <span className="quiet">None</span>;
+  const isOff = photo.editSource === "original";
+  return (
+    <span className={isOff ? "edit-state quiet" : "edit-state"}>
+      <EditIcon />
+      {label}
+    </span>
+  );
 }
 
 export function Measures({
