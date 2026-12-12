@@ -17,6 +17,12 @@ export class Previews {
     return this.cached(`${photoId}.jpg`, async () => sharp(jpeg).rotate());
   }
 
+  videoPath(photoId: number, video: string): Promise<string> {
+    return this.cached(`${photoId}-video.jpg`, async () =>
+      sharp(await videoFrame(video)),
+    );
+  }
+
   rawPath(photoId: number, raw: string): Promise<string> {
     return this.cached(`${photoId}-raw.jpg`, async () =>
       sharp(await developRaw(raw)),
@@ -52,6 +58,38 @@ export class Previews {
     await rename(partial, target);
     return target;
   }
+}
+
+async function videoFrame(path: string): Promise<Buffer> {
+  for (const seek of ["1", "0"]) {
+    try {
+      const { stdout } = await run(
+        "ffmpeg",
+        [
+          "-v",
+          "error",
+          "-ss",
+          seek,
+          "-i",
+          path,
+          "-frames:v",
+          "1",
+          "-f",
+          "image2pipe",
+          "-vcodec",
+          "png",
+          "-",
+        ],
+        { encoding: "buffer", maxBuffer: 256 * 1024 * 1024 },
+      );
+      if (stdout.length > 0) return stdout;
+    } catch (error) {
+      if (seek === "0") {
+        throw new Error(`ffmpeg could not read ${path}`, { cause: error });
+      }
+    }
+  }
+  throw new Error(`${path} has no frames`);
 }
 
 async function developRaw(path: string): Promise<Buffer> {

@@ -57,6 +57,10 @@ export async function fetchDetails(photoId: number): Promise<PhotoDetails> {
   return (await send(`api/photos/${photoId}/details`)).json();
 }
 
+export function videoUrl(photo: PhotoView): string {
+  return `api/photos/${photo.id}/video`;
+}
+
 export function rawUrl(photo: PhotoView): string {
   return `api/photos/${photo.id}/raw`;
 }

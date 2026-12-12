@@ -1,3 +1,6 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Rating } from "../../shared/api.js";
 import { type AppDependencies, createApp, type LibraryRoutes } from "./app.js";
@@ -21,7 +24,7 @@ const libraries: AppDependencies["libraries"] = {
   saveKeys: async () => {},
 };
 
-function setup() {
+function setup(video: string | null = null) {
   const ratings: [number, Rating | null][] = [];
   const routes: LibraryRoutes = {
     photos: () => [],
@@ -38,6 +41,7 @@ function setup() {
     changeEdits: async () => {},
     originalPreviewPath: async () => null,
     editedPreview: async () => null,
+    videoPath: (id) => (id === 3 ? video : null),
     startExporting: () => true,
     openExport: () => true,
     startRefining: () => false,
@@ -90,6 +94,30 @@ describe("the HTTP API", () => {
     );
     expect((await app.request(request)).status).toBe(403);
     expect(ratings).toEqual([]);
+  });
+
+  it("serves a video in the ranges a player asks for", async () => {
+    const folder = await mkdtemp(join(tmpdir(), "lightbox-video-"));
+    const path = join(folder, "DSCF0003.mov");
+    await writeFile(path, "0123456789");
+    const { app } = setup(path);
+    const get = (range?: string) =>
+      app.request(
+        new Request("http://localhost:4747/api/photos/3/video", {
+          headers: { host: "localhost:4747", ...(range ? { range } : {}) },
+        }),
+      );
+    const whole = await get();
+    expect(whole.status).toBe(200);
+    expect(await whole.text()).toBe("0123456789");
+    const middle = await get("bytes=2-4");
+    expect(middle.status).toBe(206);
+    expect(middle.headers.get("content-range")).toBe("bytes 2-4/10");
+    expect(await middle.text()).toBe("234");
+    expect(await (await get("bytes=7-")).text()).toBe("789");
+    expect(await (await get("bytes=-2")).text()).toBe("89");
+    expect((await get("bytes=10-")).status).toBe(416);
+    await rm(folder, { recursive: true });
   });
 
   it("refuses a foreign name that resolves to this computer", async () => {

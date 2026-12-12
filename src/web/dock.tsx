@@ -82,24 +82,26 @@ export function Dock({
     <aside className="dock" aria-label="Photo info">
       <HistogramChart pixels={pixels} />
       {details && <Settings details={details} />}
-      <fieldset className="segmented" aria-label="File shown">
-        <button
-          type="button"
-          aria-pressed={!showsRaw}
-          onClick={() => onShowRaw(false)}
-        >
-          JPEG
-        </button>
-        <button
-          type="button"
-          aria-pressed={showsRaw}
-          disabled={!photo.hasRaw}
-          onClick={() => onShowRaw(true)}
-        >
-          RAW
-          <Shortcut action="raw" />
-        </button>
-      </fieldset>
+      {photo.kind === "jpeg" && (
+        <fieldset className="segmented" aria-label="File shown">
+          <button
+            type="button"
+            aria-pressed={!showsRaw}
+            onClick={() => onShowRaw(false)}
+          >
+            JPEG
+          </button>
+          <button
+            type="button"
+            aria-pressed={showsRaw}
+            disabled={!photo.hasRaw}
+            onClick={() => onShowRaw(true)}
+          >
+            RAW
+            <Shortcut action="raw" />
+          </button>
+        </fieldset>
+      )}
       <button
         type="button"
         aria-pressed={showsClipping}
@@ -263,8 +265,8 @@ function formatTime(takenAt: string): string {
 }
 
 function describeEdit(photo: PhotoView): string {
-  const source = editLabel(photo.editSource) ?? "Automatic";
-  return source;
+  if (photo.kind !== "jpeg") return "Not editable without a JPEG";
+  return editLabel(photo.editSource) ?? "Automatic";
 }
 
 export function Measures({

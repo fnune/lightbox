@@ -9,7 +9,7 @@ Lightbox imports photos from a camera card, groups the bursts, helps you pick th
 - Imports every file on a card into a folder per day, reads each copy back and compares it by SHA-256. A card can be imported again at any time; files already imported are skipped. Lightbox never writes to or deletes from the card.
 - Measures faces, sharpness, shake, noise and clipping on this computer, groups bursts, and suggests the best frame of each group. See [measurements](docs/measurements.md).
 - Compares a group side by side, each frame with its largest face enlarged.
-- Gives every photo a light automatic edit that you can change, straighten and crop, one photo at a time or a selection at once, with presets. Edits never change the imported files.
+- Gives every photo a light automatic edit that you can change, straighten and crop, one photo at a time or a selection at once, with presets. Edits never change the imported files. Videos and photos with only a RAW are shown, rated and backed up, but not edited or exported.
 - Copies the library to a second disk and an rclone remote, and exports the picks with their edits to folders at the sizes you choose.
 - Optionally asks a model, on this computer or hosted, to choose between frames that are hard to tell apart.
 
@@ -38,7 +38,7 @@ The defaults follow Lightroom, and `?` lists them all. Each modifier means one t
 - `Shift` does the same, then moves to the next photo.
 - `Alt` acts on the group, measured against this frame, and only rates frames not yet rated: `Alt+P` picks this frame and rejects the rest.
 - `G` grid, `E` single photo, `C` compare. Arrows or `H` `J` `K` `L` move, and `Ctrl+Z` undoes.
-- `F` shows filters for the day, camera, lens, focal length, aperture, shutter, ISO, faces, location and edit. Values in one column add up, columns narrow each other.
+- `F` shows filters for the day, camera, lens, focal length, aperture, shutter, ISO, faces, location, edit and type. Values in one column add up, columns narrow each other.
 - In the grid, `Ctrl`-click and `Shift`-click select photos and `Ctrl+A` selects all shown. Rating keys then rate the selection, and `D` edits it: the sliders you move change every selected photo, the rest stay each photo's own. `Ctrl+Shift+C` and `Ctrl+Shift+V` copy one photo's tone and paste it onto the selection.
 
 Change them in Keys, in the library menu.

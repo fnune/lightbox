@@ -1,3 +1,4 @@
+import type { PhotoKind } from "../shared/api";
 import type { EditSource } from "../shared/edit";
 import { hasSoftFace } from "../shared/suggestions";
 import type { GroupPick, PickKind } from "./culling";
@@ -64,6 +65,10 @@ export function rankLabel(rank: number, size: number): string {
 
 function lowercaseFirst(text: string): string {
   return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
+export function kindLabel(kind: PhotoKind): string | null {
+  return { jpeg: null, raw: "RAW only", video: "Video" }[kind];
 }
 
 export function editLabel(source: EditSource): string | null {

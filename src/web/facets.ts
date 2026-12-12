@@ -1,5 +1,5 @@
 import type { PhotoView } from "../shared/api";
-import { aperture, editLabel, shutter } from "./wording";
+import { aperture, editLabel, kindLabel, shutter } from "./wording";
 
 export const facetKeys = [
   "day",
@@ -12,6 +12,7 @@ export const facetKeys = [
   "faces",
   "location",
   "edit",
+  "kind",
 ] as const;
 export type FacetKey = (typeof facetKeys)[number];
 
@@ -105,6 +106,11 @@ export const facets: Record<FacetKey, Facet> = {
     valueOf: (photo) =>
       photo.details?.latitude == null ? "Without location" : "With location",
     order: (photo) => (photo.details?.latitude == null ? 1 : 0),
+  },
+  kind: {
+    label: "Type",
+    valueOf: (photo) => kindLabel(photo.kind) ?? "JPEG",
+    order: (photo) => ["jpeg", "raw", "video"].indexOf(photo.kind),
   },
   edit: {
     label: "Edit",

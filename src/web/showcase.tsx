@@ -119,6 +119,7 @@ function photo(
     editSource: "automatic",
     editVersion: 1,
     hasRaw: true,
+    kind: "jpeg",
     details: null,
     group: 1,
     measurement: measurement(),

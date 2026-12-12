@@ -155,6 +155,8 @@ export const editsRequestSchema = z.object({
 export type EditsRequest = z.infer<typeof editsRequestSchema>;
 export type EditChanges = z.infer<typeof editsRequestSchema>["changes"];
 
+export type PhotoKind = "jpeg" | "raw" | "video";
+
 export interface PhotoView {
   id: number;
   name: string;
@@ -164,6 +166,7 @@ export interface PhotoView {
   editSource: EditSource;
   editVersion: number;
   hasRaw: boolean;
+  kind: PhotoKind;
   details: PhotoDetails | null;
   group: number;
   measurement: Measurement | null;

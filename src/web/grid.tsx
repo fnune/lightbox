@@ -13,7 +13,13 @@ import type { GridSection, PickKind } from "./culling";
 import { justify, type LayoutItem } from "./layout";
 import { RatingIcon } from "./marks";
 import { type Extend, extendOf } from "./selection";
-import { editLabel, groupCaption, pickLabel, plural } from "./wording";
+import {
+  editLabel,
+  groupCaption,
+  kindLabel,
+  pickLabel,
+  plural,
+} from "./wording";
 
 const spacing = { cellGap: 4, boxGap: 10, boxPadding: 6 };
 const targetHeight = 150;
@@ -243,6 +249,9 @@ export function GridCell({
         <RatingIcon rating={photo.rating} />
         <span className="mono">{photo.name}</span>
         <span className="tags">
+          {kindLabel(photo.kind) && (
+            <span className="edit-tag">{kindLabel(photo.kind)}</span>
+          )}
           {editLabel(photo.editSource) && (
             <span className="edit-tag">{editLabel(photo.editSource)}</span>
           )}

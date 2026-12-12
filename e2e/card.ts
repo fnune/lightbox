@@ -143,4 +143,21 @@ export async function writeCard(card: string): Promise<void> {
       path,
     ]);
   }
+  await run("ffmpeg", [
+    "-v",
+    "error",
+    "-f",
+    "lavfi",
+    "-i",
+    "testsrc=size=320x240:rate=10",
+    "-t",
+    "2",
+    "-c:v",
+    "libx264",
+    "-pix_fmt",
+    "yuv420p",
+    "-metadata",
+    "creation_time=2027-01-03T12:00:00Z",
+    join(folder, "DSCF0009.MOV"),
+  ]);
 }

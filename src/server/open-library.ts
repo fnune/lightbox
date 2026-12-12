@@ -1,7 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { SecretService } from "../shared/api.js";
-import type { Edit } from "../shared/edit.js";
+import { type Edit, untouched } from "../shared/edit.js";
 import { findCards } from "./data/cards.js";
 import { modelJudge } from "./data/close-call-judge.js";
 import { EditedPreviews } from "./data/edited-previews.js";
@@ -56,6 +56,18 @@ export async function openLibrary(
     return path === null
       ? null
       : previews.path(photoId, join(libraryRoot, path));
+  }
+
+  async function anyPreviewPath(photoId: number): Promise<string | null> {
+    const jpeg = await previewPath(photoId);
+    if (jpeg !== null) return jpeg;
+    const raw = library.rawPath(photoId);
+    if (raw !== null) return previews.rawPath(photoId, join(libraryRoot, raw));
+    const video = library.videoPath(photoId);
+    if (video !== null) {
+      return previews.videoPath(photoId, join(libraryRoot, video));
+    }
+    return null;
   }
 
   async function requiredPreview(photoId: number): Promise<string> {
@@ -193,15 +205,25 @@ export async function openLibrary(
       changeEdit: (photoId, request) =>
         history.track("Edit", [photoId], () => edits.change(photoId, request)),
       changeEdits: async ({ photoIds, automatic, changes }) => {
+        const editable = photoIds.filter(
+          (photoId) => library.jpegPath(photoId) !== null,
+        );
+        if (editable.length === 0) {
+          throw new Error("Only photos with a JPEG can be edited.");
+        }
         await history.track(
-          photoIds.length === 1 ? "Edit" : `Edit ${photoIds.length} photos`,
-          photoIds,
-          () => edits.changeMany(photoIds, { automatic, changes }),
+          editable.length === 1 ? "Edit" : `Edit ${editable.length} photos`,
+          editable,
+          () => edits.changeMany(editable, { automatic, changes }),
         );
       },
       undo: () => history.undo(),
       redo: () => history.redo(),
-      originalPreviewPath: previewPath,
+      originalPreviewPath: anyPreviewPath,
+      videoPath: (photoId) => {
+        const path = library.videoPath(photoId);
+        return path === null ? null : join(libraryRoot, path);
+      },
       rawPreviewPath: async (photoId) => {
         const path = library.rawPath(photoId);
         return path === null
@@ -209,10 +231,19 @@ export async function openLibrary(
           : previews.rawPath(photoId, join(libraryRoot, path));
       },
       editedPreview: async (photoId, size) => {
-        const path = await previewPath(photoId);
-        return path === null
+        const jpeg = await previewPath(photoId);
+        if (jpeg !== null) {
+          return editedPreviews.get(
+            photoId,
+            jpeg,
+            await editFor(photoId),
+            size,
+          );
+        }
+        const other = await anyPreviewPath(photoId);
+        return other === null
           ? null
-          : editedPreviews.get(photoId, path, await editFor(photoId), size);
+          : editedPreviews.get(photoId, other, untouched, size);
       },
       details: async (photoId) => {
         const path = library.jpegPath(photoId);

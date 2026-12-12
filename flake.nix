@@ -40,6 +40,7 @@
               git-cliff
               jq
               exiftool
+              ffmpeg-headless
               libraw
               playwright-driver.browsers
             ];

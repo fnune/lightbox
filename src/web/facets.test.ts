@@ -29,6 +29,7 @@ function photo(id: number, changes: Partial<PhotoDetails> = {}): PhotoView {
     editSource: "automatic",
     editVersion: 0,
     hasRaw: false,
+    kind: "jpeg",
     details: { ...details, ...changes },
     group: id,
     measurement: null,

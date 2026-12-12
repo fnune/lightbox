@@ -115,6 +115,10 @@ const schema = `
   ) STRICT;
 `;
 
+const videoExtensions = [".mov", ".mp4", ".m4v", ".avi", ".mts"]
+  .map((extension) => `'${extension}'`)
+  .join(", ");
+
 const rawExtensions = [
   ".raf",
   ".dng",
@@ -129,6 +133,19 @@ const rawExtensions = [
   .map((extension) => `'${extension}'`)
   .join(", ");
 
+const primaryFile = `
+  SELECT primary_file.id FROM files AS primary_file
+  WHERE primary_file.photo_id = photos.id
+    AND (primary_file.extension = '.jpg'
+      OR primary_file.extension IN (${rawExtensions})
+      OR primary_file.extension IN (${videoExtensions}))
+  ORDER BY CASE
+    WHEN primary_file.extension = '.jpg' THEN 0
+    WHEN primary_file.extension IN (${rawExtensions}) THEN 1
+    ELSE 2
+  END
+  LIMIT 1`;
+
 const locationRow = z.object({ folder: z.string(), stem: z.string() });
 const idRow = z.object({ id: z.number() });
 const pathRow = z.object({ path: z.string() });
@@ -141,6 +158,7 @@ const photoRow = z.object({
   editSource: editSourceSchema,
   editVersion: z.number(),
   hasRaw: z.number().transform(Boolean),
+  kind: z.enum(["jpeg", "raw", "video"]),
   hasDetails: z.number().transform(Boolean),
   camera: z.string().nullable(),
   lens: z.string().nullable(),
@@ -288,12 +306,17 @@ export class SqliteLibrary
                   SELECT 1 FROM files AS raw WHERE raw.photo_id = photos.id
                     AND raw.extension IN (${rawExtensions})
                 ) AS hasRaw,
+                CASE
+                  WHEN files.extension = '.jpg' THEN 'jpeg'
+                  WHEN files.extension IN (${rawExtensions}) THEN 'raw'
+                  ELSE 'video'
+                END AS kind,
                 details.photo_id IS NOT NULL AS hasDetails,
                 camera, lens, aperture, exposure_time AS exposureTime, iso,
                 focal_length AS focalLength, latitude, longitude
-         FROM photos JOIN files ON files.photo_id = photos.id
+         FROM photos JOIN files ON files.id = (${primaryFile})
          LEFT JOIN details ON details.photo_id = photos.id
-         WHERE extension = '.jpg' ORDER BY taken_at, folder, stem`,
+         ORDER BY taken_at, folder, stem`,
       )
       .all()
       .map((row) => {
@@ -331,9 +354,9 @@ export class SqliteLibrary
     return this.database
       .prepare(
         `SELECT photos.id, relative_path AS path
-         FROM photos JOIN files ON files.photo_id = photos.id
+         FROM photos JOIN files ON files.id = (${primaryFile})
          LEFT JOIN details ON details.photo_id = photos.id
-         WHERE extension = '.jpg' AND details.photo_id IS NULL
+         WHERE details.photo_id IS NULL
          ORDER BY taken_at, photos.id`,
       )
       .all()
@@ -366,6 +389,16 @@ export class SqliteLibrary
       .prepare(
         `SELECT relative_path AS path FROM files
          WHERE photo_id = ? AND extension = '.jpg'`,
+      )
+      .get(photoId);
+    return row ? pathRow.parse(row).path : null;
+  }
+
+  videoPath(photoId: number): string | null {
+    const row = this.database
+      .prepare(
+        `SELECT relative_path AS path FROM files
+         WHERE photo_id = ? AND extension IN (${videoExtensions})`,
       )
       .get(photoId);
     return row ? pathRow.parse(row).path : null;

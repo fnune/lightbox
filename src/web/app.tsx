@@ -40,6 +40,7 @@ import {
   startExporting,
   startImport,
   startRefining,
+  videoUrl,
 } from "./api";
 import { Compare } from "./compare";
 import {
@@ -685,6 +686,14 @@ function Workspace({
       if (action === "info") return setShowsInfo((shown) => !shown);
       if (action === "clipping") return setShowsClipping((shown) => !shown);
       if (!current) return;
+      if (
+        current.kind !== "jpeg" &&
+        (
+          ["beforeAfter", "edit", "copyEdit", "pasteEdit", "editOnOff"] as const
+        ).some((editing) => editing === action)
+      ) {
+        return setProblem(notEditable(current));
+      }
       if (action === "beforeAfter") return setShowsBefore((shown) => !shown);
       if (action === "raw") {
         if (current.hasRaw) setShowsRaw((shown) => !shown);
@@ -786,7 +795,8 @@ function Workspace({
     confirmingRemovals,
   ]);
 
-  const showsRawNow = showsRaw && current?.hasRaw === true;
+  const showsRawNow =
+    showsRaw && current?.hasRaw === true && current.kind === "jpeg";
   const imageUrl = current
     ? showsRawNow
       ? rawUrl(current)
@@ -1172,15 +1182,33 @@ function Stage({
 
   return (
     <figure className="stage-photo" data-rating={photo.rating ?? "unrated"}>
-      <img src={imageUrl} alt={photo.name} />
+      {photo.kind === "video" ? (
+        <video
+          key={photo.id}
+          src={videoUrl(photo)}
+          poster={imageUrl}
+          controls
+          aria-label={photo.name}
+        >
+          <track kind="captions" />
+        </video>
+      ) : (
+        <img src={imageUrl} alt={photo.name} />
+      )}
       {mask && <canvas ref={overlay} className="clipping" />}
     </figure>
   );
+}
+
+function notEditable(photo: PhotoView): string {
+  return photo.kind === "video"
+    ? "Videos are shown and backed up, but not edited."
+    : "Photos with only a RAW are shown and backed up, but not edited. Shoot RAW and JPEG to edit them here.";
 }
 
 function describeEmpty(photos: number, files: number): string {
   if (photos > 0) return "Nothing left here.";
   if (files === 0)
     return "No photos yet. Insert a card and import it from Activity.";
-  return `${plural(files, "file")}, but no photos with a JPEG. Videos and photos with only a RAW are kept and backed up, but not shown.`;
+  return `${plural(files, "file")}, but none Lightbox can show.`;
 }

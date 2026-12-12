@@ -36,6 +36,40 @@ describe("SqliteLibrary", () => {
     expect(library.counts()).toEqual({ files: 2, inOnePlace: 2 });
   });
 
+  it("shows photos with only a RAW and videos, but not sidecar files on their own", () => {
+    const add = (stem: string, extension: string) =>
+      library.add(
+        {
+          source: "",
+          size: 1,
+          location: { folder: "2027-01-03", stem },
+          extension,
+          sha256: stem + extension,
+        },
+        "2027-01-03T11:00:00",
+      );
+    add("DSCF0002", ".raf");
+    add("DSCF0003", ".mov");
+    add("DSCF0003", ".thm");
+    add("DSCF0004", ".xmp");
+    expect(
+      library
+        .photos()
+        .map(({ name, kind, hasRaw }) => ({ name, kind, hasRaw })),
+    ).toEqual([
+      { name: "DSCF0001", kind: "jpeg", hasRaw: true },
+      { name: "DSCF0002", kind: "raw", hasRaw: true },
+      { name: "DSCF0003", kind: "video", hasRaw: false },
+    ]);
+    expect(library.videoPath(3)).toBe("2027-01-03/DSCF0003.mov");
+    expect(library.jpegPath(2)).toBeNull();
+    expect(library.undetailed().map(({ path }) => path)).toEqual([
+      "2027-01-03/DSCF0001.jpg",
+      "2027-01-03/DSCF0002.raf",
+      "2027-01-03/DSCF0003.mov",
+    ]);
+  });
+
   it("counts a file as in one place until it has a copy anywhere", () => {
     expect(library.filesWithoutCopy("mirror")).toHaveLength(2);
     library.recordCopy(1, "mirror");

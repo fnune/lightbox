@@ -7,7 +7,12 @@ import type { CaptureTimes } from "../domain/importer.js";
 const run = promisify(execFile);
 
 const outputSchema = z
-  .array(z.object({ DateTimeOriginal: z.string().optional() }))
+  .array(
+    z.object({
+      DateTimeOriginal: z.string().optional(),
+      CreateDate: z.string().optional(),
+    }),
+  )
   .length(1);
 
 export const exiftoolCaptureTimes: CaptureTimes = {
@@ -16,10 +21,14 @@ export const exiftoolCaptureTimes: CaptureTimes = {
       "-json",
       "-dateFormat",
       "%Y-%m-%dT%H:%M:%S",
+      "-api",
+      "QuickTimeUTC",
       "-DateTimeOriginal",
+      "-CreateDate",
       path,
     ]);
-    return outputSchema.parse(JSON.parse(stdout))[0]?.DateTimeOriginal ?? null;
+    const [tags] = outputSchema.parse(JSON.parse(stdout));
+    return tags?.DateTimeOriginal ?? tags?.CreateDate ?? null;
   },
 };
 

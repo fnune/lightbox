@@ -1,4 +1,6 @@
-import { readFile } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { readFile, stat } from "node:fs/promises";
+import { Readable } from "node:stream";
 import { Hono } from "hono";
 import {
   askRequestSchema,
@@ -42,6 +44,7 @@ export interface LibraryRoutes {
   redo(): Reverted | null;
   originalPreviewPath(photoId: number): Promise<string | null>;
   rawPreviewPath(photoId: number): Promise<string | null>;
+  videoPath(photoId: number): string | null;
   editedPreview(
     photoId: number,
     size: "full" | "thumbnail",
@@ -208,6 +211,13 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
     const path = await context.var.library.originalPreviewPath(id);
     if (path === null) return context.json({ error: "No such photo." }, 404);
     return jpeg(await readFile(path));
+  });
+
+  routes.get("/photos/:id/video", async (context) => {
+    const id = Number(context.req.param("id"));
+    const path = context.var.library.videoPath(id);
+    if (path === null) return context.json({ error: "No such video." }, 404);
+    return video(path, context.req.header("range"));
   });
 
   routes.get("/photos/:id/raw", async (context) => {
@@ -382,6 +392,47 @@ function describeProblem(error: {
   return error.issues
     .map((issue) => `${issue.path.join(".") || "profile"}: ${issue.message}`)
     .join("; ");
+}
+
+async function video(path: string, range: string | undefined) {
+  const { size } = await stat(path);
+  const type = /\.(mov|mp4|m4v)$/i.test(path) ? "video/mp4" : "video/x-msvideo";
+  const asked = range?.match(/^bytes=(\d*)-(\d*)$/);
+  if (!asked) {
+    return new Response(
+      Readable.toWeb(createReadStream(path)) as ReadableStream,
+      {
+        headers: {
+          "content-type": type,
+          "content-length": String(size),
+          "accept-ranges": "bytes",
+        },
+      },
+    );
+  }
+  const start = asked[1]
+    ? Number(asked[1])
+    : Math.max(0, size - Number(asked[2]));
+  const end =
+    asked[1] && asked[2] ? Math.min(Number(asked[2]), size - 1) : size - 1;
+  if (start >= size || start > end) {
+    return new Response(null, {
+      status: 416,
+      headers: { "content-range": `bytes */${size}` },
+    });
+  }
+  return new Response(
+    Readable.toWeb(createReadStream(path, { start, end })) as ReadableStream,
+    {
+      status: 206,
+      headers: {
+        "content-type": type,
+        "content-length": String(end - start + 1),
+        "content-range": `bytes ${start}-${end}/${size}`,
+        "accept-ranges": "bytes",
+      },
+    },
+  );
 }
 
 function jpeg(contents: Buffer): Response {

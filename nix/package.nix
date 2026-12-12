@@ -9,6 +9,7 @@
   makeDesktopItem,
   copyDesktopItems,
   exiftool,
+  ffmpeg-headless,
   libraw,
 }:
 
@@ -77,6 +78,7 @@ stdenv.mkDerivation (finalAttrs: {
       --prefix PATH : ${
         lib.makeBinPath [
           exiftool
+          ffmpeg-headless
           libraw
         ]
       } \
