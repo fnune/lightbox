@@ -29,6 +29,6 @@ test("filters by what the photos hold, and keeps the filter after a reload", asy
   await expect(page.locator(".cell")).toHaveCount(expected);
   await expect(withLocation).toHaveAttribute("aria-pressed", "true");
 
-  await page.getByRole("button", { name: "Clear filters" }).click();
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
   await expect(page.locator(".cell")).toHaveCount(all);
 });

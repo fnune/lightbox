@@ -12,18 +12,24 @@ export function Compare({
   currentId,
   onSelect,
   imageOf = editedUrl,
+  isShown = () => true,
 }: {
   members: PhotoView[];
   currentId: number;
   onSelect: (photo: PhotoView) => void;
   imageOf?: (photo: PhotoView) => string;
+  isShown?: (photo: PhotoView) => boolean;
 }) {
   const pick = pickOf(members);
+  const hidden = members.filter((photo) => !isShown(photo)).length;
   return (
     <div className="compare">
       <p className="compare-caption">
         {groupCaption(members.length, pick)}
-        <span className="quiet">, {plural(members.length, "frame")}</span>
+        <span className="quiet">
+          , {plural(members.length, "frame")}
+          {hidden > 0 && `, ${hidden} hidden by the filter`}
+        </span>
       </p>
       <div className="candidates">
         {members.map((photo) => {
@@ -37,6 +43,7 @@ export function Compare({
               className="candidate"
               aria-current={photo.id === currentId || undefined}
               data-rating={photo.rating ?? "unrated"}
+              data-hidden={!isShown(photo) || undefined}
               style={{ "--aspect": aspect } as CSSProperties}
               onClick={() => onSelect(photo)}
             >

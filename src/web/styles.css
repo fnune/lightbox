@@ -296,20 +296,31 @@ aside p {
 
 .filters {
   display: flex;
+  align-self: stretch;
   gap: var(--space-2);
+  margin: calc(-1 * var(--space-4)) 0;
 }
 
 .filters button {
   display: flex;
+  align-items: center;
   gap: var(--space-4);
+  padding: 0 var(--space-4);
+  color: var(--quiet);
   background: none;
-  border-color: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: inset 0 -2px 0 transparent;
+}
+
+.filters button:hover:not(:disabled) {
+  color: var(--text);
 }
 
 .filters button[aria-pressed="true"] {
-  background: var(--raised);
   color: var(--text);
-  border-color: var(--line);
+  background: none;
+  box-shadow: inset 0 -2px 0 var(--text);
 }
 
 .count {
@@ -319,16 +330,36 @@ aside p {
 
 .filter-toggle {
   display: flex;
-  gap: var(--space-4);
+  align-items: center;
+  gap: var(--space-3);
+  margin-left: calc(-1 * var(--space-4));
   color: var(--text);
   background: none;
   border-color: transparent;
 
-  &[aria-pressed="true"] {
-    color: var(--text);
+  &[aria-expanded="true"],
+  &[data-active] {
     background: var(--raised);
     border-color: var(--line);
   }
+
+  .icon {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.4;
+    stroke-linejoin: round;
+  }
+
+  .chevron {
+    color: var(--quiet);
+    font-size: var(--text-small);
+  }
+}
+
+.topbar .segmented {
+  margin-left: auto;
 }
 
 .filter-bar {
@@ -409,7 +440,6 @@ aside p {
 }
 
 .activity-button {
-  margin-left: auto;
   position: relative;
 }
 
@@ -1484,4 +1514,8 @@ kbd.shortcut {
     justify-self: start;
     max-width: 85%;
   }
+}
+
+.candidate[data-hidden] .candidate-photo {
+  opacity: 0.3;
 }

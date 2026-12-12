@@ -80,7 +80,7 @@ import {
 import { Dock, usePixels } from "./dock";
 import { copiedTone } from "./editing";
 import { Editor, type EditorSave } from "./editor";
-import { type Facets, isFiltered } from "./facets";
+import { type Facets, isFiltered, matchesFacets } from "./facets";
 import { FilterBar } from "./filter-bar";
 import { Grid, verticalNeighbour } from "./grid";
 import { type Held, keyInMode, modeFor } from "./keybar";
@@ -873,7 +873,7 @@ function Workspace({
             )}
           </div>
 
-          <nav className="filters" aria-label="Filter">
+          <nav className="filters" aria-label="Rating">
             {filters.map((option) => (
               <button
                 key={option.filter}
@@ -899,19 +899,26 @@ function Workspace({
           <button
             type="button"
             className="filter-toggle"
-            aria-pressed={showsFilters}
+            aria-expanded={showsFilters}
+            data-active={isFiltered(chosen) || undefined}
             disabled={editing !== null}
             onClick={(event) => {
               setShowsFilters((shown) => !shown);
               event.currentTarget.blur();
             }}
           >
+            <svg className="icon" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M2 3h12l-4.5 5.5V13l-3 1.5v-6z" />
+            </svg>
             Filters
             {isFiltered(chosen) && (
               <span className="count">
                 {Object.values(chosen).flat().length}
               </span>
             )}
+            <span className="chevron" aria-hidden="true">
+              {showsFilters ? "▴" : "▾"}
+            </span>
           </button>
 
           <fieldset className="segmented" aria-label="View">
@@ -1016,6 +1023,7 @@ function Workspace({
               members={members}
               currentId={current.id}
               onSelect={(photo) => show(photo.id)}
+              isShown={(photo) => matchesFacets(photo, chosen)}
             />
           ) : current && imageUrl ? (
             <Stage
