@@ -7,7 +7,7 @@ test("asks the model for a pick after confirming, with the stored key", async ({
   lightbox,
 }) => {
   await page.getByRole("button", { name: /^Japan/ }).click();
-  await page.getByRole("button", { name: "Model…" }).click();
+  await page.getByRole("menuitem", { name: "Model…" }).click();
   const model = page.getByRole("dialog", { name: "Model" });
   await model.getByPlaceholder("Paste the key").fill(testKey);
   await model.getByRole("button", { name: "Save" }).click();

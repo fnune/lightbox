@@ -93,6 +93,7 @@ import {
 } from "./grid-size";
 import { type Held, keyInMode, modeFor } from "./keybar";
 import { KeysHelp } from "./keys-help";
+import { Menu, MenuItem } from "./menu";
 import { placeFrom, searchOf } from "./place";
 import { currentWork, workCaption } from "./progress";
 import { select } from "./selection";
@@ -922,50 +923,35 @@ function Workspace({
         data-activity={showsActivity ? "" : undefined}
       >
         <header className="topbar">
-          <div className="menu">
-            <button
-              type="button"
-              className="library-button"
-              aria-expanded={isMenuOpen}
-              onClick={() => setMenuOpen((open) => !open)}
-            >
-              {libraryName} <span aria-hidden="true">▾</span>
-            </button>
-            {isMenuOpen && (
-              <div className="popover">
-                <LibraryList
-                  libraries={libraries.libraries}
-                  current={libraries.current}
-                  onOpen={(folder) => {
-                    setMenuOpen(false);
-                    onSwitch(folder);
-                  }}
-                />
-                <hr />
-                <button
-                  type="button"
-                  onClick={() => closeMenuAnd(onNewLibrary)}
-                >
-                  Open another folder…
-                </button>
-                <button
-                  type="button"
-                  onClick={() => closeMenuAnd(onLibrarySettings)}
-                >
-                  Library settings…
-                </button>
-                <button type="button" onClick={() => closeMenuAnd(onCopies)}>
-                  Copies…
-                </button>
-                <button type="button" onClick={() => closeMenuAnd(onModel)}>
-                  Model…
-                </button>
-                <button type="button" onClick={() => closeMenuAnd(onKeys)}>
-                  Keys…
-                </button>
-              </div>
-            )}
-          </div>
+          <Menu
+            className="library-button"
+            label={
+              <>
+                {libraryName} <span aria-hidden="true">▾</span>
+              </>
+            }
+            isOpen={isMenuOpen}
+            onOpenChange={setMenuOpen}
+          >
+            <LibraryList
+              libraries={libraries.libraries}
+              current={libraries.current}
+              onOpen={(folder) => {
+                setMenuOpen(false);
+                onSwitch(folder);
+              }}
+            />
+            <hr />
+            <MenuItem onSelect={() => closeMenuAnd(onNewLibrary)}>
+              Open another folder…
+            </MenuItem>
+            <MenuItem onSelect={() => closeMenuAnd(onLibrarySettings)}>
+              Library settings…
+            </MenuItem>
+            <MenuItem onSelect={() => closeMenuAnd(onCopies)}>Copies…</MenuItem>
+            <MenuItem onSelect={() => closeMenuAnd(onModel)}>Model…</MenuItem>
+            <MenuItem onSelect={() => closeMenuAnd(onKeys)}>Keys…</MenuItem>
+          </Menu>
 
           <nav className="filters" aria-label="Rating">
             {filters.map((option) => (
