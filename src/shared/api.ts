@@ -250,6 +250,7 @@ export interface LibraryStatus {
   filesInOnePlace: number;
   mirror: "not configured" | "disconnected" | "connected";
   mirrorProblem: string | null;
+  mirrorWaiting: number;
   activeImport: ImportProgress | null;
   backup: (TaskProgress & { waiting: number }) | null;
   exporting:

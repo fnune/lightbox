@@ -13,7 +13,7 @@ test("exports a picked photo at the target's size, and removes it once unpicked"
   await page.locator(".filters button", { hasText: "All" }).click();
   await page.locator(".cell", { hasText: "DSCF0001" }).click();
   await page.keyboard.press("p");
-  await page.getByRole("button", { name: "Activity" }).click();
+  await page.getByRole("button", { name: "Files" }).click();
   await page.getByRole("button", { name: "Export 1" }).click();
   await expect.poll(files).toEqual(["2027-01-03_10-00-00_DSCF0001.jpg"]);
   const exported = join(folder, "2027-01-03_10-00-00_DSCF0001.jpg");
@@ -24,7 +24,7 @@ test("exports a picked photo at the target's size, and removes it once unpicked"
   await page.keyboard.press("Escape");
   await page.locator(".cell", { hasText: "DSCF0001" }).click();
   await page.keyboard.press("u");
-  await page.getByRole("button", { name: "Activity" }).click();
+  await page.getByRole("button", { name: "Files" }).click();
   await page.getByRole("button", { name: "Remove 1" }).click();
   await expect.poll(files).toEqual([]);
 });

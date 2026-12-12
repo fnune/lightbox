@@ -16,6 +16,7 @@ interface ActivityProps {
   onOpenOneOff: () => void;
   onRefine: () => void;
   onAsk: () => void;
+  onSetUp: () => void;
 }
 
 export function isImporting(status: LibraryStatus | null): boolean {
@@ -25,11 +26,7 @@ export function isImporting(status: LibraryStatus | null): boolean {
 
 export function needsAttention(status: LibraryStatus | null): boolean {
   if (status === null) return false;
-  return (
-    isImporting(status) ||
-    status.cards.length > 0 ||
-    problems(status).length > 0
-  );
+  return problems(status).length > 0 || status.activeImport?.phase === "failed";
 }
 
 export function Activity({
@@ -41,12 +38,18 @@ export function Activity({
   onOpenOneOff,
   onRefine,
   onAsk,
+  onSetUp,
 }: ActivityProps) {
   const { activeImport, asking, backup, exporting, refining } = status;
   const importing = isImporting(status);
+  const setUp = (
+    <button type="button" className="quiet" onClick={onSetUp}>
+      Set up…
+    </button>
+  );
 
   return (
-    <aside className="activity" aria-label="Activity">
+    <aside className="activity" aria-label="Files">
       {problems(status).map((problem) => (
         <p key={problem} role="alert">
           {problem}
@@ -58,7 +61,11 @@ export function Activity({
           <header>
             <h3>Card</h3>
             <span className="row">
-              <button type="button" onClick={() => onOpenCard(card.path)}>
+              <button
+                type="button"
+                className="quiet"
+                onClick={() => onOpenCard(card.path)}
+              >
                 Open
               </button>
               {!importing && (
@@ -75,39 +82,56 @@ export function Activity({
           <Meter
             done={card.usedBytes}
             total={card.totalBytes}
-            label={`${size(card.usedBytes)} of ${size(card.totalBytes)}`}
+            label={`${size(card.usedBytes)} of ${size(card.totalBytes)} used`}
           />
         </section>
       ))}
 
       {activeImport && <ImportSection progress={activeImport} />}
 
-      <section>
-        <header>
-          <h3>This computer</h3>
-        </header>
-        <p>{describeSafety(status)}</p>
-      </section>
+      <Place title="This computer">{describeComputer(status)}</Place>
 
-      {status.mirror !== "not configured" && (
-        <section>
-          <header>
-            <h3>Second disk</h3>
-          </header>
-          <p>
-            {status.mirror === "connected"
-              ? "Connected"
-              : "Not connected. Copies wait for it"}
-          </p>
-        </section>
+      <Place
+        title="Second disk"
+        action={status.mirror === "not configured" ? setUp : null}
+      >
+        {describeMirror(status)}
+      </Place>
+
+      {backup ? (
+        <Place title="Backup">
+          {backup.isRunning && backup.total > 0 ? (
+            <Meter
+              done={backup.done}
+              total={backup.total}
+              label={`${backup.done} of ${plural(backup.total, "file")}`}
+            />
+          ) : backup.waiting > 0 ? (
+            `${plural(backup.waiting, "file")} to back up`
+          ) : (
+            "Up to date"
+          )}
+        </Place>
+      ) : (
+        <Place title="Backup" action={setUp}>
+          Not set up
+        </Place>
       )}
 
-      {(status.measuring.isRunning || status.measuring.waiting > 0) && (
-        <TaskSection
-          title="Measuring"
-          task={status.measuring}
-          idle="Every photo is measured"
+      {exporting ? (
+        <ExportSection
+          exporting={exporting}
+          onExport={onExport}
+          onOpen={onOpenExport}
         />
+      ) : (
+        <Place title="Exports" action={setUp}>
+          Not set up
+        </Place>
+      )}
+
+      {status.exportingOnce && (
+        <OneOffSection task={status.exportingOnce} onOpen={onOpenOneOff} />
       )}
 
       {asking &&
@@ -128,31 +152,12 @@ export function Activity({
           />
         )}
 
-      {backup && (
-        <TaskSection
-          title="Backup"
-          task={backup}
-          idle="Every file is backed up"
-        />
-      )}
-
-      {exporting && (
-        <ExportSection
-          exporting={exporting}
-          onExport={onExport}
-          onOpen={onOpenExport}
-        />
-      )}
-
-      {status.exportingOnce && (
-        <OneOffSection task={status.exportingOnce} onOpen={onOpenOneOff} />
-      )}
-
-      {refining && (
+      {refining && (refining.isRunning || refining.waiting > 0) && (
         <TaskSection
           title="AI edits"
           task={refining}
           idle="Every kept photo has its own edit"
+          waiting={`${plural(refining.waiting, "kept photo")} on the automatic edit`}
           action={
             refining.waiting > 0 && !refining.isRunning ? (
               <button type="button" onClick={onRefine}>
@@ -162,8 +167,65 @@ export function Activity({
           }
         />
       )}
+
+      <BackgroundWork status={status} />
     </aside>
   );
+}
+
+function Place({
+  title,
+  action = null,
+  children,
+}: {
+  title: string;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="place">
+      <header>
+        <h3>{title}</h3>
+        {action}
+      </header>
+      {typeof children === "string" ? <p>{children}</p> : children}
+    </section>
+  );
+}
+
+function BackgroundWork({ status }: { status: LibraryStatus }) {
+  const lines = [
+    status.reading.isRunning && status.reading.total > 0
+      ? `Reading camera details, ${status.reading.done} of ${status.reading.total}`
+      : null,
+    status.measuring.isRunning && status.measuring.total > 0
+      ? `Measuring, ${status.measuring.done} of ${plural(status.measuring.total, "photo")}`
+      : null,
+  ].filter((line) => line !== null);
+  if (lines.length === 0) return null;
+  return (
+    <footer className="background-work quiet">
+      {lines.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+    </footer>
+  );
+}
+
+function describeComputer(status: LibraryStatus): string {
+  if (status.files === 0) return "No files yet";
+  const files = plural(status.files, "file");
+  return status.filesInOnePlace === 0 || status.filesInOnePlace === status.files
+    ? files
+    : `${files}, ${status.filesInOnePlace} only here`;
+}
+
+function describeMirror(status: LibraryStatus): string {
+  if (status.mirror === "not configured") return "Not set up";
+  if (status.mirror === "disconnected") return "Not connected";
+  return status.mirrorWaiting > 0
+    ? `${plural(status.mirrorWaiting, "file")} to copy`
+    : "Up to date";
 }
 
 function ImportSection({ progress }: { progress: ImportProgress }) {
@@ -403,14 +465,4 @@ function problems(status: LibraryStatus): string[] {
     status.refining?.problem,
     status.asking?.problem,
   ].filter((problem): problem is string => typeof problem === "string");
-}
-
-function describeSafety(status: LibraryStatus): string {
-  if (status.files === 0) return "No files yet";
-  if (status.filesInOnePlace === 0) return "Every file has a second copy";
-  const files = `${plural(status.filesInOnePlace, "file")} ${status.filesInOnePlace === 1 ? "has" : "have"}`;
-  if (status.mirror === "not configured" && status.backup === null) {
-    return `${files} no second copy, because the profile has no second disk or backup. Keep them on the card.`;
-  }
-  return `${files} no second copy yet. Keep them on the card until they do.`;
 }

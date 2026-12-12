@@ -193,6 +193,7 @@ const baseStatus: LibraryStatus = {
   filesInOnePlace: 0,
   mirror: "connected",
   mirrorProblem: null,
+  mirrorWaiting: 0,
   activeImport: null,
   backup: null,
   exporting: null,
@@ -457,6 +458,7 @@ function ActivityExample({
         onOpenOneOff={ignore}
         onRefine={ignore}
         onAsk={ignore}
+        onSetUp={ignore}
       />
     </Example>
   );
@@ -774,13 +776,29 @@ export function Showcase() {
       </section>
 
       <section>
-        <h2>Activity</h2>
+        <h2>Files</h2>
         <p>
-          The panel behind the Activity button. Measuring and AI picks appear
-          only while there is something to do or report.
+          The panel behind the Files button: where the files are, in the order
+          they travel. Background work and AI steps appear only while there is
+          something to do.
         </p>
         <div className="examples">
           <ActivityExample title="Everything done" status={{}} />
+          <ActivityExample
+            title="Right after an import, nothing else set up"
+            status={{
+              files: 120,
+              filesInOnePlace: 120,
+              mirror: "not configured",
+              cards: [
+                {
+                  path: "/run/media/photographer/CARD",
+                  usedBytes: 13_000_000_000,
+                  totalBytes: 32_000_000_000,
+                },
+              ],
+            }}
+          />
           <ActivityExample
             title="Measuring after an import"
             status={{

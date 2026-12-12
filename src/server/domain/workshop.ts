@@ -22,6 +22,7 @@ import {
   type CopyRecords,
   fillBackup,
   fillMirror,
+  mirrorDestination,
 } from "./mirror.js";
 import { type RefinerDependencies, refine } from "./refiner.js";
 
@@ -110,6 +111,10 @@ export class Workshop {
       filesInOnePlace: inOnePlace,
       mirror: mirrorState,
       mirrorProblem: this.mirrorTask.progress.problem,
+      mirrorWaiting:
+        mirrorRoot === null
+          ? 0
+          : records.filesWithoutCopy(mirrorDestination).length,
       activeImport: this.importProgress,
       backup: backup && {
         ...this.backupTask.progress,

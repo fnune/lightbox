@@ -858,6 +858,14 @@ aside p {
   margin: 0;
 }
 
+.background-work {
+  display: grid;
+  gap: var(--space-1);
+  padding-top: var(--space-4);
+  border-top: var(--border);
+  font-size: var(--text-small);
+}
+
 .meter {
   display: grid;
   gap: var(--space-1);

@@ -19,7 +19,7 @@ test("asks the model for a pick after confirming, with the stored key", async ({
   await library.getByRole("button", { name: "Save" }).click();
   await expect(library).toBeHidden();
 
-  await page.getByRole("button", { name: "Activity" }).click();
+  await page.getByRole("button", { name: "Files" }).click();
   await page.getByRole("button", { name: "Ask AI" }).click();
   const confirm = page.getByRole("dialog", { name: /^Ask AI to pick in/ });
   await expect(confirm).toContainText("The provider bills each request.");

@@ -263,7 +263,7 @@ function ExportTargetsField({
       </button>
       <small>
         Picked photos are rendered with their edits into a folder per library
-        inside each export's folder, named by capture time. Export in Activity
+        inside each export's folder, named by capture time. Export in Files
         keeps them up to date. Point an export at a synced folder or an rclone
         mount to send it on.
       </small>

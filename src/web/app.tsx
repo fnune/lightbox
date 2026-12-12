@@ -962,7 +962,7 @@ function Workspace({
             data-attention={needsAttention(status) || undefined}
             onClick={() => setShowsActivity((shown) => !shown)}
           >
-            Activity
+            Files
           </button>
         </header>
         {showsFilters && editing === null && (
@@ -1065,6 +1065,7 @@ function Workspace({
               }}
               onOpenExport={(name) => void attempt(() => openExport(name))}
               onOpenOneOff={() => void attempt(openOneOffExport)}
+              onSetUp={onLibrarySettings}
               onRefine={() => {
                 const refining = status.refining;
                 if (!refining) return;
@@ -1274,6 +1275,6 @@ function notEditable(photo: PhotoView): string {
 function describeEmpty(photos: number, files: number): string {
   if (photos > 0) return "Nothing left here.";
   if (files === 0)
-    return "No photos yet. Insert a card and import it from Activity.";
+    return "No photos yet. Insert a card and import it from Files.";
   return `${plural(files, "file")}, but none Lightbox can show.`;
 }
