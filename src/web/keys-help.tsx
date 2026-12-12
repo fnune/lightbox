@@ -1,0 +1,74 @@
+import { useContext } from "react";
+import { type Action, actions, keysFor, keysLabel } from "../shared/keys";
+import { Modal } from "./dialogs";
+import { KeysContext } from "./shortcut";
+
+const sections: { title: string; note?: string; actions: Action[] }[] = [
+  {
+    title: "Rating",
+    note: "Pressed again, a rating key clears that rating. With Shift, it rates and moves to the next photo.",
+    actions: ["pick", "great", "reject", "clear"],
+  },
+  {
+    title: "Group",
+    note: "Alt acts on the group, measured against this frame, and only rates frames not yet rated. With Shift, it then moves to the next group.",
+    actions: ["pickOnly", "greatOnly", "rejectGroup", "clearGroup"],
+  },
+  {
+    title: "Moving",
+    actions: [
+      "previous",
+      "next",
+      "up",
+      "down",
+      "previousGroup",
+      "nextGroup",
+      "first",
+      "last",
+    ],
+  },
+  {
+    title: "Views",
+    note: "Pressed again, a view key returns to the view before.",
+    actions: ["grid", "loupe", "compare", "info"],
+  },
+  {
+    title: "Looking",
+    note: "Before only changes what you see. Turning the edit off is saved, and publishing uses it.",
+    actions: ["beforeAfter", "raw", "clipping", "editOnOff", "edit"],
+  },
+  { title: "History", actions: ["undo", "redo"] },
+];
+
+export function KeysHelp({ onClose }: { onClose: () => void }) {
+  const bindings = useContext(KeysContext);
+  return (
+    <Modal title="Keys" onClose={onClose}>
+      <div className="keys-help">
+        {sections.map((section) => (
+          <section key={section.title}>
+            <h3 className="keys-topic">{section.title}</h3>
+            {section.note && <p className="keys-note quiet">{section.note}</p>}
+            <table className="keys-table">
+              <tbody>
+                {section.actions.map((action) => (
+                  <tr key={action}>
+                    <td>{actions[action].label}</td>
+                    <td>
+                      <kbd>{keysLabel(keysFor(bindings, action))}</kbd>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        ))}
+      </div>
+      <div className="actions">
+        <button type="button" className="primary" onClick={onClose}>
+          Close
+        </button>
+      </div>
+    </Modal>
+  );
+}

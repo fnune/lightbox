@@ -49,6 +49,7 @@ export const actions = {
   raw: { label: "JPEG or RAW", keys: ["r"] },
   clipping: { label: "Clipping", keys: ["w"] },
   info: { label: "Info", keys: ["i"] },
+  help: { label: "All keys", keys: ["?"] },
   undo: { label: "Undo", keys: ["Mod+z"] },
   redo: { label: "Redo", keys: ["Mod+Shift+z"] },
 } as const satisfies Record<string, { label: string; keys: readonly string[] }>;

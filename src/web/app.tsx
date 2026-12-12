@@ -10,13 +10,7 @@ import type {
   SecretService,
 } from "../shared/api";
 import { clippingMask } from "../shared/exposure";
-import {
-  type Action,
-  actionFor,
-  chordOf,
-  keyLabel,
-  keysFor,
-} from "../shared/keys";
+import { type Action, actionFor, chordOf } from "../shared/keys";
 import { Activity, isImporting, needsAttention } from "./activity";
 import {
   deletePreset,
@@ -72,6 +66,8 @@ import {
 import { Dock, usePixels } from "./dock";
 import { Editor } from "./editor";
 import { Grid, verticalNeighbour } from "./grid";
+import { type Held, keyInMode, modeFor } from "./keybar";
+import { KeysHelp } from "./keys-help";
 import { KeysContext, Shortcut } from "./shortcut";
 import { plural } from "./wording";
 
@@ -324,6 +320,27 @@ function Workspace({
   const [currentId, setCurrentId] = useState<number | null>(null);
   const [view, setView] = useState<View>("loupe");
   const previousView = useRef<View>("grid");
+  const [held, setHeld] = useState<Held>({ alt: false, shift: false });
+  const [showsHelp, setShowsHelp] = useState(false);
+  const mode = modeFor(held);
+
+  useEffect(() => {
+    const track = (event: KeyboardEvent) =>
+      setHeld((current) =>
+        current.alt === event.altKey && current.shift === event.shiftKey
+          ? current
+          : { alt: event.altKey, shift: event.shiftKey },
+      );
+    const release = () => setHeld({ alt: false, shift: false });
+    window.addEventListener("keydown", track);
+    window.addEventListener("keyup", track);
+    window.addEventListener("blur", release);
+    return () => {
+      window.removeEventListener("keydown", track);
+      window.removeEventListener("keyup", track);
+      window.removeEventListener("blur", release);
+    };
+  }, []);
   const [showsBefore, setShowsBefore] = useState(false);
   const [showsRaw, setShowsRaw] = useState(false);
   const [showsClipping, setShowsClipping] = useState(false);
@@ -502,6 +519,7 @@ function Workspace({
 
   const perform = useCallback(
     (action: Action) => {
+      if (action === "help") return setShowsHelp(true);
       if (action === "undo") return void undoOrRedo("undo");
       if (action === "redo") return void undoOrRedo("redo");
       if (action === "next") return move(1);
@@ -587,7 +605,7 @@ function Workspace({
   );
 
   useEffect(() => {
-    if (editing || isDialogOpen || confirmingAsk) return;
+    if (editing || isDialogOpen || confirmingAsk || showsHelp) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.repeat) return;
       if (event.target instanceof HTMLInputElement) return;
@@ -818,47 +836,34 @@ function Workspace({
         )}
 
         <footer className="keybar" hidden={editing !== null}>
-          {(
-            [
-              "pick",
-              "great",
-              "reject",
-              "clear",
-              "pickOnly",
-              "compare",
-              "beforeAfter",
-              "raw",
-              "clipping",
-              "edit",
-            ] as Action[]
-          ).map((action) => (
+          {mode.name && (
+            <span className="mode">
+              <kbd>{mode.name}</kbd>
+            </span>
+          )}
+          {mode.entries.map(({ action, label }) => (
             <span key={action}>
-              <kbd>{keyLabel(keysFor(keys, action)[0] ?? "")}</kbd>
-              {hints[action]}
+              <kbd>{keyInMode(keys, action, held)}</kbd>
+              {label}
             </span>
           ))}
+          {mode.note && <span className="note">{mode.note}</span>}
+          {mode.name === null && (
+            <span className="modifiers">
+              <kbd>Shift</kbd>then next
+              <kbd>Alt</kbd>group
+            </span>
+          )}
           {current && showsBefore && (
             <span className="state">Showing before</span>
           )}
           {current && showsRawNow && <span className="state">Showing RAW</span>}
         </footer>
+        {showsHelp && <KeysHelp onClose={() => setShowsHelp(false)} />}
       </main>
     </KeysContext.Provider>
   );
 }
-
-const hints: Partial<Record<Action, string>> = {
-  pick: "Pick",
-  great: "Great",
-  reject: "Reject",
-  clear: "Clear",
-  compare: "Compare",
-  pickOnly: "Pick, reject the rest",
-  beforeAfter: "Before",
-  raw: "RAW",
-  clipping: "Clipping",
-  edit: "Edit",
-};
 
 function Stage({
   photo,
