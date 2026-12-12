@@ -176,6 +176,10 @@ export function Grid({
 
 function showWithCaption(cell: HTMLElement | null) {
   if (!cell) return;
+  const focused = document.activeElement;
+  if (focused !== cell && focused?.closest(".grid")) {
+    cell.focus({ preventScroll: true });
+  }
   const box = cell.closest<HTMLElement>(".group");
   const grid = cell.closest<HTMLElement>(".grid");
   const fits =
