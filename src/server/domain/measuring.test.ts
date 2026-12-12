@@ -8,6 +8,7 @@ const measurement: Measurement = {
   anisotropy: 1,
   blurAngle: 0,
   noise: 1,
+  noiseFloor: 0,
   highlights: 0,
   shadows: 0,
   faces: [],

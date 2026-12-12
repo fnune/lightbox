@@ -3,7 +3,7 @@ import {
   directionalEnergy,
   type Luminance,
   laplacianVariance,
-  noiseSigma,
+  measureNoise,
   wholeFrame,
 } from "./image-measures.js";
 
@@ -86,14 +86,35 @@ describe("directionalEnergy", () => {
   });
 });
 
-describe("noiseSigma", () => {
+describe("measureNoise", () => {
   it("estimates added noise from flat areas, not from edges", () => {
+    const squares = (x: number, y: number) =>
+      (Math.floor(x / 48) + Math.floor(y / 48)) % 2 === 0 ? 40 : 200;
     const next = random(7);
-    const noisy = image((x, y) => checkers(x, y) + (next() - 0.5) * 2 * 12);
-    const clean = noiseSigma(sharp);
-    const estimate = noiseSigma(noisy);
+    const noisy = image((x, y) => squares(x, y) + (next() - 0.5) * 2 * 12);
+    const clean = measureNoise(image(squares)).sigma;
+    const estimate = measureNoise(noisy).sigma;
     expect(clean).toBeLessThan(1);
     expect(estimate).toBeGreaterThan(4);
     expect(estimate).toBeLessThan(10);
+  });
+
+  it("measures the detail that noise alone adds, so it is not taken for sharpness", () => {
+    const next = random(13);
+    const noisy = image((x, y) => checkers(x, y) + (next() - 0.5) * 2 * 30);
+    const { floor } = measureNoise(noisy);
+    const quiet = laplacianVariance(sharp, wholeFrame(sharp));
+    const grainy = laplacianVariance(noisy, wholeFrame(noisy));
+    expect(grainy - floor).toBeLessThan(quiet * 1.5);
+  });
+
+  it("does not underestimate heavy noise by picking its quietest pixels", () => {
+    const next = random(11);
+    const amplitude = 40;
+    const noisy = image(() => 128 + (next() - 0.5) * 2 * amplitude);
+    expect(measureNoise(noisy).sigma).toBeCloseTo(
+      amplitude / Math.sqrt(3),
+      -0.5,
+    );
   });
 });

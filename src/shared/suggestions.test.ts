@@ -9,6 +9,7 @@ function measured(changes: Partial<Measurement>): Measurement {
     anisotropy: 1,
     blurAngle: 0,
     noise: 2,
+    noiseFloor: 0,
     highlights: 0,
     shadows: 0,
     faces: [],
@@ -65,7 +66,7 @@ describe("suggest", () => {
   });
 
   it("does not take noise for detail", () => {
-    const noisy = measured({ sharpness: 1500, noise: 7 });
+    const noisy = measured({ sharpness: 1500, noise: 7, noiseFloor: 1000 });
     expect(detailBeyondNoise(noisy)).toBeLessThan(1000);
     expect(suggest(group(noisy, measured({})))?.photoId).toBe(2);
   });

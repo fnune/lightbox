@@ -10,7 +10,7 @@ import {
   directionalEnergy,
   type Luminance,
   laplacianVariance,
-  noiseSigma,
+  measureNoise,
   type Region,
   wholeFrame,
 } from "./image-measures.js";
@@ -104,12 +104,14 @@ export function createMeasurer(
           : wholeFrame(luminance);
       const { anisotropy, weakestAngle } = directionalEnergy(luminance, region);
       const { highlights, shadows } = clippedShares(rgb, 3);
+      const noise = measureNoise(luminance);
       return {
         sharpness: subject?.sharpness ?? laplacianVariance(luminance, region),
         region: subject ? "faces" : focus ? "focus" : "frame",
         anisotropy: Math.min(largestAnisotropy, anisotropy),
         blurAngle: weakestAngle,
-        noise: noiseSigma(luminance),
+        noise: noise.sigma,
+        noiseFloor: noise.floor,
         highlights,
         shadows,
         faces,

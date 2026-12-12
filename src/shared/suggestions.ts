@@ -7,7 +7,6 @@ export const acceptableClipping = 0.02;
 export const clippingWeight = 2;
 export const noiseWeight = 0.1;
 const noiseFloor = 0.5;
-const laplacianNoiseGain = 20;
 
 export interface Suggestion {
   photoId: number;
@@ -23,8 +22,11 @@ export interface Scored {
 
 type Quality = "sharpness" | "steadiness" | "exposure" | "quietness";
 
-export function detailBeyondNoise({ sharpness, noise }: Measurement): number {
-  return Math.max(0, sharpness - laplacianNoiseGain * noise * noise);
+export function detailBeyondNoise({
+  sharpness,
+  noiseFloor,
+}: Measurement): number {
+  return Math.max(0, sharpness - noiseFloor);
 }
 
 export function typicalNoise(noises: number[]): number {

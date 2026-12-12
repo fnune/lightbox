@@ -61,6 +61,7 @@ function measured(changes: Partial<Measurement>): Measurement {
     anisotropy: 1,
     blurAngle: 0,
     noise: 2,
+    noiseFloor: 0,
     highlights: 0,
     shadows: 0,
     faces: [],
@@ -71,11 +72,15 @@ function measured(changes: Partial<Measurement>): Measurement {
 
 describe("groups", () => {
   const burst = [
-    { ...photo(1, null), group: 1, measurement: measured({ sharpness: 580 }) },
+    {
+      ...photo(1, null),
+      group: 1,
+      measurement: measured({ sharpness: 580, noiseFloor: 80 }),
+    },
     {
       ...photo(2, null),
       group: 1,
-      measurement: measured({ noise: 4, anisotropy: 9 }),
+      measurement: measured({ noise: 4, noiseFloor: 320, anisotropy: 9 }),
       suggested: { reason: "Sharpest of 2", closeCall: false },
     },
     { ...photo(3, null), group: 3, measurement: measured({}) },

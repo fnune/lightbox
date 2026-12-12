@@ -105,52 +105,66 @@ export function directionalEnergy(
 
 const flatShare = 0.5;
 
-export function noiseSigma(image: Luminance): number {
+const noiseBlock = 16;
+
+export interface Noise {
+  sigma: number;
+  floor: number;
+}
+
+export function measureNoise(image: Luminance): Noise {
   const { data, width, height } = image;
-  const responses: { flatness: number; response: number }[] = [];
-  for (let y = 1; y < height - 1; y += 2) {
-    for (let x = 1; x < width - 1; x += 2) {
-      const at = (dx: number, dy: number) =>
-        data[(y + dy) * width + x + dx] ?? 0;
-      const response =
-        at(-1, -1) -
-        2 * at(0, -1) +
-        at(1, -1) -
-        2 * at(-1, 0) +
-        4 * at(0, 0) -
-        2 * at(1, 0) +
-        at(-1, 1) -
-        2 * at(0, 1) +
-        at(1, 1);
-      const gradientX =
-        at(1, -1) +
-        2 * at(1, 0) +
-        at(1, 1) -
-        at(-1, -1) -
-        2 * at(-1, 0) -
-        at(-1, 1);
-      const gradientY =
-        at(-1, 1) +
-        2 * at(0, 1) +
-        at(1, 1) -
-        at(-1, -1) -
-        2 * at(0, -1) -
-        at(1, -1);
-      responses.push({
-        flatness: Math.abs(gradientX) + Math.abs(gradientY),
-        response: Math.abs(response),
+  const blocks: { flatness: number; response: number; floor: number }[] = [];
+  const pixels = noiseBlock * noiseBlock;
+  for (let top = 1; top + noiseBlock < height; top += noiseBlock) {
+    for (let left = 1; left + noiseBlock < width; left += noiseBlock) {
+      let flatness = 0;
+      let response = 0;
+      let sum = 0;
+      let sumOfSquares = 0;
+      for (let y = top; y < top + noiseBlock; y += 1) {
+        for (let x = left; x < left + noiseBlock; x += 1) {
+          const at = (dx: number, dy: number) =>
+            data[(y + dy) * width + x + dx] ?? 0;
+          response += Math.abs(
+            at(-1, -1) -
+              2 * at(0, -1) +
+              at(1, -1) -
+              2 * at(-1, 0) +
+              4 * at(0, 0) -
+              2 * at(1, 0) +
+              at(-1, 1) -
+              2 * at(0, 1) +
+              at(1, 1),
+          );
+          const laplacian =
+            at(-1, 0) + at(1, 0) + at(0, -1) + at(0, 1) - 4 * at(0, 0);
+          sum += laplacian;
+          sumOfSquares += laplacian * laplacian;
+          flatness +=
+            Math.abs(at(1, 0) - at(-1, 0)) + Math.abs(at(0, 1) - at(0, -1));
+        }
+      }
+      const mean = sum / pixels;
+      blocks.push({
+        flatness,
+        response: response / pixels,
+        floor: sumOfSquares / pixels - mean * mean,
       });
     }
   }
-  if (responses.length === 0) return 0;
-  responses.sort((a, b) => a.flatness - b.flatness);
-  const flat = responses.slice(
+  if (blocks.length === 0) return { sigma: 0, floor: 0 };
+  blocks.sort((a, b) => a.flatness - b.flatness);
+  const flat = blocks.slice(
     0,
-    Math.max(1, Math.floor(responses.length * flatShare)),
+    Math.max(1, Math.floor(blocks.length * flatShare)),
   );
-  const mean =
-    flat.reduce((total, { response }) => total + response, 0) / flat.length;
-  return (Math.sqrt(Math.PI / 2) * mean) / 6;
+  const average = (value: (block: (typeof flat)[number]) => number) =>
+    flat.reduce((total, block) => total + value(block), 0) / flat.length;
+  return {
+    sigma: (Math.sqrt(Math.PI / 2) * average((block) => block.response)) / 6,
+    floor: average((block) => block.floor),
+  };
 }
 
 const hashColumns = 9;

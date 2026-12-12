@@ -51,6 +51,7 @@ describe("SqliteLibrary", () => {
       anisotropy: 1.2,
       blurAngle: 0,
       noise: 2,
+      noiseFloor: 0,
       highlights: 0.01,
       shadows: 0,
       faces: [],
