@@ -34,6 +34,7 @@ const showsBelow = 0.97;
 const cloneBelow = 0.5;
 const cloneFully = 0.25;
 const lowestTransmission = 0.05;
+const plainBelow = 0.03;
 
 export type ApertureGroup = "wide" | "middle" | "narrow";
 const groupOrder: ApertureGroup[] = ["wide", "middle", "narrow"];
@@ -146,6 +147,58 @@ function ringLevels(
 function isClipped(levels: number[]): boolean {
   const level = lumaOf(levels);
   return level <= clipped.below || level >= clipped.above;
+}
+
+function isPlain(pixels: HealablePixels, place: Place): boolean {
+  if (!reaches(pixels, place, place.radius * edgeRing.to)) return false;
+  const stride = strideOf(place.radius);
+  const outer = Math.ceil(place.radius * edgeRing.to);
+  const points: [number, number, number][] = [];
+  for (let dy = -outer; dy <= outer; dy += stride) {
+    for (let dx = -outer; dx <= outer; dx += stride) {
+      const distance = Math.hypot(dx, dy);
+      if (
+        distance < place.radius * ringStart ||
+        distance > place.radius * edgeRing.to
+      )
+        continue;
+      points.push([dx, dy, pixelLuma(pixels, place.cx + dx, place.cy + dy)]);
+    }
+  }
+  if (points.length < 8) return false;
+  let sumX = 0;
+  let sumY = 0;
+  let sumZ = 0;
+  for (const [x, y, z] of points) {
+    sumX += x;
+    sumY += y;
+    sumZ += z;
+  }
+  const count = points.length;
+  const meanX = sumX / count;
+  const meanY = sumY / count;
+  const meanZ = sumZ / count;
+  if (meanZ <= 0) return false;
+  let xx = 0;
+  let yy = 0;
+  let xy = 0;
+  let xz = 0;
+  let yz = 0;
+  for (const [x, y, z] of points) {
+    const [u, v, w] = [x - meanX, y - meanY, z - meanZ];
+    xx += u * u;
+    yy += v * v;
+    xy += u * v;
+    xz += u * w;
+    yz += v * w;
+  }
+  const determinant = xx * yy - xy * xy;
+  const slopeX = determinant === 0 ? 0 : (xz * yy - yz * xy) / determinant;
+  const slopeY = determinant === 0 ? 0 : (yz * xx - xz * xy) / determinant;
+  const deviations = points.map(([x, y, z]) =>
+    Math.abs(z - meanZ - slopeX * (x - meanX) - slopeY * (y - meanY)),
+  );
+  return (median(deviations) * 1.4826) / meanZ <= plainBelow;
 }
 
 function pixelLuma(pixels: HealablePixels, x: number, y: number): number {
@@ -268,7 +321,7 @@ function widthOfShadow(
       cy: base.cy + Math.round(shift[1] * base.radius),
       radius: base.radius,
     };
-    if (!reaches(sample.pixels, place, place.radius * edgeRing.to)) continue;
+    if (!isPlain(sample.pixels, place)) continue;
     const ring = ringLevels(sample.pixels, place, edgeRing.from, edgeRing.to);
     if (ring === null || isClipped(ring)) continue;
     const sums = new Array<number>(edgeBins).fill(0);
@@ -304,9 +357,13 @@ function widthOfShadow(
   return Math.min(radiusScale.max, Math.max(radiusScale.min, edge));
 }
 
-export function snapDust(samples: DustSample[], spot: Spot): Spot {
-  const first = samples[0];
+export function snapDust(all: DustSample[], spot: Spot): Spot {
+  const first = all[0];
   if (!first) return spot;
+  const samples = all.filter((sample) =>
+    isPlain(sample.pixels, placeOf(sample, spot)),
+  );
+  if (samples.length === 0) return spot;
   const coarse = darkestShift(samples, spot, [0, 0], snapReach, coarseStep);
   if (coarse === null || coarse.score > snapGain) return spot;
   const fine =
@@ -334,7 +391,7 @@ function filled(values: number[]): number[] {
 function measureOne(sample: DustSample, spot: Spot): number[][] | null {
   const place = placeOf(sample, spot);
   const { pixels } = sample;
-  if (!reaches(pixels, place, place.radius * ringEnd)) return null;
+  if (!isPlain(pixels, place)) return null;
   const ring = ringLevels(pixels, place, ringStart, ringEnd);
   if (ring === null || isClipped(ring)) return null;
   const sums = [0, 1, 2].map(() => new Array<number>(profileBins).fill(0));
@@ -401,10 +458,10 @@ export function measureProfile(samples: DustSample[], spot: Spot): DustProfile {
   };
 }
 
-export function transmissionFor(
+function groupFor(
   profile: DustProfile,
   aperture: number | null,
-): number[][] | null {
+): DustGroup | null {
   const own = apertureGroup(aperture);
   if (own !== null) {
     const ownIndex = groupOrder.indexOf(own);
@@ -415,10 +472,21 @@ export function transmissionFor(
     );
     for (const name of byDistance) {
       const group = profile.groups[name];
-      if (group && group.photos >= minimumGroup) return group.transmission;
+      if (group && group.photos >= minimumGroup) return group;
     }
   }
-  return profile.all?.transmission ?? null;
+  return profile.all;
+}
+
+export function transmissionFor(
+  profile: DustProfile,
+  aperture: number | null,
+): number[][] | null {
+  const group = groupFor(profile, aperture);
+  if (group === null) return null;
+  if (group.photos < minimumGroup && !showsDust(group.transmission))
+    return null;
+  return group.transmission;
 }
 
 export function showsDust(transmission: number[][] | null): boolean {

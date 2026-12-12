@@ -75,12 +75,24 @@ function sameSpot(a: Spot, b: Spot): boolean {
   return a.x === b.x && a.y === b.y && a.radius === b.radius;
 }
 
+export const dustMethod = 2;
+
+function isStale(measurement: DustMeasurement | null): boolean {
+  if (measurement === null) return false;
+  try {
+    return JSON.parse(measurement.stamp)[0] !== dustMethod;
+  } catch {
+    return true;
+  }
+}
+
 export function stampOf(
   record: Pick<DustRecord, "from" | "to" | "spots">,
   photos: DustPhoto[],
 ): string {
   const ids = photos.reduce((sum, { id }) => sum + id, 0);
   return JSON.stringify([
+    dustMethod,
     record.from,
     record.to,
     record.spots.map(({ x, y, radius }) => [x, y, radius]),
@@ -257,7 +269,8 @@ export class SensorDust {
         );
         const stamp = stampOf(record, photos);
         const current = this.records.dustMeasurement(record.id);
-        const unsnapped = record.spots.some(({ snapped }) => !snapped);
+        const unsnapped =
+          isStale(current) || record.spots.some(({ snapped }) => !snapped);
         if (!unsnapped && current?.stamp === stamp) continue;
         if (this.failed.get(record.id) === stamp) continue;
         try {
@@ -279,11 +292,16 @@ export class SensorDust {
     photos: DustPhoto[],
     previous: DustMeasurement | null,
   ): Promise<void> {
+    const stale = isStale(previous);
     const measured: MeasuredSpot[] = [];
     for (const spot of record.spots) {
       const { x, y, radius } = spot;
       measured.push(
-        await this.measurer.measure({ x, y, radius }, photos, !spot.snapped),
+        await this.measurer.measure(
+          { x, y, radius },
+          photos,
+          stale || !spot.snapped,
+        ),
       );
     }
     const latest = this.records

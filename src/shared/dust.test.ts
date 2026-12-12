@@ -146,12 +146,12 @@ describe("measureProfile", () => {
     radius: 0.04,
   };
 
-  it("matches the transmission that was applied, whatever the scene", () => {
+  it("matches the transmission that was applied, measured on plain backgrounds", () => {
     const profile = measureProfile(
       sampled(all.map((scene) => photo(scene))),
       snapped,
     );
-    expect(profile.photos).toBe(all.length);
+    expect(profile.photos).toBe(6);
     const radius = snapped.radius * width;
     for (const row of profile.all?.transmission ?? []) {
       row.forEach((value, bin) => {
@@ -188,8 +188,9 @@ describe("measureProfile", () => {
     const sharp = (distance: number) => (distance < 5 ? 0.6 : 1);
     const blur = (distance: number) =>
       distance < 10 ? 1 - 0.05 * (1 - distance / 10) : 1;
-    const wide = all.slice(0, 5).map((scene) => photo(scene, blur));
-    const narrow = all.slice(5, 10).map((scene) => photo(scene, sharp));
+    const plain = all.slice(0, 5);
+    const wide = plain.map((scene) => photo(scene, blur));
+    const narrow = plain.map((scene) => photo(scene, sharp));
     const profile = measureProfile(
       sampled(
         [...wide, ...narrow],
@@ -340,5 +341,57 @@ describe("windowAround", () => {
     );
     expect(sample?.pixels.width).toBeLessThan(width);
     expect(sample?.aperture).toBe(5.6);
+  });
+});
+
+describe("a day with few plain backgrounds", () => {
+  const sky = [
+    () => 140,
+    () => 150,
+    (x: number) => 120 + x / 8,
+    (_: number, y: number) => 170 - y / 6,
+    () => 160,
+    (x: number, y: number) => 130 + x / 10 + y / 12,
+  ];
+  const busy = Array.from(
+    { length: 60 },
+    (_, index) => (x: number, y: number) =>
+      60 +
+      40 * Math.sin(x * 0.7 + index) * Math.cos(y * 0.5 - index) +
+      4 * noiseAt(x + index, y),
+  );
+  const samples = sampled(
+    [...sky, ...busy].map((scene) => photo(scene)),
+    [...sky, ...busy].map(() => 8),
+  );
+
+  it("measures the dust from the plain backgrounds alone", () => {
+    const profile = measureProfile(samples, {
+      x: truth.x / (width - 1),
+      y: truth.y / (height - 1),
+      radius: trueRadius / width,
+    });
+    expect(profile.photos).toBe(sky.length);
+    const centre = transmissionFor(profile, 8)?.[0]?.[0] ?? 1;
+    expect(centre).toBeGreaterThan(0.66);
+    expect(centre).toBeLessThan(0.76);
+  });
+
+  it("still snaps to the dust among busy photos", () => {
+    const snapped = snapDust(samples, marked);
+    expect(Math.abs(snapped.x * (width - 1) - truth.x)).toBeLessThan(2.5);
+    expect(Math.abs(snapped.y * (height - 1) - truth.y)).toBeLessThan(2.5);
+  });
+
+  it("clones the spot instead of deciding there is no dust from too few photos", () => {
+    const thin: DustProfile = {
+      photos: 2,
+      all: {
+        photos: 2,
+        transmission: [0, 1, 2].map(() => Array(profileBins).fill(1)),
+      },
+      groups: {},
+    };
+    expect(transmissionFor(thin, 8)).toBeNull();
   });
 });

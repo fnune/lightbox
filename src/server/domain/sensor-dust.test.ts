@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { profileBins } from "../../shared/dust.js";
+import { minimumGroup, profileBins } from "../../shared/dust.js";
 import type { Spot } from "../../shared/edit.js";
 import {
   covers,
@@ -181,6 +181,22 @@ describe("sensor dust", () => {
     ]);
   });
 
+  it("measures and snaps again a spot measured by an earlier method", async () => {
+    const { dust, records, measurer } = setUp();
+    dust.mark(1, { spots: [spot], ...span });
+    await dust.refresh();
+    const [id, measurement] = [...records.measurements][0] ?? [];
+    if (id === undefined || !measurement) throw new Error("Not measured.");
+    const earlier = JSON.parse(measurement.stamp).slice(1);
+    records.measurements.set(id, {
+      ...measurement,
+      stamp: JSON.stringify(earlier),
+    });
+    await dust.refresh();
+    expect(measurer.calls).toHaveLength(2);
+    expect(measurer.calls[1]).toMatchObject({ spot: snapped, snaps: true });
+  });
+
   it("drops a measurement made for spots that changed meanwhile", async () => {
     const { dust, records, measurer } = setUp();
     let release = () => {};
@@ -211,6 +227,7 @@ describe("sensor dust", () => {
           ...profile,
           all: profile.all && {
             ...profile.all,
+            photos: minimumGroup,
             transmission: flat.map((row) => row.map(() => 1)),
           },
         },
