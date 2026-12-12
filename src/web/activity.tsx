@@ -367,7 +367,7 @@ function describeSafety(status: LibraryStatus): string {
   if (status.filesInOnePlace === 0) return "Every file has a second copy";
   const files = `${plural(status.filesInOnePlace, "file")} ${status.filesInOnePlace === 1 ? "has" : "have"}`;
   if (status.mirror === "not configured" && status.backup === null) {
-    return `${files} no second copy, because the profile has no second disk or backup. Keep them on the card`;
+    return `${files} no second copy, because the profile has no second disk or backup. Keep them on the card.`;
   }
-  return `${files} no second copy yet. Keep them on the card until they do`;
+  return `${files} no second copy yet. Keep them on the card until they do.`;
 }

@@ -145,7 +145,7 @@ export async function exportAll(
   for (const { target, plan } of plans) {
     if (!(await dependencies.files.exists(target.root))) {
       problems.push(
-        `${target.name}: ${target.root} is not there. Connect it and export again`,
+        `${target.name}: ${target.root} is not there. Connect it and export again.`,
       );
       done += plan.writes.length + plan.removals.length;
       continue;
@@ -196,7 +196,7 @@ async function exportPhoto(
     expected: previous?.fileName === fileName ? previous.sha256 : null,
   });
   if ("conflict" in written) {
-    return `${fileName} was changed outside Lightbox, so it was left as it is. Move it away to export it again`;
+    return `${fileName} was changed outside Lightbox, so it was left as it is. Move it away to export it again.`;
   }
   if (previous !== null && previous.fileName !== fileName) {
     await removeExport(target, previous, { records, files });
@@ -220,7 +220,7 @@ async function removeExport(
   records.forgetExport(target.name, record.photoId);
   if (current === null) return null;
   if (current !== record.sha256) {
-    return `${record.fileName} was changed outside Lightbox, so it was kept`;
+    return `${record.fileName} was changed outside Lightbox, so it was kept.`;
   }
   await files.remove(path);
   return null;
