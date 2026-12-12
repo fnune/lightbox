@@ -4,10 +4,11 @@ import sharp from "sharp";
 import {
   type Edit,
   luma,
+  type Spot,
   straightenedScale,
   toneTables,
 } from "../../shared/edit.js";
-import { healSpots } from "../../shared/healing.js";
+import { dustShows, healSpots } from "../../shared/healing.js";
 import { orientedSpots } from "../../shared/orientation.js";
 
 const run = promisify(execFile);
@@ -36,8 +37,9 @@ export async function renderEdit(
   edit: Edit,
   quality: number,
   longestSide: number | null = null,
+  knownOrientation: number | null = null,
 ): Promise<Buffer> {
-  const orientation = await orientationOf(source);
+  const orientation = knownOrientation ?? (await orientationOf(source));
   const decoded = sharp(source).rotate();
   const kept = Math.min(edit.crop?.width ?? 1, edit.crop?.height ?? 1);
   const enough =
@@ -124,6 +126,37 @@ export async function renderEdit(
     .withIccProfile("srgb")
     .jpeg({ quality, chromaSubsampling: "4:4:4" })
     .toBuffer();
+}
+
+const dustAnalysisSide = 1200;
+
+export async function visibleDust(
+  source: string,
+  dust: Spot[],
+): Promise<Spot[]> {
+  if (dust.length === 0) return [];
+  const orientation = await orientationOf(source);
+  const { data, info } = await sharp(source)
+    .rotate()
+    .resize(dustAnalysisSide, dustAnalysisSide, {
+      fit: "inside",
+      withoutEnlargement: true,
+    })
+    .toColourspace("srgb")
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const pixels = {
+    data,
+    width: info.width,
+    height: info.height,
+    channels: 3,
+  } as const;
+  const oriented = orientedSpots(dust, orientation, pixels);
+  return dust.filter((_, index) => {
+    const spot = oriented[index];
+    return spot !== undefined && dustShows(pixels, spot);
+  });
 }
 
 export async function orientationOf(source: string): Promise<number> {

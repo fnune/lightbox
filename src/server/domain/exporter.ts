@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import type { Coordinates } from "../../shared/coordinates.js";
-import { type Edit, isUntouched } from "../../shared/edit.js";
+import { type Edit, isUntouched, type Spot } from "../../shared/edit.js";
 import { timedName } from "../../shared/photo-name.js";
 import type { Report } from "./background-task.js";
 
@@ -39,6 +39,7 @@ export interface ExportRecords {
 export interface ExportWrite {
   jpegPath: string;
   edit: Edit;
+  dust: Spot[];
   longestSide: number | null;
   quality: number;
   isGreat: boolean;
@@ -62,6 +63,7 @@ export interface ExporterDependencies {
   files: ExportFiles;
   editFor(photoId: number): Promise<Edit>;
   knownEdit(photoId: number): Edit | null;
+  dustFor(photoId: number): Spot[];
 }
 
 export interface ExportPlan {
@@ -78,6 +80,7 @@ export function contentsOf(
   target: ExportTarget,
   isGreat: boolean,
   location: Coordinates | null,
+  dust: Spot[],
 ): string {
   return JSON.stringify({
     edit: isUntouched(edit) ? null : edit,
@@ -85,14 +88,15 @@ export function contentsOf(
     quality: target.quality,
     isGreat,
     location: location ?? undefined,
+    dust: dust.length === 0 ? undefined : dust,
   });
 }
 
 export function planExport(
   target: ExportTarget,
-  dependencies: Pick<ExporterDependencies, "records" | "knownEdit">,
+  dependencies: Pick<ExporterDependencies, "records" | "knownEdit" | "dustFor">,
 ): ExportPlan {
-  const { records, knownEdit } = dependencies;
+  const { records, knownEdit, dustFor } = dependencies;
   const photos = records.exportablePhotos();
   const previous = new Map(
     records
@@ -109,7 +113,13 @@ export function planExport(
         edit === null ||
         record.fileName !== fileNameOf(photo) ||
         record.contents !==
-          contentsOf(edit, target, photo.isGreat, photo.location)
+          contentsOf(
+            edit,
+            target,
+            photo.isGreat,
+            photo.location,
+            dustFor(photo.id),
+          )
       );
     }),
     removals: [...previous.values()].filter(
@@ -181,9 +191,10 @@ export async function exportAll(
 async function exportPhoto(
   target: ExportTarget,
   photo: ExportablePhoto,
-  { records, files, editFor }: ExporterDependencies,
+  { records, files, editFor, dustFor }: ExporterDependencies,
 ): Promise<string | null> {
   const edit = await editFor(photo.id);
+  const dust = dustFor(photo.id);
   const fileName = fileNameOf(photo);
   const previous =
     records
@@ -192,6 +203,7 @@ async function exportPhoto(
   const written = await files.write({
     jpegPath: photo.jpegPath,
     edit,
+    dust,
     longestSide: target.longestSide,
     quality: target.quality,
     isGreat: photo.isGreat,
@@ -208,7 +220,7 @@ async function exportPhoto(
   records.recordExport(target.name, {
     photoId: photo.id,
     fileName,
-    contents: contentsOf(edit, target, photo.isGreat, photo.location),
+    contents: contentsOf(edit, target, photo.isGreat, photo.location, dust),
     sha256: written.sha256,
   });
   return null;
@@ -239,7 +251,11 @@ export interface OneOffExport {
 
 export async function exportOnce(
   request: OneOffExport,
-  { files, editFor }: Pick<ExporterDependencies, "files" | "editFor">,
+  {
+    files,
+    editFor,
+    dustFor,
+  }: Pick<ExporterDependencies, "files" | "editFor" | "dustFor">,
   report: Report,
 ): Promise<void> {
   if (!(await files.exists(request.folder))) {
@@ -255,6 +271,7 @@ export async function exportOnce(
       const written = await files.write({
         jpegPath: photo.jpegPath,
         edit: await editFor(photo.id),
+        dust: dustFor(photo.id),
         longestSide: request.longestSide,
         quality: request.quality,
         isGreat: photo.isGreat,

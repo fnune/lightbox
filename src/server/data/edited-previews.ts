@@ -22,6 +22,7 @@ export type RenderEdit = (
   source: string,
   edit: Edit,
   longestSide: number | null,
+  orientation: number,
 ) => Promise<Buffer>;
 
 export function cacheName(
@@ -49,13 +50,19 @@ export class EditedPreviews {
     source: string,
     edit: Edit,
     size: PreviewSize,
+    orientation = 1,
   ): Promise<Buffer> {
     const name = cacheName(photoId, size, edit);
     const current = this.rendering.get(name);
     if (current) return current;
-    const started = this.load(name, photoId, source, edit, size).finally(() =>
-      this.rendering.delete(name),
-    );
+    const started = this.load(
+      name,
+      photoId,
+      source,
+      edit,
+      size,
+      orientation,
+    ).finally(() => this.rendering.delete(name));
     this.rendering.set(name, started);
     return started;
   }
@@ -66,10 +73,16 @@ export class EditedPreviews {
     source: string,
     edit: Edit,
     size: PreviewSize,
+    orientation: number,
   ): Promise<Buffer> {
     const target = join(this.directory, name);
     if (await exists(target)) return readFile(target);
-    const contents = await this.render(source, edit, longestSides[size]);
+    const contents = await this.render(
+      source,
+      edit,
+      longestSides[size],
+      orientation,
+    );
     await mkdir(this.directory, { recursive: true });
     const partial = `${target}.partial`;
     await writeFile(partial, contents);

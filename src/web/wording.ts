@@ -155,3 +155,13 @@ export function gapLabel(
   }
   return `Taken ${span} after ${count === 1 ? "this one" : "the last of these"}`;
 }
+
+export function dustLine(
+  spots: number,
+  coverage: { healed: number; photos: number } | null,
+): string {
+  const marked = `Sensor dust: ${plural(spots, "spot")}`;
+  return coverage === null
+    ? marked
+    : `${marked}, healed in ${coverage.healed} of ${plural(coverage.photos, "photo")}`;
+}

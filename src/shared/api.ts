@@ -1,6 +1,14 @@
 import { z } from "zod";
 import type { Coordinates } from "./coordinates.js";
-import { type Edit, type EditSource, editSchema, toneSchema } from "./edit.js";
+import {
+  type Edit,
+  type EditSource,
+  editSchema,
+  maxSpots,
+  type Spot,
+  spotSchema,
+  toneSchema,
+} from "./edit.js";
 import type { KeyBindings } from "./keys.js";
 import type { Measurement } from "./measurements.js";
 import type { ModelAnswer, Suggestion } from "./suggestions.js";
@@ -158,6 +166,34 @@ export interface PhotoDetails {
   focalLength: number | null;
   latitude: number | null;
   longitude: number | null;
+}
+
+const daySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+export const dustRequestSchema = z
+  .object({
+    spots: z.array(spotSchema).max(maxSpots),
+    from: daySchema,
+    to: daySchema,
+  })
+  .refine(({ from, to }) => from <= to, "The span ends before it starts");
+export type DustRequest = z.infer<typeof dustRequestSchema>;
+
+export const leaveDustRequestSchema = z.object({ leave: z.boolean() });
+
+export interface PhotoDust {
+  camera: string | null;
+  spots: Spot[];
+  applied: Spot[];
+  leaves: boolean;
+  from: string | null;
+  to: string | null;
+  photos: number;
+}
+
+export interface DustCoverage {
+  photos: number;
+  healed: number;
 }
 
 export const editChatSchema = z

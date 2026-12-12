@@ -1,13 +1,17 @@
 import type { PhotoDetails } from "../../shared/api.js";
 import type { Report } from "./background-task.js";
 
+export interface ReadDetails extends PhotoDetails {
+  serial: string | null;
+}
+
 export interface DetailRecords {
   undetailed(): { id: number; path: string }[];
-  saveDetails(photoId: number, details: PhotoDetails): void;
+  saveDetails(photoId: number, details: ReadDetails): void;
 }
 
 export interface DetailsReader {
-  read(paths: string[]): Promise<Map<string, PhotoDetails>>;
+  read(paths: string[]): Promise<Map<string, ReadDetails>>;
 }
 
 export interface DetailsDependencies {
@@ -18,8 +22,9 @@ export interface DetailsDependencies {
 
 const batch = 100;
 
-export const noDetails: PhotoDetails = {
+export const noDetails: ReadDetails = {
   camera: null,
+  serial: null,
   lens: null,
   aperture: null,
   exposureTime: null,

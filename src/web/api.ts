@@ -1,5 +1,7 @@
 import type {
   Copies,
+  DustCoverage,
+  DustRequest,
   EditChat,
   EditChatAnswer,
   EditRequest,
@@ -11,6 +13,7 @@ import type {
   OneOffExportRequest,
   OpenLibraryRequest,
   PhotoDetails,
+  PhotoDust,
   PhotoEdit,
   PhotoView,
   Preset,
@@ -61,6 +64,30 @@ export async function saveModelKey(secret: string | null): Promise<void> {
 
 export async function saveKeys(keys: KeyBindings): Promise<void> {
   await send("api/keys", "PUT", keys);
+}
+
+export async function fetchDust(photoId: number): Promise<PhotoDust> {
+  return (await send(`api/photos/${photoId}/dust`)).json();
+}
+
+export async function fetchDustCoverage(
+  photoId: number,
+): Promise<DustCoverage> {
+  return (await send(`api/photos/${photoId}/dust/coverage`)).json();
+}
+
+export async function saveDust(
+  photoId: number,
+  request: DustRequest,
+): Promise<void> {
+  await send(`api/photos/${photoId}/dust`, "PUT", request);
+}
+
+export async function saveLeavesDust(
+  photoId: number,
+  leave: boolean,
+): Promise<void> {
+  await send(`api/photos/${photoId}/dust/leave`, "PUT", { leave });
 }
 
 export async function fetchDetails(photoId: number): Promise<PhotoDetails> {

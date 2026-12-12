@@ -1,4 +1,4 @@
-import type { Spot } from "./edit.js";
+import { luma, type Spot } from "./edit.js";
 
 export interface HealablePixels {
   data: Uint8Array | Uint8ClampedArray;
@@ -183,4 +183,64 @@ function healSpot(pixels: HealablePixels, spot: Spot): void {
 
 export function healSpots(pixels: HealablePixels, spots: Spot[]): void {
   for (const spot of spots) healSpot(pixels, spot);
+}
+
+export const dustVisibility = {
+  innerShare: 0.6,
+  minimumDip: 8,
+  noiseMultiple: 2,
+};
+
+function lumaAt(pixels: HealablePixels, x: number, y: number): number {
+  const at = indexOf(pixels, x, y);
+  return (
+    luma.red * (pixels.data[at] ?? 0) +
+    luma.green * (pixels.data[at + 1] ?? 0) +
+    luma.blue * (pixels.data[at + 2] ?? 0)
+  );
+}
+
+export function dustShows(pixels: HealablePixels, spot: Spot): boolean {
+  const radius = Math.max(minimumRadius, spot.radius * pixels.width);
+  const target = {
+    x: Math.round(spot.x * (pixels.width - 1)),
+    y: Math.round(spot.y * (pixels.height - 1)),
+    radius,
+  };
+  if (!fits(pixels, target)) return false;
+  const inner = radius * dustVisibility.innerShare;
+  const reach = Math.ceil(radius * ringEnd);
+  let insideSum = 0;
+  let insideCount = 0;
+  let ringSum = 0;
+  let ringSquares = 0;
+  let ringCount = 0;
+  for (let dy = -reach; dy <= reach; dy += 1) {
+    for (let dx = -reach; dx <= reach; dx += 1) {
+      const distance = Math.sqrt(dx * dx + dy * dy);
+      const inside = distance <= inner;
+      const inRing =
+        distance >= radius * ringStart && distance <= radius * ringEnd;
+      if (!inside && !inRing) continue;
+      const level = lumaAt(pixels, target.x + dx, target.y + dy);
+      if (inside) {
+        insideSum += level;
+        insideCount += 1;
+      } else {
+        ringSum += level;
+        ringSquares += level * level;
+        ringCount += 1;
+      }
+    }
+  }
+  if (insideCount === 0 || ringCount === 0) return false;
+  const ringMean = ringSum / ringCount;
+  const noise = Math.sqrt(
+    Math.max(0, ringSquares / ringCount - ringMean * ringMean),
+  );
+  const dip = ringMean - insideSum / insideCount;
+  return (
+    dip >
+    Math.max(dustVisibility.minimumDip, dustVisibility.noiseMultiple * noise)
+  );
 }

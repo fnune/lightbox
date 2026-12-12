@@ -40,6 +40,7 @@ function scene(palette: Palette, shift: number) {
     <polygon points="${500 + shift},700 ${1000 + shift},300 ${1500 + shift},700" fill="${palette.hills[1]}"/>
     <rect y="700" width="1600" height="367" fill="${palette.ground}"/>
     ${posts}
+    <circle cx="480" cy="213" r="14" fill="#000" fill-opacity="0.18"/>
     <text x="${120 + shift}" y="1000" font-size="64" font-family="sans-serif" fill="#f4f1e8">LIGHTBOX TEST 0123456789</text>
   </svg>`;
   return sharp(Buffer.from(svg));

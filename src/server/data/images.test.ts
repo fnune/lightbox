@@ -4,7 +4,7 @@ import { join } from "node:path";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { untouched } from "../../shared/edit.js";
-import { renderEdit } from "./images.js";
+import { renderEdit, visibleDust } from "./images.js";
 
 let folder: string;
 let source: string;
@@ -161,5 +161,44 @@ describe("renderEdit of a photo tagged with an orientation", () => {
       const healed = await renderEdit(path, { ...untouched, spots }, 95);
       expect(await darkest(healed)).toBeGreaterThan(0x8c - 12);
     }
+  });
+});
+
+describe("visibleDust", () => {
+  async function sky(name: string, orientation: number, dotted: boolean) {
+    const width = 600;
+    const height = 400;
+    const dot = dotted
+      ? `<circle cx="180" cy="100" r="9" fill="#6c94c0"/>`
+      : "";
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="#8cb4e0"/>${dot}</svg>`;
+    const path = join(folder, name);
+    await sharp(Buffer.from(svg))
+      .withMetadata({ orientation })
+      .jpeg({ quality: 100 })
+      .toFile(path);
+    return path;
+  }
+
+  const spot = { x: 180 / 600, y: 100 / 400, radius: 0.02 };
+
+  it("keeps the dust that shows and drops the dust that does not", async () => {
+    expect(await visibleDust(await sky("v1.jpg", 1, true), [spot])).toEqual([
+      spot,
+    ]);
+    expect(await visibleDust(await sky("v2.jpg", 1, false), [spot])).toEqual(
+      [],
+    );
+  });
+
+  it("finds the same sensor position in a photo that is turned", async () => {
+    for (const orientation of [3, 6, 8]) {
+      const path = await sky(`v-o${orientation}.jpg`, orientation, true);
+      expect(await visibleDust(path, [spot])).toEqual([spot]);
+    }
+  });
+
+  it("asks nothing of a photo when there is no dust", async () => {
+    expect(await visibleDust(join(folder, "missing.jpg"), [])).toEqual([]);
   });
 });

@@ -259,3 +259,38 @@ test("removes spots by clicking, and pastes them onto another photo", async ({
     .poll(async () => (await editOf(lightbox, "DSCF0005")).edit.spots.length)
     .toBe(1);
 });
+
+async function dustOf(lightbox: Lightbox, name: string) {
+  const { id } = await photoNamed(lightbox, name);
+  return (await fetch(`${lightbox.address}/api/photos/${id}/dust`)).json();
+}
+
+test("marks sensor dust once and heals it in the other photos of the camera", async ({
+  page,
+  lightbox,
+}) => {
+  await showAllInGrid(page);
+  await page.locator(".cell", { hasText: "DSCF0001" }).click();
+  await page.keyboard.press("d");
+  const box = await page.locator(".editor .frame").boundingBox();
+  if (!box) throw new Error("No frame.");
+
+  await page.getByRole("button", { name: "Mark sensor dust" }).click();
+  await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.2);
+  await expect(page.locator(".editor .dust-line")).toContainText(
+    /Sensor dust: 1 spot, healed in [1-8] of 8 photos/,
+  );
+  await expect(page.locator(".editor canvas.healed")).toBeVisible();
+  expect((await editOf(lightbox, "DSCF0001")).edit.spots).toHaveLength(0);
+
+  const other = await dustOf(lightbox, "DSCF0005");
+  expect(other.spots).toHaveLength(1);
+  expect(other.applied).toHaveLength(1);
+  expect(other.photos).toBe(8);
+
+  await page.getByRole("button", { name: "Leave this photo's dust" }).click();
+  await expect(page.locator(".editor canvas.healed")).toBeHidden();
+  expect((await dustOf(lightbox, "DSCF0001")).leaves).toBe(true);
+  expect((await dustOf(lightbox, "DSCF0001")).applied).toHaveLength(0);
+  expect((await dustOf(lightbox, "DSCF0005")).applied).toHaveLength(1);
+});

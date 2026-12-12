@@ -1147,6 +1147,9 @@ function Workspace({
               presets={libraries.presets}
               model={status?.refining ?? null}
               onSave={(save) => void saveEditing(editing.photoIds, save)}
+              onDustChanged={() =>
+                void fetchPhotos().then((all) => setPhotos(orderForGrid(all)))
+              }
               onCancel={() => setEditing(null)}
               onSavePreset={async (preset) => {
                 await savePreset(preset);

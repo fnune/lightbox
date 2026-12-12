@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Edit, untouched } from "../../shared/edit.js";
+import { type Edit, type Spot, untouched } from "../../shared/edit.js";
 import {
   type ExportablePhoto,
   type ExportFiles,
@@ -81,6 +81,7 @@ function photo(id: number, isGreat = false): ExportablePhoto {
 
 function setUp(photos: ExportablePhoto[]) {
   const edits = new Map<number, Edit>(photos.map(({ id }) => [id, untouched]));
+  const dust = new Map<number, Spot[]>();
   const records = new FakeRecords(photos);
   const files = new FakeFiles();
   const dependencies = {
@@ -89,8 +90,9 @@ function setUp(photos: ExportablePhoto[]) {
     files,
     editFor: async (id: number) => edits.get(id) ?? untouched,
     knownEdit: (id: number) => edits.get(id) ?? null,
+    dustFor: (id: number) => dust.get(id) ?? [],
   };
-  return { edits, records, files, dependencies };
+  return { edits, dust, records, files, dependencies };
 }
 
 const report = () => {};
@@ -134,6 +136,40 @@ describe("exporting", () => {
   });
 
   it("leaves exports made before locations were set as they are", async () => {
+    const { records, dependencies } = setUp([photo(1)]);
+    records.recordExport(target.name, {
+      photoId: 1,
+      fileName: fileNameOf(photo(1)),
+      contents: JSON.stringify({
+        edit: null,
+        longestSide: null,
+        quality: 95,
+        isGreat: false,
+      }),
+      sha256: "x",
+    });
+    expect(planExport(target, dependencies).writes).toEqual([]);
+  });
+
+  it("writes again, with the dust, when sensor dust is marked or changed", async () => {
+    const { dust, files, dependencies } = setUp([photo(1), photo(2)]);
+    await exportAll(dependencies, report);
+    expect(planExport(target, dependencies).writes).toEqual([]);
+    const spot = { x: 0.3, y: 0.2, radius: 0.012 };
+    dust.set(1, [spot]);
+    expect(planExport(target, dependencies).writes.map(({ id }) => id)).toEqual(
+      [1],
+    );
+    await exportAll(dependencies, report);
+    expect(files.writes.at(-1)?.dust).toEqual([spot]);
+    expect(planExport(target, dependencies).writes).toEqual([]);
+    dust.set(1, [spot, { x: 0.6, y: 0.5, radius: 0.01 }]);
+    expect(planExport(target, dependencies).writes).toHaveLength(1);
+    dust.delete(1);
+    expect(planExport(target, dependencies).writes).toHaveLength(1);
+  });
+
+  it("leaves exports made without dust as they are", async () => {
     const { records, dependencies } = setUp([photo(1)]);
     records.recordExport(target.name, {
       photoId: 1,

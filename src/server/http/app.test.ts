@@ -61,6 +61,12 @@ function setup(video: string | null = null) {
     openCard: async () => true,
     rawPreviewPath: async () => null,
     details: async () => null,
+    dust: async () => {
+      throw new Error("not used");
+    },
+    markDust: async () => {},
+    leaveDust: async () => {},
+    dustCoverage: async () => ({ photos: 0, healed: 0 }),
   };
   return { app: createApp({ libraries, library: () => routes }), ratings };
 }

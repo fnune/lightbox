@@ -27,6 +27,7 @@ async function setUp() {
 const request = (path: string) => ({
   jpegPath: "photo.jpg",
   edit: { ...untouched, exposure: 0.5 },
+  dust: [],
   longestSide: 32,
   quality: 85,
   isGreat: true,
@@ -106,5 +107,51 @@ describe("folder export", () => {
     await files.write(request(path));
     const { stdout } = await run("exiftool", ["-json", "-GPSLatitude", path]);
     expect(JSON.parse(stdout)[0].GPSLatitude).toBeUndefined();
+  });
+});
+
+describe("folder export of sensor dust", () => {
+  async function dustySource(library: string, name: string) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#8cb4e0"/><circle cx="200" cy="150" r="9" fill="#6c94c0"/></svg>`;
+    await sharp(Buffer.from(svg))
+      .jpeg({ quality: 100 })
+      .toFile(join(library, name));
+  }
+
+  async function centre(path: string) {
+    const { data, info } = await sharp(path)
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    return data[(150 * info.width + 200) * info.channels] ?? 0;
+  }
+
+  const dust = [{ x: 200 / 399, y: 150 / 299, radius: 0.02 }];
+
+  it("heals dust that shows, even when nothing else changes", async () => {
+    const { library, target, files } = await setUp();
+    await dustySource(library, "dusty.jpg");
+    const path = join(target, "out.jpg");
+    await files.write({
+      ...request(path),
+      jpegPath: "dusty.jpg",
+      edit: untouched,
+      longestSide: null,
+      dust,
+    });
+    expect(Math.abs((await centre(path)) - 0x8c)).toBeLessThan(6);
+  });
+
+  it("copies the photo as it is when the dust does not show", async () => {
+    const { library, target, files } = await setUp();
+    const path = join(target, "out.jpg");
+    await files.write({
+      ...request(path),
+      edit: untouched,
+      longestSide: null,
+      dust,
+    });
+    expect(await sharp(path).raw().toBuffer()).toEqual(
+      await sharp(join(library, "photo.jpg")).raw().toBuffer(),
+    );
   });
 });
