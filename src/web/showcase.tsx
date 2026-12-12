@@ -119,7 +119,7 @@ function photo(
     folder: "2027-01-03",
     takenAt: "2027-01-03T10:00:00",
     rating: null,
-    editSource: "automatic",
+    editSource: "none",
     editVersion: 1,
     hasRaw: true,
     kind: "jpeg",
@@ -224,7 +224,8 @@ const trip: PhotoView[] = Array.from({ length: 40 }, (_, index) => {
   return photo(id, morning, {
     takenAt: `2027-01-${String(3 + (index % 9)).padStart(2, "0")}T10:00:00`,
     rating: index % 5 === 0 ? "yes" : null,
-    editSource: index % 6 === 0 ? "manual" : "automatic",
+    editSource:
+      index % 6 === 0 ? "manual" : index % 6 === 1 ? "automatic" : "none",
     kind: index === 39 ? "video" : "jpeg",
     measurement: measurement({
       faces: index % 3 === 0 ? [face] : [],

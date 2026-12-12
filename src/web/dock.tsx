@@ -278,7 +278,7 @@ function formatTime(takenAt: string): string {
 
 function describeEdit(photo: PhotoView): string {
   if (photo.kind !== "jpeg") return "Not editable without a JPEG";
-  return editLabel(photo.editSource) ?? "Automatic";
+  return editLabel(photo.editSource) ?? "None";
 }
 
 export function Measures({

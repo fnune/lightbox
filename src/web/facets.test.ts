@@ -26,7 +26,7 @@ function photo(id: number, changes: Partial<PhotoDetails> = {}): PhotoView {
     folder: "2027-01-03",
     takenAt: "2027-01-03T10:00:00",
     rating: null,
-    editSource: "automatic",
+    editSource: "none",
     editVersion: 0,
     hasRaw: false,
     kind: "jpeg",

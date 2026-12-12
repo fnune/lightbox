@@ -75,7 +75,7 @@ test("edits every selected photo at once, and undoes them together", async ({
   }
 });
 
-test("leaves the automatic edit alone when saved without a change", async ({
+test("leaves a photo with no edit alone when saved without a change", async ({
   page,
   lightbox,
 }) => {
@@ -85,7 +85,7 @@ test("leaves the automatic edit alone when saved without a change", async ({
   await expect(page.locator(".editor")).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(page.locator(".editor")).toBeHidden();
-  expect((await editOf(lightbox, "DSCF0002")).source).toBe("automatic");
+  expect((await editOf(lightbox, "DSCF0002")).source).toBe("none");
 });
 
 test("asks before Escape discards changes", async ({ page, lightbox }) => {
@@ -100,7 +100,7 @@ test("asks before Escape discards changes", async ({ page, lightbox }) => {
   await expect(page.locator(".editor")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator(".editor")).toBeHidden();
-  expect((await editOf(lightbox, "DSCF0004")).source).toBe("automatic");
+  expect((await editOf(lightbox, "DSCF0004")).source).toBe("none");
 });
 
 test("saves a preset and applies it to another photo", async ({

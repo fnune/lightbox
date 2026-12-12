@@ -301,7 +301,9 @@ export class SqliteLibrary
     return this.database
       .prepare(
         `SELECT photos.id, stem AS name, folder, taken_at AS takenAt, rating,
-                edit_source AS editSource, edit_version AS editVersion,
+                CASE WHEN edit_source = 'automatic' AND edit IS NULL
+                     THEN 'none' ELSE edit_source END AS editSource,
+                edit_version AS editVersion,
                 EXISTS (
                   SELECT 1 FROM files AS raw WHERE raw.photo_id = photos.id
                     AND raw.extension IN (${rawExtensions})
@@ -421,17 +423,20 @@ export class SqliteLibrary
     return changes === 1;
   }
 
-  edit(photoId: number): { source: EditSource; edit: Edit | null } | null {
+  edit(photoId: number): { source: EditSource; edit: Edit } | null {
     const row = this.database
       .prepare("SELECT edit_source AS source, edit FROM photos WHERE id = ?")
       .get(photoId);
     if (!row) return null;
     const { source, edit } = editRow.parse(row);
     if (source === "original") return { source, edit: untouched };
-    return {
-      source,
-      edit: edit === null ? null : editSchema.parse(JSON.parse(edit)),
-    };
+    if (edit === null) {
+      return {
+        source: source === "automatic" ? "none" : source,
+        edit: untouched,
+      };
+    }
+    return { source, edit: editSchema.parse(JSON.parse(edit)) };
   }
 
   saveEdit(photoId: number, { source, edit }: PhotoEdit): void {
@@ -562,20 +567,12 @@ export class SqliteLibrary
     return { id, label, changes };
   }
 
-  saveAutomaticEdit(photoId: number, edit: Edit): void {
-    this.database
-      .prepare(
-        "UPDATE photos SET edit = ? WHERE id = ? AND edit_source = 'automatic'",
-      )
-      .run(JSON.stringify(edit), photoId);
-  }
-
   saveRefinedEdit(photoId: number, edit: Edit): void {
     this.database
       .prepare(
         `UPDATE photos SET edit_source = 'claude', edit = ?,
                            edit_version = edit_version + 1
-         WHERE id = ? AND edit_source = 'automatic'`,
+         WHERE id = ? AND edit_source = 'automatic' AND edit IS NOT NULL`,
       )
       .run(JSON.stringify(edit), photoId);
   }
@@ -586,7 +583,8 @@ export class SqliteLibrary
         `SELECT photos.id, stem AS name
          FROM photos JOIN files ON files.photo_id = photos.id
          WHERE extension = '.jpg' AND rating IN ('yes', 'great')
-           AND edit_source = 'automatic' ORDER BY taken_at, photos.id`,
+           AND edit_source = 'automatic' AND edit IS NOT NULL
+         ORDER BY taken_at, photos.id`,
       )
       .all()
       .map((row) => refinableRow.parse(row));

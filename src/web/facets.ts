@@ -114,9 +114,11 @@ export const facets: Record<FacetKey, Facet> = {
   },
   edit: {
     label: "Edit",
-    valueOf: (photo) => editLabel(photo.editSource) ?? "Automatic",
+    valueOf: (photo) => editLabel(photo.editSource) ?? "No edit",
     order: (photo) =>
-      ["automatic", "manual", "claude", "original"].indexOf(photo.editSource),
+      ["none", "automatic", "manual", "claude", "original"].indexOf(
+        photo.editSource,
+      ),
   },
 };
 

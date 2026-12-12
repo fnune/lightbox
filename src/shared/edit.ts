@@ -38,6 +38,7 @@ export const editSchema = toneSchema.extend({
 export type Edit = z.infer<typeof editSchema>;
 
 export const editSourceSchema = z.enum([
+  "none",
   "automatic",
   "manual",
   "claude",

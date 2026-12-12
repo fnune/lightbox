@@ -5,20 +5,36 @@ import { type EditRecords, Edits } from "./edits.js";
 
 class FakeRecords implements EditRecords {
   stored = new Map<number, { source: EditSource; edit: Edit | null }>();
+  sourceBeforeOriginal = new Map<number, EditSource>();
+  saves = 0;
 
   edit(photoId: number) {
-    return this.stored.get(photoId) ?? null;
+    const stored = this.stored.get(photoId);
+    if (!stored) return null;
+    if (stored.edit !== null)
+      return { source: stored.source, edit: stored.edit };
+    return {
+      source: stored.source === "automatic" ? ("none" as const) : stored.source,
+      edit: untouched,
+    };
   }
   saveEdit(photoId: number, edit: PhotoEdit) {
+    this.saves += 1;
     this.stored.set(photoId, edit);
   }
   useOriginal(photoId: number) {
     const stored = this.stored.get(photoId);
-    if (stored) this.stored.set(photoId, { ...stored, source: "original" });
+    if (!stored || stored.source === "original") return;
+    this.sourceBeforeOriginal.set(photoId, stored.source);
+    this.stored.set(photoId, { ...stored, source: "original" });
   }
-  restoreEdit() {}
-  saveAutomaticEdit(photoId: number, edit: Edit) {
-    this.stored.set(photoId, { source: "automatic", edit });
+  restoreEdit(photoId: number) {
+    const stored = this.stored.get(photoId);
+    if (stored?.source !== "original") return;
+    this.stored.set(photoId, {
+      ...stored,
+      source: this.sourceBeforeOriginal.get(photoId) ?? "automatic",
+    });
   }
 }
 
@@ -34,6 +50,7 @@ function setUp() {
     source: "claude",
     edit: { ...untouched, warmth: -0.3, straighten: 2 },
   });
+  records.stored.set(3, { source: "automatic", edit: null });
   return { records, edits: new Edits(records, async () => grey) };
 }
 
@@ -77,5 +94,34 @@ describe("editing many photos at once", () => {
       changes: { tint: 0.1 },
     });
     expect(records.edit(99)).toBeNull();
+  });
+});
+
+describe("a photo nobody edited", () => {
+  it("has no edit, and is never given one when read", async () => {
+    const { records, edits } = setUp();
+    expect(await edits.current(3)).toEqual({ source: "none", edit: untouched });
+    expect(await edits.current(3)).toEqual({ source: "none", edit: untouched });
+    expect(records.saves).toBe(0);
+    expect(records.stored.get(3)?.edit).toBeNull();
+  });
+
+  it("gets the automatic edit saved when it is asked for", async () => {
+    const { records, edits } = setUp();
+    const changed = await edits.change(3, { source: "automatic" });
+    expect(changed?.source).toBe("automatic");
+    expect(records.stored.get(3)?.source).toBe("automatic");
+    expect(records.stored.get(3)?.edit).not.toBeNull();
+  });
+
+  it("lands on no edit when Edit off is undone", async () => {
+    const { edits } = setUp();
+    expect((await edits.change(3, { source: "original" }))?.source).toBe(
+      "original",
+    );
+    expect(await edits.change(3, { source: "restored" })).toEqual({
+      source: "none",
+      edit: untouched,
+    });
   });
 });

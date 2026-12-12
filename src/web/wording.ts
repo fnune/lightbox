@@ -73,7 +73,8 @@ export function kindLabel(kind: PhotoKind): string | null {
 
 export function editLabel(source: EditSource): string | null {
   return {
-    automatic: null,
+    none: null,
+    automatic: "Auto edit",
     manual: "Edited",
     claude: "AI edit",
     original: "Edit off",

@@ -3,11 +3,10 @@ import type { Edit, EditSource, Tone } from "../../shared/edit.js";
 import { automaticEdit } from "./automatic-edit.js";
 
 export interface EditRecords {
-  edit(photoId: number): { source: EditSource; edit: Edit | null } | null;
+  edit(photoId: number): { source: EditSource; edit: Edit } | null;
   saveEdit(photoId: number, edit: PhotoEdit): void;
   useOriginal(photoId: number): void;
   restoreEdit(photoId: number): void;
-  saveAutomaticEdit(photoId: number, edit: Edit): void;
 }
 
 function toneOf({ straighten: _, crop: __, ...tone }: Edit): Tone {
@@ -21,12 +20,7 @@ export class Edits {
   ) {}
 
   async current(photoId: number): Promise<PhotoEdit | null> {
-    const stored = this.records.edit(photoId);
-    if (stored === null) return null;
-    if (stored.edit !== null) return { ...stored, edit: stored.edit };
-    const edit = automaticEdit(await this.sample(photoId));
-    this.records.saveAutomaticEdit(photoId, edit);
-    return { source: "automatic", edit };
+    return this.records.edit(photoId);
   }
 
   async automatic(photoId: number): Promise<Edit | null> {

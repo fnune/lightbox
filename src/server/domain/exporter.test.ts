@@ -111,6 +111,13 @@ describe("exporting", () => {
     expect(files.writes).toHaveLength(2);
   });
 
+  it("copies a photo nobody edited as it is, and does not plan it again on the next pass", async () => {
+    const { files, dependencies } = setUp([photo(1)]);
+    await exportAll(dependencies, report);
+    expect(files.writes.map((write) => write.edit)).toEqual([untouched]);
+    expect(planExport(target, dependencies).writes).toEqual([]);
+  });
+
   it("writes again when the edit or the rating changes", async () => {
     const { edits, records, files, dependencies } = setUp([photo(1)]);
     await exportAll(dependencies, report);

@@ -22,7 +22,7 @@ function photo(id: number, rating: Rating | null): PhotoView {
     name: `DSCF${id}`,
     folder: "day",
     takenAt: null,
-    editSource: "automatic",
+    editSource: "none",
     editVersion: 0,
     hasRaw: false,
     kind: "jpeg",
