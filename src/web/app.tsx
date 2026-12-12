@@ -8,6 +8,7 @@ import type {
   Preset,
   Rating,
 } from "../shared/api";
+import { clippingMask } from "../shared/exposure";
 import { type Action, actionFor, keyFor, keyLabel } from "../shared/keys";
 import { Activity, isImporting, needsAttention } from "./activity";
 import {
@@ -48,7 +49,6 @@ import {
 } from "./dialogs";
 import { Dock, usePixels } from "./dock";
 import { Editor } from "./editor";
-import { clippingMask } from "./exposure";
 import { plural } from "./wording";
 
 const statusInterval = 2_000;

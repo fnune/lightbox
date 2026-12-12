@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PhotoDetails, PhotoView } from "../shared/api";
+import { histogram } from "../shared/exposure";
 import { fetchDetails } from "./api";
 import { ratingLabel } from "./culling";
-import { histogram } from "./exposure";
 import { aperture, shutter } from "./wording";
 
 const sampleSide = 640;
@@ -172,7 +172,7 @@ function Location({ details }: { details: PhotoDetails }) {
 function HistogramChart({ pixels }: { pixels: ImageData | null }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const counts = useMemo(
-    () => (pixels ? histogram(pixels.data) : null),
+    () => (pixels ? histogram(pixels.data, 4) : null),
     [pixels],
   );
 

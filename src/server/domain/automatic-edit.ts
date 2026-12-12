@@ -1,4 +1,5 @@
 import { type Edit, toLinear, untouched } from "../../shared/edit.js";
+import { clippedShares } from "../../shared/exposure.js";
 
 const middleTone = 0.17;
 const clippedShare = 0.02;
@@ -8,7 +9,6 @@ export function automaticEdit(rgb: Uint8Array): Edit {
   if (pixels === 0) return untouched;
 
   const luminances = new Float64Array(pixels);
-  let bright = 0;
   let dark = 0;
   const neutral = { count: 0, red: 0, green: 0, blue: 0 };
 
@@ -21,7 +21,6 @@ export function automaticEdit(rgb: Uint8Array): Edit {
 
     const most = Math.max(r, g, b);
     const least = Math.min(r, g, b);
-    if (least > 247) bright += 1;
     if (most < 20) dark += 1;
     if (most > 50 && most < 235 && (most - least) / most < 0.2) {
       neutral.count += 1;
@@ -33,7 +32,7 @@ export function automaticEdit(rgb: Uint8Array): Edit {
 
   luminances.sort();
   const median = luminances[Math.floor(pixels / 2)] ?? 0;
-  const brightShare = bright / pixels;
+  const brightShare = clippedShares(rgb, 3).highlights;
   const darkShare = dark / pixels;
   const nightFade = Math.min(1, median / 0.03) ** 2;
 
