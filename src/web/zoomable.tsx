@@ -164,7 +164,6 @@ export function Zoomable({
       onPointerUp={endPan}
       onPointerCancel={endPan}
       onLostPointerCapture={endPan}
-      onDragStart={(event) => event.preventDefault()}
     >
       <div
         className="zoom-content"
