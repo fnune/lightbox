@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   directionalEnergy,
+  faceFocus,
   type Luminance,
   laplacianVariance,
   measureNoise,
@@ -116,5 +117,19 @@ describe("measureNoise", () => {
       amplitude / Math.sqrt(3),
       -0.5,
     );
+  });
+});
+
+describe("faceFocus", () => {
+  it("rates a face out of focus far below the same face in focus", () => {
+    const focused = faceFocus(sharp, wholeFrame(sharp)) ?? 0;
+    const missed = faceFocus(soft, wholeFrame(soft)) ?? 0;
+    expect(missed).toBeLessThan(focused / 2);
+  });
+
+  it("makes no claim about a face too small to judge", () => {
+    expect(
+      faceFocus(sharp, { left: 10, top: 10, width: 40, height: 40 }),
+    ).toBeNull();
   });
 });

@@ -8,6 +8,7 @@ import type { FaceDetector } from "./face-detector.js";
 import {
   differenceHash,
   directionalEnergy,
+  faceFocus,
   type Luminance,
   laplacianVariance,
   measureNoise,
@@ -61,7 +62,7 @@ export function focusRegion(image: Luminance, focus: FocusPoint): Region {
 
 export function faceRegion(
   image: Luminance,
-  face: Omit<Face, "sharpness">,
+  face: Omit<Face, "sharpness" | "focus">,
 ): Region {
   return {
     left: face.left * image.width,
@@ -95,6 +96,7 @@ export function createMeasurer(
       const faces = detected.map((face) => ({
         ...face,
         sharpness: laplacianVariance(luminance, faceRegion(luminance, face)),
+        focus: faceFocus(luminance, faceRegion(luminance, face)),
       }));
       const subject = largest(faces);
       const region = subject

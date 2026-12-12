@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const measurementVersion = 5;
+export const measurementVersion = 7;
 
 const point = z.tuple([z.number(), z.number()]);
 
@@ -12,6 +12,7 @@ export const faceSchema = z.object({
   score: z.number(),
   landmarks: z.array(point),
   sharpness: z.number(),
+  focus: z.number().nullable(),
 });
 export type Face = z.infer<typeof faceSchema>;
 

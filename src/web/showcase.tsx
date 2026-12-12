@@ -51,6 +51,7 @@ const face: Face = {
   score: 0.95,
   landmarks: [],
   sharpness: 1,
+  focus: 0.6,
 };
 
 function measurement(changes: Partial<Measurement> = {}): Measurement {

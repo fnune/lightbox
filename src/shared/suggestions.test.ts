@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { Measurement } from "./measurements.js";
-import { closeCallMargin, detailBeyondNoise, suggest } from "./suggestions.js";
+import type { Face, Measurement } from "./measurements.js";
+import {
+  closeCallMargin,
+  detailBeyondNoise,
+  hasSoftFace,
+  softFocus,
+  suggest,
+} from "./suggestions.js";
 
 function measured(changes: Partial<Measurement>): Measurement {
   return {
@@ -95,5 +101,37 @@ describe("suggest", () => {
 
   it("suggests nothing for a photo on its own", () => {
     expect(suggest(group(measured({})))).toBeNull();
+  });
+});
+
+describe("hasSoftFace", () => {
+  const face = (width: number, focus: number | null): Face => ({
+    left: 0,
+    top: 0,
+    width,
+    height: width,
+    score: 1,
+    landmarks: [],
+    sharpness: 0,
+    focus,
+  });
+
+  it("flags a soft face even when nothing in the group is sharper", () => {
+    expect(hasSoftFace(measured({ faces: [face(0.2, softFocus / 2)] }))).toBe(
+      true,
+    );
+  });
+
+  it("judges the largest face, the subject", () => {
+    expect(
+      hasSoftFace(
+        measured({ faces: [face(0.05, softFocus / 2), face(0.2, 0.5)] }),
+      ),
+    ).toBe(false);
+  });
+
+  it("makes no claim without a face large enough to judge", () => {
+    expect(hasSoftFace(measured({ faces: [face(0.02, null)] }))).toBe(false);
+    expect(hasSoftFace(measured({ faces: [] }))).toBe(false);
   });
 });

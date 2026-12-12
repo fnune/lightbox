@@ -62,6 +62,53 @@ export function laplacianVariance(image: Luminance, region: Region): number {
   return sumOfSquares / count - mean * mean;
 }
 
+export const faceSide = 48;
+
+function resample(image: Luminance, region: Region, side: number): Luminance {
+  const data = new Float32Array(side * side);
+  const step = region.width / side;
+  const stepY = region.height / side;
+  for (let y = 0; y < side; y += 1) {
+    const top = Math.floor(region.top + y * stepY);
+    const bottom = Math.max(top + 1, Math.floor(region.top + (y + 1) * stepY));
+    for (let x = 0; x < side; x += 1) {
+      const left = Math.floor(region.left + x * step);
+      const right = Math.max(
+        left + 1,
+        Math.floor(region.left + (x + 1) * step),
+      );
+      let sum = 0;
+      let count = 0;
+      for (let row = top; row < bottom; row += 1) {
+        for (let column = left; column < right; column += 1) {
+          sum += image.data[row * image.width + column] ?? 0;
+          count += 1;
+        }
+      }
+      data[y * side + x] = count === 0 ? 0 : sum / count;
+    }
+  }
+  return { data, width: side, height: side };
+}
+
+function variance({ data }: Luminance): number {
+  let sum = 0;
+  let sumOfSquares = 0;
+  for (const value of data) {
+    sum += value;
+    sumOfSquares += value * value;
+  }
+  const mean = sum / data.length;
+  return sumOfSquares / data.length - mean * mean;
+}
+
+export function faceFocus(image: Luminance, region: Region): number | null {
+  const face = clampRegion(image, region);
+  if (Math.min(face.width, face.height) < faceSide) return null;
+  const small = resample(image, face, faceSide);
+  return laplacianVariance(small, wholeFrame(small)) / (variance(small) + 1);
+}
+
 const directions = [0, 45, 90, 135] as const;
 
 export interface DirectionalEnergy {
@@ -106,6 +153,7 @@ export function directionalEnergy(
 const flatShare = 0.5;
 
 const noiseBlock = 16;
+const floorShare = 0.1;
 
 export interface Noise {
   sigma: number;
@@ -159,11 +207,17 @@ export function measureNoise(image: Luminance): Noise {
     0,
     Math.max(1, Math.floor(blocks.length * flatShare)),
   );
+  const flattest = blocks.slice(
+    0,
+    Math.max(1, Math.floor(blocks.length * floorShare)),
+  );
   const average = (value: (block: (typeof flat)[number]) => number) =>
     flat.reduce((total, block) => total + value(block), 0) / flat.length;
   return {
     sigma: (Math.sqrt(Math.PI / 2) * average((block) => block.response)) / 6,
-    floor: average((block) => block.floor),
+    floor:
+      flattest.reduce((total, block) => total + block.floor, 0) /
+      flattest.length,
   };
 }
 

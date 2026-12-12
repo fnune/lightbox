@@ -5,7 +5,7 @@ export const shakenAnisotropy = 3;
 export const shakePenalty = 0.5;
 export const acceptableClipping = 0.02;
 export const clippingWeight = 2;
-export const noiseWeight = 0.1;
+export const noiseWeight = 0.2;
 const noiseFloor = 0.5;
 
 export interface Suggestion {
@@ -124,4 +124,13 @@ export interface ModelAnswer {
   photoId: number;
   reason: string;
   model: string;
+}
+
+export const softFocus = 0.15;
+
+export function hasSoftFace({ faces }: Measurement): boolean {
+  const largest = [...faces].sort(
+    (a, b) => b.width * b.height - a.width * a.height,
+  )[0];
+  return largest?.focus != null && largest.focus < softFocus;
 }

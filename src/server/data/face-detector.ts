@@ -86,7 +86,7 @@ export function toFrameShares(
   scale: number,
   width: number,
   height: number,
-): Omit<Face, "sharpness"> {
+): Omit<Face, "sharpness" | "focus"> {
   return {
     left: detection.left / scale / width,
     top: detection.top / scale / height,
@@ -105,7 +105,7 @@ export interface FaceDetector {
     rgb: Uint8Array,
     width: number,
     height: number,
-  ): Promise<Omit<Face, "sharpness">[]>;
+  ): Promise<Omit<Face, "sharpness" | "focus">[]>;
 }
 
 interface Session {
