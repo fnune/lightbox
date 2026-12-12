@@ -56,10 +56,19 @@ export function changesOf(pending: Pending): EditChanges {
   );
 }
 
-export function presetValues(edit: Edit): Preset["values"] {
+export type ToneField = (typeof toneFields)[number];
+
+export function presetFieldsOf(edit: Edit): ToneField[] {
+  return toneFields.filter((field) => edit[field] !== 0);
+}
+
+export function presetValues(
+  edit: Edit,
+  fields: readonly ToneField[],
+): Preset["values"] {
   return Object.fromEntries(
     toneFields
-      .filter((field) => edit[field] !== 0)
+      .filter((field) => fields.includes(field))
       .map((field) => [field, edit[field]]),
   );
 }

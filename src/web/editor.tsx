@@ -24,9 +24,12 @@ import {
   formatted,
   isDirty,
   type Pending,
+  presetFieldsOf,
   presetValues,
   type Slider,
   started,
+  type ToneField,
+  toneFields,
 } from "./editing";
 import { plural } from "./wording";
 
@@ -83,6 +86,17 @@ const panels: {
   },
 ];
 
+const labels = Object.fromEntries(
+  panels.flatMap(({ sliders }) =>
+    sliders.map(({ key, label }) => [key, label]),
+  ),
+) as Record<Slider, string>;
+
+interface Naming {
+  name: string;
+  fields: ToneField[];
+}
+
 function focusOnce(input: HTMLInputElement | null) {
   if (input && document.activeElement !== input) input.focus();
 }
@@ -107,7 +121,7 @@ export function Editor({
   const [size, setSize] = useState({ width: 3, height: 2 });
   const [showsBefore, setShowsBefore] = useState(false);
   const [warnsDiscard, setWarnsDiscard] = useState(false);
-  const [naming, setNaming] = useState<string | null>(null);
+  const [naming, setNaming] = useState<Naming | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const frame = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
@@ -197,10 +211,11 @@ export function Editor({
 
   const submitPreset = async (event: FormEvent) => {
     event.preventDefault();
-    const name = naming?.trim();
-    if (!name) return;
+    if (!naming) return;
+    const name = naming.name.trim();
+    if (!name || naming.fields.length === 0) return;
     try {
-      await onSavePreset({ name, values: presetValues(edit) });
+      await onSavePreset({ name, values: presetValues(edit, naming.fields) });
       setNaming(null);
     } catch (error) {
       setProblem(error instanceof Error ? error.message : String(error));
@@ -359,30 +374,80 @@ export function Editor({
             ))}
           </ul>
           {naming === null ? (
-            <button type="button" onClick={() => setNaming("")}>
+            <button
+              type="button"
+              onClick={() =>
+                setNaming({ name: "", fields: presetFieldsOf(edit) })
+              }
+            >
               Save as preset…
             </button>
           ) : (
             <form
-              className="row"
+              className="preset-form"
               onSubmit={(event) => void submitPreset(event)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  event.stopPropagation();
+                  setNaming(null);
+                }
+              }}
             >
               <input
                 aria-label="Preset name"
                 placeholder="Name"
-                value={naming}
+                value={naming.name}
                 ref={focusOnce}
-                onChange={(event) => setNaming(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Escape") {
-                    event.stopPropagation();
-                    setNaming(null);
-                  }
-                }}
+                onChange={(event) =>
+                  setNaming({ ...naming, name: event.target.value })
+                }
               />
-              <button type="submit" disabled={!naming.trim()}>
-                Save
-              </button>
+              <fieldset>
+                <legend>Settings it sets</legend>
+                {toneFields.map((field) => (
+                  <label key={field}>
+                    <input
+                      type="checkbox"
+                      checked={naming.fields.includes(field)}
+                      onChange={(event) =>
+                        setNaming({
+                          ...naming,
+                          fields: event.target.checked
+                            ? [...naming.fields, field]
+                            : naming.fields.filter((each) => each !== field),
+                        })
+                      }
+                    />
+                    {labels[field]}{" "}
+                    <span className="value">
+                      {formatted(field, edit[field])}
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+              <div className="buttons">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setNaming({ ...naming, fields: [...toneFields] })
+                  }
+                >
+                  All
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNaming({ ...naming, fields: [] })}
+                >
+                  None
+                </button>
+                <button
+                  type="submit"
+                  className="primary"
+                  disabled={!naming.name.trim() || naming.fields.length === 0}
+                >
+                  Save preset
+                </button>
+              </div>
             </form>
           )}
         </section>

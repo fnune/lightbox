@@ -114,8 +114,19 @@ test("saves a preset and applies it to another photo", async ({
   await nudge(page, "Saturation", 30);
   await page.getByRole("button", { name: "Save as preset…" }).click();
   await page.getByLabel("Preset name").fill("Vivid");
+  await expect(
+    page.getByRole("checkbox", { name: /Saturation/ }),
+  ).toBeChecked();
+  await expect(
+    page.getByRole("checkbox", { name: /Exposure/ }),
+  ).not.toBeChecked();
+  await page.getByRole("checkbox", { name: /Contrast/ }).check();
   await page.getByLabel("Preset name").press("Enter");
   await expect(page.locator(".presets")).toContainText("Vivid");
+  const { presets } = await (
+    await fetch(`${lightbox.address}/api/libraries`)
+  ).json();
+  expect(presets[0].values).toEqual({ contrast: 0, saturation: 0.3 });
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
 

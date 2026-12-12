@@ -6,6 +6,7 @@ import {
   changesOf,
   formatted,
   isDirty,
+  presetFieldsOf,
   presetValues,
   started,
 } from "./editing";
@@ -32,14 +33,21 @@ describe("a pending edit", () => {
     expect(changesOf(automatic)).toEqual({ straighten: 3 });
   });
 
-  it("saves the tone that is set as a preset, so applying it leaves the rest of each photo alone", () => {
+  it("offers the tone that is set for a preset, so applying it leaves the rest of each photo alone", () => {
     expect(
-      presetValues({
+      presetFieldsOf({
         ...photo,
         warmth: 0.2,
         crop: { x: 0, y: 0, width: 0.5, height: 0.5 },
       }),
-    ).toEqual({ exposure: 0.4, warmth: 0.2 });
+    ).toEqual(["exposure", "warmth"]);
+  });
+
+  it("saves the chosen settings as a preset, zeros included", () => {
+    expect(presetValues(photo, ["exposure", "contrast"])).toEqual({
+      exposure: 0.4,
+      contrast: 0,
+    });
   });
 
   it("shows values with their sign and unit", () => {
