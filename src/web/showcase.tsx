@@ -1,10 +1,12 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import type { LibraryStatus, PhotoView } from "../shared/api";
 import type { Face, Measurement } from "../shared/measurements";
 import { Activity } from "./activity";
 import { Compare } from "./compare";
 import { gridSections, orderForGrid } from "./culling";
 import { Measures } from "./dock";
+import type { Facets } from "./facets";
+import { FilterBar } from "./filter-bar";
 import { Grid, GridCell } from "./grid";
 
 interface Look {
@@ -214,6 +216,46 @@ const baseStatus: LibraryStatus = {
 };
 
 const ignore = () => {};
+
+const trip: PhotoView[] = Array.from({ length: 40 }, (_, index) => {
+  const id = 100 + index;
+  const isPhone = index % 7 === 0;
+  return photo(id, morning, {
+    takenAt: `2027-01-${String(3 + (index % 9)).padStart(2, "0")}T10:00:00`,
+    rating: index % 5 === 0 ? "yes" : null,
+    editSource: index % 6 === 0 ? "manual" : "automatic",
+    kind: index === 39 ? "video" : "jpeg",
+    measurement: measurement({
+      faces: index % 3 === 0 ? [face] : [],
+    }),
+    details: isPhone
+      ? {
+          camera: "iPhone 15",
+          lens: null,
+          aperture: 1.8,
+          exposureTime: 1 / 120,
+          iso: 64,
+          focalLength: 6.9,
+          latitude: 35.7,
+          longitude: 139.7,
+        }
+      : {
+          camera: "X-T4",
+          lens: index % 2 ? "XF23mmF2 R WR" : "XF56mmF1.2 R",
+          aperture: [2, 2.8, 4, 5.6][index % 4] ?? 2,
+          exposureTime: [1 / 250, 1 / 500, 1 / 60][index % 3] ?? 1 / 250,
+          iso: [160, 400, 1600, 6400][index % 4] ?? 160,
+          focalLength: index % 2 ? 23 : 56,
+          latitude: index % 4 === 0 ? 35.0 : null,
+          longitude: index % 4 === 0 ? 135.7 : null,
+        },
+  });
+});
+
+function FilterBarExample({ initial }: { initial: Facets }) {
+  const [chosen, setChosen] = useState(initial);
+  return <FilterBar photos={trip} chosen={chosen} onChange={setChosen} />;
+}
 
 function shaped(id: number, shape: Shape, changes: Partial<PhotoView> = {}) {
   const { width, height } = shapes[shape];
@@ -705,6 +747,28 @@ export function Showcase() {
                 members={[allSoft[0] as PhotoView]}
               />
             </aside>
+          </Example>
+        </div>
+      </section>
+
+      <section>
+        <h2>Filters (F)</h2>
+        <p>
+          A group for each thing the photos differ in, each value with how many
+          photos have it. Long groups fold after six values. What every photo
+          shares is listed below, so a missing group is explained.
+        </p>
+        <div className="examples">
+          <Example title="Nothing chosen" wide>
+            <FilterBarExample initial={{}} />
+          </Example>
+          <Example title="Two lenses and one ISO chosen" wide>
+            <FilterBarExample
+              initial={{
+                lens: ["XF23mmF2 R WR", "XF56mmF1.2 R"],
+                iso: ["ISO 1600"],
+              }}
+            />
           </Example>
         </div>
       </section>

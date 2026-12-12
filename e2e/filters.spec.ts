@@ -13,7 +13,9 @@ test("filters by what the photos hold, and keeps the filter after a reload", asy
     hasText: "With location",
   });
   await expect(withLocation).toBeVisible();
-  const expected = Number(await withLocation.locator(".count").textContent());
+  const expected = Number(
+    await withLocation.locator(".facet-count").textContent(),
+  );
   expect(expected).toBeGreaterThan(0);
   expect(expected).toBeLessThan(all);
 
