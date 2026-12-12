@@ -22,10 +22,12 @@ function setup() {
   const ratings: [number, Rating | null][] = [];
   const routes: LibraryRoutes = {
     photos: () => [],
-    rate: (id, rating) => {
+    rate: async (id, rating) => {
       ratings.push([id, rating]);
       return id === 1;
     },
+    undo: () => null,
+    redo: () => null,
     edit: async () => null,
     changeEdit: async () => null,
     originalPreviewPath: async () => null,

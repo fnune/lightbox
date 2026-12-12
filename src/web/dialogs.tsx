@@ -9,6 +9,7 @@ import {
   type Action,
   actionNames,
   actions,
+  chordOf,
   conflicts,
   type KeyBindings,
   keyFor,
@@ -411,8 +412,10 @@ export function KeysDialog({ initial, onSave, onClose }: KeysDialogProps) {
     const onKey = (event: KeyboardEvent) => {
       event.preventDefault();
       event.stopPropagation();
-      if (event.key !== "Escape") {
-        setBindings((current) => ({ ...current, [listening]: event.key }));
+      const chord = chordOf(event);
+      if (chord === null) return;
+      if (chord !== "Escape") {
+        setBindings((current) => ({ ...current, [listening]: chord }));
       }
       setListening(null);
     };

@@ -21,12 +21,15 @@ import {
   secretServiceSchema,
 } from "../../shared/api.js";
 import { type KeyBindings, keyBindingsSchema } from "../../shared/keys.js";
+import type { Reverted } from "../domain/history.js";
 
 export interface LibraryRoutes {
   photos(): PhotoView[];
-  rate(photoId: number, rating: Rating | null): boolean;
+  rate(photoId: number, rating: Rating | null): Promise<boolean>;
   edit(photoId: number): Promise<PhotoEdit | null>;
   changeEdit(photoId: number, request: EditRequest): Promise<PhotoEdit | null>;
+  undo(): Reverted | null;
+  redo(): Reverted | null;
   originalPreviewPath(photoId: number): Promise<string | null>;
   rawPreviewPath(photoId: number): Promise<string | null>;
   editedPreview(photoId: number): Promise<Buffer | null>;
@@ -227,9 +230,19 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
     );
     if (!request.success) return context.json({ error: "Unknown rating" }, 400);
     const id = Number(context.req.param("id"));
-    return context.var.library.rate(id, request.data.rating)
+    return (await context.var.library.rate(id, request.data.rating))
       ? context.body(null, 204)
       : context.json({ error: "No such photo" }, 404);
+  });
+
+  routes.post("/undo", (context) => {
+    const reverted = context.var.library.undo();
+    return reverted ? context.json(reverted) : context.body(null, 204);
+  });
+
+  routes.post("/redo", (context) => {
+    const reverted = context.var.library.redo();
+    return reverted ? context.json(reverted) : context.body(null, 204);
   });
 
   routes.post("/import", async (context) => {

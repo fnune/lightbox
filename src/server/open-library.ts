@@ -18,6 +18,7 @@ import { SqliteLibrary } from "./data/sqlite-library.js";
 import { visionModel } from "./data/vision-model.js";
 import { Edits } from "./domain/edits.js";
 import { closeCalls, withGroups } from "./domain/groups.js";
+import { History } from "./domain/history.js";
 import type { Session } from "./domain/libraries.js";
 import type { ResolvedSettings } from "./domain/settings.js";
 import { Workshop } from "./domain/workshop.js";
@@ -55,6 +56,7 @@ export async function openLibrary(
     return path;
   }
 
+  const history = new History(library);
   const edits = new Edits(library, async (photoId) =>
     samplePixels(await requiredPreview(photoId)),
   );
@@ -132,7 +134,9 @@ export async function openLibrary(
           automaticallyEdited: () => library.automaticallyEdited(),
           editFor,
           saveUnlessChanged: (photoId, edit) =>
-            library.saveRefinedEdit(photoId, edit),
+            void history.track("AI edit", [photoId], () =>
+              library.saveRefinedEdit(photoId, edit),
+            ),
         }
       : null,
   });
@@ -157,9 +161,13 @@ export async function openLibrary(
           library.measurements(),
           library.modelAnswers(),
         ),
-      rate: (photoId, rating) => library.rate(photoId, rating),
+      rate: (photoId, rating) =>
+        history.track("Rating", [photoId], () => library.rate(photoId, rating)),
       edit: (photoId) => edits.current(photoId),
-      changeEdit: (photoId, request) => edits.change(photoId, request),
+      changeEdit: (photoId, request) =>
+        history.track("Edit", [photoId], () => edits.change(photoId, request)),
+      undo: () => history.undo(),
+      redo: () => history.redo(),
       originalPreviewPath: previewPath,
       rawPreviewPath: async (photoId) => {
         const path = library.rawPath(photoId);

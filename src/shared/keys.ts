@@ -17,6 +17,8 @@ export const actions = {
   raw: { label: "JPEG or RAW", key: "r" },
   clipping: { label: "Clipping", key: "j" },
   info: { label: "Info", key: "i" },
+  undo: { label: "Undo", key: "Mod+z" },
+  redo: { label: "Redo", key: "Mod+Shift+z" },
 } as const;
 
 export type Action = keyof typeof actions;
@@ -32,12 +34,45 @@ export function keyFor(bindings: KeyBindings, action: Action): string {
   return bindings[action] ?? actions[action].key;
 }
 
-export function actionFor(bindings: KeyBindings, key: string): Action | null {
-  const pressed = normalize(key);
+export interface Pressed {
+  key: string;
+  ctrlKey?: boolean;
+  metaKey?: boolean;
+  altKey?: boolean;
+  shiftKey?: boolean;
+}
+
+const modifierKeys = new Set(["Control", "Meta", "Alt", "Shift", "CapsLock"]);
+
+export function chordOf(event: Pressed): string | null {
+  if (modifierKeys.has(event.key)) return null;
+  const letter = /^[a-z]$/i.test(event.key);
+  const named = event.key.length > 1;
+  return [
+    event.ctrlKey || event.metaKey ? "Mod" : null,
+    event.altKey ? "Alt" : null,
+    event.shiftKey && (letter || named) ? "Shift" : null,
+    event.key,
+  ]
+    .filter((part) => part !== null)
+    .join("+");
+}
+
+function find(bindings: KeyBindings, chord: string): Action | null {
+  const pressed = normalize(chord);
   return (
     actionNames.find(
       (action) => normalize(keyFor(bindings, action)) === pressed,
     ) ?? null
+  );
+}
+
+export function actionFor(bindings: KeyBindings, chord: string): Action | null {
+  return (
+    find(bindings, chord) ??
+    (chord.includes("Shift+")
+      ? find(bindings, chord.replace("Shift+", ""))
+      : null)
   );
 }
 
@@ -50,17 +85,32 @@ export function conflicts(bindings: KeyBindings): Action[][] {
   return [...byKey.values()].filter((group) => group.length > 1);
 }
 
-export function keyLabel(key: string): string {
-  const names: Record<string, string> = {
-    ArrowRight: "→",
-    ArrowLeft: "←",
-    ArrowUp: "↑",
-    ArrowDown: "↓",
-    " ": "Space",
-  };
-  return names[key] ?? (key.length === 1 ? key.toUpperCase() : key);
+const names: Record<string, string> = {
+  ArrowRight: "→",
+  ArrowLeft: "←",
+  ArrowUp: "↑",
+  ArrowDown: "↓",
+  " ": "Space",
+  Mod: "Ctrl",
+};
+
+function parts(chord: string): string[] {
+  if (chord === "+" || chord.endsWith("++")) {
+    return [...chord.slice(0, -1).split("+").filter(Boolean), "+"];
+  }
+  return chord.split("+");
 }
 
-function normalize(key: string): string {
-  return key.length === 1 ? key.toLowerCase() : key;
+export function keyLabel(chord: string): string {
+  return parts(chord)
+    .map(
+      (part) => names[part] ?? (part.length === 1 ? part.toUpperCase() : part),
+    )
+    .join("+");
+}
+
+function normalize(chord: string): string {
+  return parts(chord)
+    .map((part) => (part.length === 1 ? part.toLowerCase() : part))
+    .join("+");
 }

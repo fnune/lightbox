@@ -10,7 +10,13 @@ import type {
   SecretService,
 } from "../shared/api";
 import { clippingMask } from "../shared/exposure";
-import { type Action, actionFor, keyFor, keyLabel } from "../shared/keys";
+import {
+  type Action,
+  actionFor,
+  chordOf,
+  keyFor,
+  keyLabel,
+} from "../shared/keys";
 import { Activity, isImporting, needsAttention } from "./activity";
 import {
   deletePreset,
@@ -24,6 +30,7 @@ import {
   originalUrl,
   pickFolder,
   rawUrl,
+  revert,
   saveEdit,
   saveKeys,
   savePreset,
@@ -404,12 +411,16 @@ function Workspace({
     [],
   );
 
+  const saving = useRef<Promise<unknown>>(Promise.resolve());
+
   const rate = useCallback(
     (photo: PhotoView, rating: Rating | null) => {
       change(photo.id, { rating });
       show(photo.id);
       if (rating !== null) move(1, photo);
-      void saveRating(photo.id, rating).catch((error) => {
+      const saved = saveRating(photo.id, rating);
+      saving.current = saved.catch(() => {});
+      void saved.catch((error) => {
         change(photo.id, { rating: photo.rating });
         show(photo.id);
         setProblem(`${photo.name} was not saved: ${messageOf(error)}`);
@@ -441,8 +452,23 @@ function Workspace({
     [attempt, show],
   );
 
+  const undoOrRedo = useCallback(
+    (direction: "undo" | "redo") =>
+      attempt(async () => {
+        await saving.current;
+        const reverted = await revert(direction);
+        if (reverted === null) return;
+        setPhotos(orderForGrid(await fetchPhotos()));
+        const [first] = reverted.photoIds;
+        if (first !== undefined) show(first);
+      }),
+    [attempt, show],
+  );
+
   const perform = useCallback(
     (action: Action) => {
+      if (action === "undo") return void undoOrRedo("undo");
+      if (action === "redo") return void undoOrRedo("redo");
       if (action === "next") return move(1);
       if (action === "previous") return move(-1);
       if (action === "grid") return setView("grid");
@@ -470,16 +496,17 @@ function Workspace({
       const rating = ratingActions[action];
       if (rating !== undefined) rate(current, rating);
     },
-    [applyEdit, current, members, move, openEditor, rate],
+    [applyEdit, current, members, move, openEditor, rate, undoOrRedo],
   );
 
   useEffect(() => {
     if (editing || isDialogOpen || confirmingAsk) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.ctrlKey || event.metaKey || event.altKey || event.repeat)
-        return;
+      if (event.repeat) return;
       if (event.target instanceof HTMLInputElement) return;
-      const action = actionFor(keys, event.key);
+      const chord = chordOf(event);
+      if (chord === null) return;
+      const action = actionFor(keys, chord);
       if (action === null) return;
       perform(action);
       event.preventDefault();

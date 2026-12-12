@@ -19,6 +19,12 @@ import {
   measurementVersion,
 } from "../../shared/measurements.js";
 import type { ModelAnswer } from "../../shared/suggestions.js";
+import type {
+  ChangeSet,
+  HistoryRecords,
+  PhotoChange,
+  PhotoState,
+} from "../domain/history.js";
 import {
   type PhotoLocation,
   type PlannedFile,
@@ -77,6 +83,17 @@ const schema = `
     reason TEXT NOT NULL,
     model TEXT NOT NULL
   ) STRICT;
+  CREATE TABLE IF NOT EXISTS change_sets (
+    id INTEGER PRIMARY KEY,
+    label TEXT NOT NULL,
+    undone INTEGER NOT NULL DEFAULT 0
+  ) STRICT;
+  CREATE TABLE IF NOT EXISTS photo_changes (
+    set_id INTEGER NOT NULL REFERENCES change_sets (id) ON DELETE CASCADE,
+    photo_id INTEGER NOT NULL REFERENCES photos (id),
+    before TEXT NOT NULL,
+    after TEXT NOT NULL
+  ) STRICT;
   CREATE TABLE IF NOT EXISTS measurements (
     photo_id INTEGER PRIMARY KEY REFERENCES photos (id),
     version INTEGER NOT NULL,
@@ -112,6 +129,20 @@ const photoRow = z.object({
   published: z.number().transform(Boolean),
   hasRaw: z.number().transform(Boolean),
 });
+const photoStateSchema = z.object({
+  rating: ratingSchema.nullable(),
+  editSource: editSourceSchema,
+  edit: z.string().nullable(),
+  sourceBeforeOriginal: editSourceSchema.nullable(),
+});
+const changeSetRow = z.object({ id: z.number(), label: z.string() });
+const photoChangeRow = z.object({
+  photoId: z.number(),
+  before: z.string(),
+  after: z.string(),
+});
+const keptChangeSets = 500;
+
 const editRow = z.object({
   source: editSourceSchema,
   edit: z.string().nullable(),
@@ -151,7 +182,12 @@ const answerRow = z.object({
 const countsRow = z.object({ files: z.number(), inOnePlace: z.number() });
 
 export class SqliteLibrary
-  implements ImportCatalog, CopyRecords, PublicationRecords, MeasurementRecords
+  implements
+    ImportCatalog,
+    CopyRecords,
+    PublicationRecords,
+    MeasurementRecords,
+    HistoryRecords
 {
   private readonly database: DatabaseSync;
 
@@ -303,6 +339,104 @@ export class SqliteLibrary
          WHERE id = ? AND edit_source = 'original'`,
       )
       .run(photoId);
+  }
+
+  photoState(photoId: number): PhotoState | null {
+    const row = this.database
+      .prepare(
+        `SELECT rating, edit_source AS editSource, edit,
+                source_before_original AS sourceBeforeOriginal
+         FROM photos WHERE id = ?`,
+      )
+      .get(photoId);
+    return row ? photoStateSchema.parse(row) : null;
+  }
+
+  restoreState(photoId: number, state: PhotoState): void {
+    this.database
+      .prepare(
+        `UPDATE photos SET rating = ?, edit_source = ?, edit = ?,
+                           source_before_original = ?,
+                           edit_version = edit_version + 1
+         WHERE id = ?`,
+      )
+      .run(
+        state.rating,
+        state.editSource,
+        state.edit,
+        state.sourceBeforeOriginal,
+        photoId,
+      );
+  }
+
+  recordChangeSet(label: string, changes: PhotoChange[]): void {
+    this.database.exec("BEGIN");
+    try {
+      this.database.prepare("DELETE FROM change_sets WHERE undone = 1").run();
+      const { lastInsertRowid } = this.database
+        .prepare("INSERT INTO change_sets (label) VALUES (?)")
+        .run(label);
+      const insert = this.database.prepare(
+        "INSERT INTO photo_changes (set_id, photo_id, before, after) VALUES (?, ?, ?, ?)",
+      );
+      for (const { photoId, before, after } of changes) {
+        insert.run(
+          lastInsertRowid,
+          photoId,
+          JSON.stringify(before),
+          JSON.stringify(after),
+        );
+      }
+      this.database
+        .prepare(
+          `DELETE FROM change_sets WHERE id <= (
+             SELECT id FROM change_sets ORDER BY id DESC LIMIT 1 OFFSET ?)`,
+        )
+        .run(keptChangeSets);
+      this.database.exec("COMMIT");
+    } catch (error) {
+      this.database.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
+  lastDone(): ChangeSet | null {
+    return this.changeSet(
+      "SELECT id, label FROM change_sets WHERE undone = 0 ORDER BY id DESC LIMIT 1",
+    );
+  }
+
+  firstUndone(): ChangeSet | null {
+    return this.changeSet(
+      "SELECT id, label FROM change_sets WHERE undone = 1 ORDER BY id LIMIT 1",
+    );
+  }
+
+  markUndone(id: number, undone: boolean): void {
+    this.database
+      .prepare("UPDATE change_sets SET undone = ? WHERE id = ?")
+      .run(undone ? 1 : 0, id);
+  }
+
+  private changeSet(query: string): ChangeSet | null {
+    const row = this.database.prepare(query).get();
+    if (!row) return null;
+    const { id, label } = changeSetRow.parse(row);
+    const changes = this.database
+      .prepare(
+        `SELECT photo_id AS photoId, before, after FROM photo_changes
+         WHERE set_id = ? ORDER BY rowid`,
+      )
+      .all(id)
+      .map((change) => {
+        const { photoId, before, after } = photoChangeRow.parse(change);
+        return {
+          photoId,
+          before: photoStateSchema.parse(JSON.parse(before)),
+          after: photoStateSchema.parse(JSON.parse(after)),
+        };
+      });
+    return { id, label, changes };
   }
 
   saveAutomaticEdit(photoId: number, edit: Edit): void {

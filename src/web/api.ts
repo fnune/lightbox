@@ -72,6 +72,18 @@ export async function saveRating(
   await send(`api/photos/${photoId}/rating`, "PUT", { rating });
 }
 
+export interface Reverted {
+  label: string;
+  photoIds: number[];
+}
+
+export async function revert(
+  direction: "undo" | "redo",
+): Promise<Reverted | null> {
+  const response = await send(`api/${direction}`, "POST");
+  return response.status === 204 ? null : response.json();
+}
+
 export async function fetchEdit(photoId: number): Promise<PhotoEdit> {
   return (await send(`api/photos/${photoId}/edit`)).json();
 }
