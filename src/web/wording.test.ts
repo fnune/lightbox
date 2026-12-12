@@ -86,7 +86,7 @@ describe("groupCaption", () => {
         reason: "Sharpest of 2",
         model: null,
       }),
-    ).toBe("Too close to call, auto-pick: sharpest");
+    ).toBe("Hard to tell apart, auto-pick: sharpest");
     expect(
       groupCaption(2, {
         photo,

@@ -33,33 +33,33 @@ After an import, Lightbox measures every photo on this computer, one at a time, 
 
 Consecutive photos taken at most 3 seconds apart whose [difference hashes](https://www.hackerfactor.com/blog/index.php?/archives/529-Kind-of-Like-That.html) differ in at most 12 of 64 bits form a group: a burst, or a few tries at the same picture.
 
-In each group Lightbox suggests one photo, scored against the others: detail beyond what noise explains, a penalty for shake, for clipping above 2% and for more noise than is usual in the group. The reason names what decided it, such as "Sharpest face of 4". This suggestion is the auto-pick. When the best two score within 0.1 of each other, the group is too close to call. A pick never rates a photo.
+In each group Lightbox suggests one photo, scored against the others: detail beyond what noise explains, a penalty for shake, for clipping above 2% and for more noise than is usual in the group. The reason names what decided it, such as "Sharpest face of 4". This suggestion is the auto-pick. When the best two score within 0.1 of each other, the frames are hard to tell apart. A pick never rates a photo.
 
-In the grid, a group sits in one box, inline with the photos taken on their own. Its pick comes first and the rest follow by score, and one line says why, such as "3 frames, auto-pick first: sharpest face", "2 frames too close to call, auto-pick first: sharpest" or "2 frames, AI pick first: eyes open". An icon before the name shows the rating: a green check for picked, a yellow star for great, and a grey cross with a dimmed photo for rejected. `/?showcase` shows every state with made-up photos.
+In the grid, a group sits in one box, inline with the photos taken on their own. Its pick comes first and the rest follow by score, and one line says why, such as "Auto-pick: sharpest face", "Hard to tell apart, auto-pick: sharpest" or "AI pick: eyes open". An icon before the name shows the rating: a green check for picked, a yellow star for great, and a grey cross with a dimmed photo for rejected. `/?showcase` shows every state with made-up photos.
 
-With a model in the preset, Activity offers AI picks for the groups too close to call, and only those. Each group sends one picture of its best four frames side by side and their measurements, and the model answers with a frame and a reason: the AI pick, which replaces the auto-pick. `S` then picks that frame. A hosted model asks first how many groups to send; a model on this computer does not. Everything else works without a model and offline.
+With a model in the preset, Activity offers AI picks for the groups hard to tell apart, and only those. Each group sends one picture of its best four frames side by side and their measurements, and the model answers with a frame and a reason: the AI pick, which replaces the auto-pick. `S` then picks that frame. A hosted model asks first how many groups to send; a model on this computer does not. Everything else works without a model and offline.
 
 ## Keys
 
 The defaults follow Lightroom. Change them in Keys, in the library menu.
 
-| Key     | Action                   |
-| ------- | ------------------------ |
-| `P`     | Pick                     |
-| `5`     | Great                    |
-| `X`     | Reject                   |
-| `U`     | Clear the rating         |
-| `←` `→` | Previous and next photo  |
-| `G`     | Grid                     |
-| `E`     | Single photo             |
-| `C`     | Compare the group        |
+| Key     | Action                            |
+| ------- | --------------------------------- |
+| `P`     | Pick                              |
+| `5`     | Great                             |
+| `X`     | Reject                            |
+| `U`     | Clear the rating                  |
+| `←` `→` | Previous and next photo           |
+| `G`     | Grid                              |
+| `E`     | Single photo                      |
+| `C`     | Compare the group                 |
 | `S`     | Pick the first frame of the group |
-| `D`     | Edit                     |
-| `\`     | Before and after         |
-| `O`     | Turn the edit off or on  |
-| `R`     | JPEG or RAW              |
-| `J`     | Clipping, red and blue   |
-| `I`     | Info                     |
+| `D`     | Edit                              |
+| `\`     | Before and after                  |
+| `O`     | Turn the edit off or on           |
+| `R`     | JPEG or RAW                       |
+| `J`     | Clipping, red and blue            |
+| `I`     | Info                              |
 
 Compare shows the current photo's group side by side, each frame with its largest face enlarged. There `←` `→` move within the group and the rating keys rate the selected frame.
 

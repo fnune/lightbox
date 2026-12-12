@@ -111,13 +111,13 @@ export function Activity({
           <TaskSection
             title="AI picks"
             task={asking}
-            idle="Every group too close to call has an AI pick"
+            unit="groups"
+            idle="Every group hard to tell apart has an AI pick"
+            waiting={`${plural(asking.waiting, "group")} hard to tell apart`}
             action={
               asking.waiting > 0 && !asking.isRunning ? (
                 <button type="button" onClick={onAsk}>
-                  {asking.waiting === 1
-                    ? "Get an AI pick"
-                    : `Get ${asking.waiting} AI picks`}
+                  Ask AI
                 </button>
               ) : null
             }
@@ -230,13 +230,17 @@ function TaskSection({
   title,
   detail,
   task,
+  unit,
   idle,
+  waiting,
   action,
 }: {
   title: string;
   detail?: string;
   task: TaskProgress & { waiting: number };
+  unit?: string;
   idle: string;
+  waiting?: string;
   action?: React.ReactNode;
 }) {
   return (
@@ -254,10 +258,12 @@ function TaskSection({
         <Meter
           done={task.done}
           total={task.total}
-          label={`${task.done} of ${task.total}`}
+          label={`${task.done} of ${task.total}${unit ? ` ${unit}` : ""}`}
         />
       ) : (
-        <p>{task.waiting === 0 ? idle : `${task.waiting} waiting`}</p>
+        <p>
+          {task.waiting === 0 ? idle : (waiting ?? `${task.waiting} waiting`)}
+        </p>
       )}
     </section>
   );

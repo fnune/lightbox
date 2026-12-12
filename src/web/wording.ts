@@ -71,6 +71,6 @@ export function groupCaption(size: number, pick: GroupPick | null): string {
   const soft = pick.photo.measurement && hasSoftFace(pick.photo.measurement);
   const why = `${reason}${soft ? ", though its face is soft" : ""}`;
   if (pick.kind === "model") return `AI pick: ${why}`;
-  if (pick.kind === "unsure") return `Too close to call, auto-pick: ${why}`;
+  if (pick.kind === "unsure") return `Hard to tell apart, auto-pick: ${why}`;
   return `Auto-pick: ${why}`;
 }

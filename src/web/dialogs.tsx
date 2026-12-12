@@ -15,6 +15,7 @@ import {
   keyLabel,
 } from "../shared/keys";
 import { pickFolder } from "./api";
+import { plural } from "./wording";
 
 interface ModalProps {
   title: string;
@@ -531,13 +532,13 @@ export function AskDialog({
 }) {
   return (
     <Modal
-      title={groups === 1 ? "Get an AI pick" : `Get ${groups} AI picks`}
+      title={`Ask AI to pick in ${plural(groups, "group")}`}
       onClose={onClose}
     >
       <p>
         {groups === 1
-          ? "One group too close to call goes"
-          : `${groups} groups too close to call go`}{" "}
+          ? "One group hard to tell apart goes"
+          : `${groups} groups hard to tell apart go`}{" "}
         to {model}, one picture of its frames and their measurements per group.
         For each it names the frame to put first and why. That is the AI pick:
         it never rates a photo. The provider bills each request.
@@ -547,7 +548,7 @@ export function AskDialog({
           Cancel
         </button>
         <button type="button" className="primary" onClick={onAsk}>
-          {groups === 1 ? "Get it" : `Get ${groups}`}
+          Ask
         </button>
       </div>
     </Modal>

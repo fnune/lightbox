@@ -482,13 +482,13 @@ export function Showcase() {
             <Photos photos={burst} />
           </Example>
           <Example
-            title="Too close to call: the runner-up scored within 10%, so an AI pick can be asked for"
+            title="Hard to tell apart: the runner-up scored within 10%, so an AI pick can be asked for"
             wide
           >
             <Photos photos={unanswered} />
           </Example>
           <Example
-            title="AI pick first: the model's choice for a group too close to call"
+            title="AI pick first: the model's choice for a group hard to tell apart"
             wide
           >
             <Photos photos={closeCall} />
@@ -719,7 +719,7 @@ export function Showcase() {
             }}
           />
           <ActivityExample
-            title="Groups too close to call can get an AI pick from a remote model: it asks first, since it bills"
+            title="Groups hard to tell apart can get an AI pick from a remote model: it asks first, since it bills"
             status={{
               asking: {
                 isRunning: false,

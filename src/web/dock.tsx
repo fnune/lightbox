@@ -281,7 +281,7 @@ export function Measures({
               <span className="mono">{pick.photo.name}</span>
             )}
             {pick?.kind === "unsure" && (
-              <span className="quiet">, too close to call</span>
+              <span className="quiet">, hard to tell apart</span>
             )}
           </dd>
         </>
