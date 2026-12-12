@@ -31,6 +31,14 @@ function photo(id: number, changes: Partial<PhotoDetails> = {}): PhotoView {
     hasRaw: false,
     kind: "jpeg",
     details: { ...details, ...changes },
+    place:
+      (changes.latitude ?? details.latitude) === null
+        ? null
+        : {
+            latitude: changes.latitude ?? details.latitude ?? 0,
+            longitude: changes.longitude ?? details.longitude ?? 0,
+            isSet: false,
+          },
     group: id,
     measurement: null,
     suggested: null,

@@ -6,6 +6,8 @@ export interface PhotoState {
   editSource: EditSource;
   edit: string | null;
   sourceBeforeOriginal: EditSource | null;
+  setLatitude: number | null;
+  setLongitude: number | null;
 }
 
 export interface PhotoChange {
@@ -39,7 +41,9 @@ function same(a: PhotoState, b: PhotoState): boolean {
     a.rating === b.rating &&
     a.editSource === b.editSource &&
     a.edit === b.edit &&
-    a.sourceBeforeOriginal === b.sourceBeforeOriginal
+    a.sourceBeforeOriginal === b.sourceBeforeOriginal &&
+    a.setLatitude === b.setLatitude &&
+    a.setLongitude === b.setLongitude
   );
 }
 

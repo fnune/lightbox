@@ -124,6 +124,7 @@ function photo(
     hasRaw: true,
     kind: "jpeg",
     details: null,
+    place: null,
     group: 1,
     measurement: measurement(),
     suggested: null,
@@ -230,6 +231,11 @@ const trip: PhotoView[] = Array.from({ length: 40 }, (_, index) => {
     measurement: measurement({
       faces: index % 3 === 0 ? [face] : [],
     }),
+    place: isPhone
+      ? { latitude: 35.7, longitude: 139.7, isSet: false }
+      : index % 4 === 0
+        ? { latitude: 35.0, longitude: 135.7, isSet: false }
+        : null,
     details: isPhone
       ? {
           camera: "iPhone 15",

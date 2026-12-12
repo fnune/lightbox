@@ -3,6 +3,7 @@ import type { PhotoView } from "../shared/api";
 import {
   aperture,
   duration,
+  gapLabel,
   groupCaption,
   modelName,
   plural,
@@ -99,5 +100,32 @@ describe("groupCaption", () => {
 
   it("counts the frames while nothing is measured", () => {
     expect(groupCaption(3, null)).toBe("3 frames");
+  });
+});
+
+describe("gapLabel", () => {
+  const minutes = (count: number) => count * 60_000;
+  it("counts minutes up to an hour and a half, then hours", () => {
+    expect(gapLabel({ side: "before", milliseconds: minutes(4) }, 8)).toBe(
+      "Taken 4 minutes before the first of these",
+    );
+    expect(gapLabel({ side: "before", milliseconds: minutes(1) }, 8)).toBe(
+      "Taken 1 minute before the first of these",
+    );
+    expect(gapLabel({ side: "after", milliseconds: minutes(90) }, 8)).toBe(
+      "Taken 1.5 hours after the last of these",
+    );
+    expect(gapLabel({ side: "after", milliseconds: minutes(120) }, 8)).toBe(
+      "Taken 2 hours after the last of these",
+    );
+  });
+
+  it("speaks of one photo as this one", () => {
+    expect(gapLabel({ side: "after", milliseconds: minutes(5) }, 1)).toBe(
+      "Taken 5 minutes after this one",
+    );
+    expect(gapLabel({ side: "before", milliseconds: 5000 }, 1)).toBe(
+      "Taken less than a minute before this one",
+    );
   });
 });

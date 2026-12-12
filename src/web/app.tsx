@@ -8,6 +8,7 @@ import type {
   Preset,
   Rating,
 } from "../shared/api";
+import type { Coordinates } from "../shared/coordinates";
 import { type Action, actionFor, chordOf } from "../shared/keys";
 import { timedName } from "../shared/photo-name";
 import { Activity, isImporting, needsAttention } from "./activity";
@@ -32,6 +33,7 @@ import {
   saveEdits,
   saveKeys,
   saveLibrarySettings,
+  saveLocations,
   saveModel,
   saveModelKey,
   savePreset,
@@ -676,6 +678,19 @@ function Workspace({
     [change, filter, photos, show],
   );
 
+  const setLocation = useCallback(
+    (photoIds: number[], place: Coordinates | null) =>
+      attempt(async () => {
+        const location = place && {
+          latitude: place.latitude,
+          longitude: place.longitude,
+        };
+        await saveLocations({ photoIds, location });
+        setPhotos(orderForGrid(await fetchPhotos()));
+      }),
+    [attempt],
+  );
+
   const undoOrRedo = useCallback(
     (direction: "undo" | "redo") =>
       attempt(async () => {
@@ -1191,6 +1206,11 @@ function Workspace({
             <Dock
               photo={current}
               members={burst}
+              photos={photos}
+              selection={selection}
+              onSetLocation={(photoIds, place) =>
+                void setLocation(photoIds, place)
+              }
               pixels={pixels}
               showsRaw={showsRawNow}
               showsClipping={showsClipping}

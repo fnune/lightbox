@@ -75,6 +75,7 @@ function photo(id: number, isGreat = false): ExportablePhoto {
     jpegPath: `2026-12-12/DSCF000${id}.JPG`,
     takenAt: `2026-12-12T14:03:0${id}`,
     isGreat,
+    location: null,
   };
 }
 
@@ -115,6 +116,36 @@ describe("exporting", () => {
     const { files, dependencies } = setUp([photo(1)]);
     await exportAll(dependencies, report);
     expect(files.writes.map((write) => write.edit)).toEqual([untouched]);
+    expect(planExport(target, dependencies).writes).toEqual([]);
+  });
+
+  it("writes again, with the new place, when the location a person set changes", async () => {
+    const { records, files, dependencies } = setUp([photo(1)]);
+    await exportAll(dependencies, report);
+    expect(planExport(target, dependencies).writes).toEqual([]);
+    const place = { latitude: 40.4168, longitude: -3.7038 };
+    records.photos = [{ ...photo(1), location: place }];
+    expect(planExport(target, dependencies).writes).toHaveLength(1);
+    await exportAll(dependencies, report);
+    expect(files.writes.map((write) => write.location)).toEqual([null, place]);
+    expect(planExport(target, dependencies).writes).toEqual([]);
+    records.photos = [photo(1)];
+    expect(planExport(target, dependencies).writes).toHaveLength(1);
+  });
+
+  it("leaves exports made before locations were set as they are", async () => {
+    const { records, dependencies } = setUp([photo(1)]);
+    records.recordExport(target.name, {
+      photoId: 1,
+      fileName: fileNameOf(photo(1)),
+      contents: JSON.stringify({
+        edit: null,
+        longestSide: null,
+        quality: 95,
+        isGreat: false,
+      }),
+      sha256: "x",
+    });
     expect(planExport(target, dependencies).writes).toEqual([]);
   });
 

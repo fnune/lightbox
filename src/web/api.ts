@@ -7,6 +7,7 @@ import type {
   LibrariesView,
   LibrarySettingsRequest,
   LibraryStatus,
+  LocationsRequest,
   OneOffExportRequest,
   OpenLibraryRequest,
   PhotoDetails,
@@ -87,6 +88,10 @@ export async function saveRating(
   rating: Rating | null,
 ): Promise<void> {
   await send(`api/photos/${photoId}/rating`, "PUT", { rating });
+}
+
+export async function saveLocations(request: LocationsRequest): Promise<void> {
+  await send("api/locations", "PUT", request);
 }
 
 export async function saveRatings(request: RatingsRequest): Promise<void> {

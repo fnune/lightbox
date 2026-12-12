@@ -36,6 +36,7 @@ function setup(video: string | null = null) {
       return id === 1;
     },
     rateMany: async () => {},
+    setLocations: async () => {},
     undo: () => null,
     redo: () => null,
     edit: async () => null,

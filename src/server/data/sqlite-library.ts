@@ -7,6 +7,7 @@ import {
   type Rating,
   ratingSchema,
 } from "../../shared/api.js";
+import type { Coordinates } from "../../shared/coordinates.js";
 import {
   type Edit,
   type EditSource,
@@ -56,6 +57,8 @@ const schema = `
     edit TEXT,
     source_before_original TEXT,
     edit_version INTEGER NOT NULL DEFAULT 0,
+    set_latitude REAL,
+    set_longitude REAL,
     UNIQUE (folder, stem)
   ) STRICT;
   CREATE TABLE IF NOT EXISTS files (
@@ -147,6 +150,7 @@ const primaryFile = `
   LIMIT 1`;
 
 const locationRow = z.object({ folder: z.string(), stem: z.string() });
+const columnRow = z.object({ name: z.string() });
 const idRow = z.object({ id: z.number() });
 const pathRow = z.object({ path: z.string() });
 const photoRow = z.object({
@@ -167,6 +171,8 @@ const photoRow = z.object({
   iso: z.number().nullable(),
   focalLength: z.number().nullable(),
   latitude: z.number().nullable(),
+  setLatitude: z.number().nullable(),
+  setLongitude: z.number().nullable(),
   longitude: z.number().nullable(),
 });
 const undetailedRow = z.object({ id: z.number(), path: z.string() });
@@ -175,6 +181,8 @@ const photoStateSchema = z.object({
   editSource: editSourceSchema,
   edit: z.string().nullable(),
   sourceBeforeOriginal: editSourceSchema.nullable(),
+  setLatitude: z.number().nullable().default(null),
+  setLongitude: z.number().nullable().default(null),
 });
 const changeSetRow = z.object({ id: z.number(), label: z.string() });
 const photoChangeRow = z.object({
@@ -194,6 +202,8 @@ const exportableRow = z.object({
   jpegPath: z.string(),
   takenAt: z.string().nullable(),
   rating: ratingSchema.nullable(),
+  setLatitude: z.number().nullable(),
+  setLongitude: z.number().nullable(),
 });
 const exportRecordRow = z.object({
   photoId: z.number(),
@@ -239,7 +249,22 @@ export class SqliteLibrary
     this.database.exec("PRAGMA foreign_keys = ON");
     this.database.exec("PRAGMA journal_mode = WAL");
     this.database.exec(schema);
+    this.addSetLocationColumns();
     this.database.exec("PRAGMA user_version = 1");
+  }
+
+  private addSetLocationColumns(): void {
+    const columns = new Set(
+      this.database
+        .prepare("PRAGMA table_info(photos)")
+        .all()
+        .map((row) => columnRow.parse(row).name),
+    );
+    for (const column of ["set_latitude", "set_longitude"]) {
+      if (!columns.has(column)) {
+        this.database.exec(`ALTER TABLE photos ADD COLUMN ${column} REAL`);
+      }
+    }
   }
 
   close(): void {
@@ -315,7 +340,8 @@ export class SqliteLibrary
                 END AS kind,
                 details.photo_id IS NOT NULL AS hasDetails,
                 camera, lens, aperture, exposure_time AS exposureTime, iso,
-                focal_length AS focalLength, latitude, longitude
+                focal_length AS focalLength, latitude, longitude,
+                set_latitude AS setLatitude, set_longitude AS setLongitude
          FROM photos JOIN files ON files.id = (${primaryFile})
          LEFT JOIN details ON details.photo_id = photos.id
          ORDER BY taken_at, folder, stem`,
@@ -332,10 +358,19 @@ export class SqliteLibrary
           focalLength,
           latitude,
           longitude,
+          setLatitude,
+          setLongitude,
           ...photo
         } = photoRow.parse(row);
+        const place =
+          setLatitude !== null && setLongitude !== null
+            ? { latitude: setLatitude, longitude: setLongitude, isSet: true }
+            : latitude !== null && longitude !== null
+              ? { latitude, longitude, isSet: false }
+              : null;
         return {
           ...photo,
+          place,
           details: hasDetails
             ? {
                 camera,
@@ -344,8 +379,8 @@ export class SqliteLibrary
                 exposureTime,
                 iso,
                 focalLength,
-                latitude,
-                longitude,
+                latitude: place?.latitude ?? null,
+                longitude: place?.longitude ?? null,
               }
             : null,
         };
@@ -423,6 +458,15 @@ export class SqliteLibrary
     return changes === 1;
   }
 
+  setLocation(photoId: number, location: Coordinates | null): boolean {
+    const { changes } = this.database
+      .prepare(
+        "UPDATE photos SET set_latitude = ?, set_longitude = ? WHERE id = ?",
+      )
+      .run(location?.latitude ?? null, location?.longitude ?? null, photoId);
+    return changes === 1;
+  }
+
   edit(photoId: number): { source: EditSource; edit: Edit } | null {
     const row = this.database
       .prepare("SELECT edit_source AS source, edit FROM photos WHERE id = ?")
@@ -473,7 +517,8 @@ export class SqliteLibrary
     const row = this.database
       .prepare(
         `SELECT rating, edit_source AS editSource, edit,
-                source_before_original AS sourceBeforeOriginal
+                source_before_original AS sourceBeforeOriginal,
+                set_latitude AS setLatitude, set_longitude AS setLongitude
          FROM photos WHERE id = ?`,
       )
       .get(photoId);
@@ -485,6 +530,7 @@ export class SqliteLibrary
       .prepare(
         `UPDATE photos SET rating = ?, edit_source = ?, edit = ?,
                            source_before_original = ?,
+                           set_latitude = ?, set_longitude = ?,
                            edit_version = edit_version + 1
          WHERE id = ?`,
       )
@@ -493,6 +539,8 @@ export class SqliteLibrary
         state.editSource,
         state.edit,
         state.sourceBeforeOriginal,
+        state.setLatitude,
+        state.setLongitude,
         photoId,
       );
   }
@@ -594,15 +642,24 @@ export class SqliteLibrary
     return this.database
       .prepare(
         `SELECT photos.id, stem AS name, relative_path AS jpegPath,
-                taken_at AS takenAt, rating
+                taken_at AS takenAt, rating,
+                set_latitude AS setLatitude, set_longitude AS setLongitude
          FROM photos JOIN files ON files.photo_id = photos.id
          WHERE extension = '.jpg' AND rating IN ('yes', 'great')
          ORDER BY taken_at, photos.id`,
       )
       .all()
       .map((row) => {
-        const { rating, ...photo } = exportableRow.parse(row);
-        return { ...photo, isGreat: rating === "great" };
+        const { rating, setLatitude, setLongitude, ...photo } =
+          exportableRow.parse(row);
+        return {
+          ...photo,
+          isGreat: rating === "great",
+          location:
+            setLatitude !== null && setLongitude !== null
+              ? { latitude: setLatitude, longitude: setLongitude }
+              : null,
+        };
       });
   }
 
@@ -611,15 +668,24 @@ export class SqliteLibrary
     return this.database
       .prepare(
         `SELECT photos.id, stem AS name, relative_path AS jpegPath,
-                taken_at AS takenAt, rating
+                taken_at AS takenAt, rating,
+                set_latitude AS setLatitude, set_longitude AS setLongitude
          FROM photos JOIN files ON files.photo_id = photos.id
          WHERE extension = '.jpg'
          ORDER BY taken_at, photos.id`,
       )
       .all()
       .map((row) => {
-        const { rating, ...photo } = exportableRow.parse(row);
-        return { ...photo, isGreat: rating === "great" };
+        const { rating, setLatitude, setLongitude, ...photo } =
+          exportableRow.parse(row);
+        return {
+          ...photo,
+          isGreat: rating === "great",
+          location:
+            setLatitude !== null && setLongitude !== null
+              ? { latitude: setLatitude, longitude: setLongitude }
+              : null,
+        };
       })
       .filter(({ id }) => chosen.has(id));
   }

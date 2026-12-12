@@ -1,10 +1,14 @@
+import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { promisify } from "node:util";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { untouched } from "../../shared/edit.js";
 import { folderExport, partialFolder } from "./folder-export.js";
+
+const run = promisify(execFile);
 
 async function setUp() {
   const root = await mkdtemp(join(tmpdir(), "lightbox-export-"));
@@ -26,6 +30,7 @@ const request = (path: string) => ({
   longestSide: 32,
   quality: 85,
   isGreat: true,
+  location: null,
   path,
   expected: null,
 });
@@ -62,5 +67,44 @@ describe("folder export", () => {
     });
     expect(second).toHaveProperty("sha256");
     expect(second).not.toEqual(first);
+  });
+
+  it("writes the location a person set into an edited copy and a plain copy", async () => {
+    const { target, files } = await setUp();
+    const place = { latitude: -33.8688, longitude: 151.2093 };
+    const edited = join(target, "edited.jpg");
+    await files.write({ ...request(edited), location: place });
+    const plain = join(target, "plain.jpg");
+    await files.write({
+      ...request(plain),
+      edit: untouched,
+      longestSide: null,
+      location: place,
+    });
+    for (const path of [edited, plain]) {
+      const { stdout } = await run("exiftool", [
+        "-json",
+        "-n",
+        "-GPSLatitude",
+        "-GPSLongitude",
+        "-GPSLatitudeRef",
+        "-GPSLongitudeRef",
+        path,
+      ]);
+      expect(JSON.parse(stdout)[0]).toMatchObject({
+        GPSLatitude: -33.8688,
+        GPSLongitude: 151.2093,
+        GPSLatitudeRef: "S",
+        GPSLongitudeRef: "E",
+      });
+    }
+  });
+
+  it("writes no location when none was set", async () => {
+    const { target, files } = await setUp();
+    const path = join(target, "out.jpg");
+    await files.write(request(path));
+    const { stdout } = await run("exiftool", ["-json", "-GPSLatitude", path]);
+    expect(JSON.parse(stdout)[0].GPSLatitude).toBeUndefined();
   });
 });

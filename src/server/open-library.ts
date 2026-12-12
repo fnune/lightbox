@@ -193,6 +193,16 @@ export async function openLibrary(
           },
         );
       },
+      setLocations: async ({ photoIds, location }) => {
+        await history.track(
+          location === null ? "Remove location" : "Set location",
+          photoIds,
+          () => {
+            for (const photoId of photoIds)
+              library.setLocation(photoId, location);
+          },
+        );
+      },
       edit: (photoId) => edits.current(photoId),
       automaticEdit: (photoId) => edits.automatic(photoId),
       discussEdit: async (photoId, { edit, messages }) => {

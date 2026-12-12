@@ -98,3 +98,21 @@ export function groupCaption(size: number, pick: GroupPick | null): string {
 export function cardName(path: string): string {
   return path.split("/").filter(Boolean).at(-1) ?? path;
 }
+
+export function gapLabel(
+  gap: { side: "before" | "after" | "among"; milliseconds: number },
+  count: number,
+): string {
+  if (gap.side === "among") return "Taken among these";
+  const minutes = Math.round(gap.milliseconds / 60_000);
+  const span =
+    gap.milliseconds < 60_000
+      ? "less than a minute"
+      : minutes < 90
+        ? plural(minutes, "minute")
+        : plural(Number((gap.milliseconds / 3_600_000).toFixed(1)), "hour");
+  if (gap.side === "before") {
+    return `Taken ${span} before ${count === 1 ? "this one" : "the first of these"}`;
+  }
+  return `Taken ${span} after ${count === 1 ? "this one" : "the last of these"}`;
+}

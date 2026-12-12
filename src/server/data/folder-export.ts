@@ -56,6 +56,17 @@ export function folderExport(libraryRoot: string): ExportFiles {
   };
 }
 
+function locationTags(location: ExportWrite["location"]): string[] {
+  if (location === null) return [];
+  const { latitude, longitude } = location;
+  return [
+    `-GPSLatitude=${Math.abs(latitude)}`,
+    `-GPSLatitudeRef=${latitude < 0 ? "S" : "N"}`,
+    `-GPSLongitude=${Math.abs(longitude)}`,
+    `-GPSLongitudeRef=${longitude < 0 ? "W" : "E"}`,
+  ];
+}
+
 async function render(
   source: string,
   request: ExportWrite,
@@ -79,6 +90,7 @@ async function render(
     "-quiet",
     "-overwrite_original",
     `-XMP:Rating=${request.isGreat ? 5 : 0}`,
+    ...locationTags(request.location),
     partial,
   ]);
 }

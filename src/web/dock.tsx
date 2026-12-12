@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { PhotoDetails, PhotoView } from "../shared/api";
+import type { PhotoDetails, PhotoPlace, PhotoView } from "../shared/api";
+import type { Coordinates } from "../shared/coordinates";
 import { histogram } from "../shared/exposure";
 import { fetchDetails } from "./api";
 import { compareInGroup, pickOf, ratingLabel } from "./culling";
-import { tilesAround } from "./map-tiles";
+import { LocationSetter, PlaceMap, RemoveSetLocation } from "./location-picker";
 import { Issue } from "./marks";
 import { Shortcut } from "./shortcut";
 import {
@@ -49,6 +50,9 @@ export function usePixels(url: string | null): ImageData | null {
 interface DockProps {
   photo: PhotoView;
   members: PhotoView[];
+  photos: PhotoView[];
+  selection: number[];
+  onSetLocation: (photoIds: number[], place: Coordinates | null) => void;
   pixels: ImageData | null;
   showsRaw: boolean;
   showsClipping: boolean;
@@ -59,6 +63,9 @@ interface DockProps {
 export function Dock({
   photo,
   members,
+  photos,
+  selection,
+  onSetLocation,
   pixels,
   showsRaw,
   showsClipping,
@@ -66,6 +73,14 @@ export function Dock({
   onShowClipping,
 }: DockProps) {
   const details = useDetails(photo);
+  const place = shownPlace(photo, details);
+  const chosen =
+    selection.length > 0
+      ? photos.filter(({ id }) => selection.includes(id))
+      : [photo];
+  const missing = chosen.filter(
+    (each) => each.place === null && each.details !== null,
+  );
 
   return (
     <aside className="dock" aria-label="Photo info">
@@ -100,6 +115,14 @@ export function Dock({
         <Shortcut action="clipping" />
       </button>
 
+      {missing.length > 0 && (
+        <LocationSetter
+          photos={photos}
+          missing={missing}
+          onUse={onSetLocation}
+        />
+      )}
+
       <section className="dock-section">
         <h3>Photo</h3>
         <dl className="facts">
@@ -130,7 +153,12 @@ export function Dock({
         <h3>Measurements</h3>
         <Measures photo={photo} members={members} />
       </section>
-      {details && <Location details={details} />}
+      {place && (
+        <Location
+          place={place}
+          onRemove={() => onSetLocation([photo.id], null)}
+        />
+      )}
     </aside>
   );
 }
@@ -173,40 +201,31 @@ function Settings({ details }: { details: PhotoDetails }) {
   );
 }
 
-function Location({ details }: { details: PhotoDetails }) {
-  const { latitude, longitude } = details;
-  if (latitude === null || longitude === null) return null;
-  const zoom = 11;
-  const tiles = tilesAround(latitude, longitude, zoom, { x: 256, y: 128 });
-  const link = `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=${zoom}/${latitude}/${longitude}`;
+function shownPlace(
+  photo: PhotoView,
+  details: PhotoDetails | null,
+): PhotoPlace | null {
+  if (photo.place) return photo.place;
+  if (details?.latitude == null || details.longitude == null) return null;
+  return {
+    latitude: details.latitude,
+    longitude: details.longitude,
+    isSet: false,
+  };
+}
+
+function Location({
+  place,
+  onRemove,
+}: {
+  place: PhotoPlace;
+  onRemove: () => void;
+}) {
   return (
-    <section className="dock-section">
+    <section className="dock-section" aria-label="Photo location">
       <h3>Location</h3>
-      <figure className="map">
-        {navigator.onLine && (
-          <a className="map-tiles" href={link} target="_blank" rel="noreferrer">
-            {tiles.map((tile) => (
-              <img
-                key={tile.url}
-                src={tile.url}
-                alt=""
-                loading="lazy"
-                style={{
-                  left: `calc(50% + ${tile.left}px)`,
-                  top: `calc(50% + ${tile.top}px)`,
-                }}
-              />
-            ))}
-            <span className="map-marker" />
-          </a>
-        )}
-        <figcaption>
-          <span>
-            {latitude.toFixed(4)}, {longitude.toFixed(4)}
-          </span>
-          <span>© OpenStreetMap</span>
-        </figcaption>
-      </figure>
+      <PlaceMap place={place} zoom={11} />
+      <RemoveSetLocation place={place} onRemove={onRemove} />
     </section>
   );
 }

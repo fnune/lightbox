@@ -84,4 +84,20 @@ describe("History", () => {
     await history.track("Rating", [1], () => library.rate(1, null));
     expect(history.undo()).toBeNull();
   });
+
+  it("undoes and redoes setting a location", async () => {
+    const place = { latitude: 40.4168, longitude: -3.7038 };
+    await history.track("Set location", [1, 2], () => {
+      library.setLocation(1, place);
+      library.setLocation(2, place);
+    });
+    expect(library.photos().map((photo) => photo.place?.isSet)).toEqual([
+      true,
+      true,
+    ]);
+    history.undo();
+    expect(library.photos().map((photo) => photo.place)).toEqual([null, null]);
+    history.redo();
+    expect(library.photos()[0]?.place).toMatchObject(place);
+  });
 });

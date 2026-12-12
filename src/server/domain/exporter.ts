@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import type { Coordinates } from "../../shared/coordinates.js";
 import { type Edit, isUntouched } from "../../shared/edit.js";
 import { timedName } from "../../shared/photo-name.js";
 import type { Report } from "./background-task.js";
@@ -17,6 +18,7 @@ export interface ExportablePhoto {
   jpegPath: string;
   takenAt: string | null;
   isGreat: boolean;
+  location: Coordinates | null;
 }
 
 export interface ExportRecord {
@@ -40,6 +42,7 @@ export interface ExportWrite {
   longestSide: number | null;
   quality: number;
   isGreat: boolean;
+  location: Coordinates | null;
   path: string;
   expected: string | null;
 }
@@ -74,12 +77,14 @@ export function contentsOf(
   edit: Edit,
   target: ExportTarget,
   isGreat: boolean,
+  location: Coordinates | null,
 ): string {
   return JSON.stringify({
     edit: isUntouched(edit) ? null : edit,
     longestSide: target.longestSide,
     quality: target.quality,
     isGreat,
+    location: location ?? undefined,
   });
 }
 
@@ -103,7 +108,8 @@ export function planExport(
         record === undefined ||
         edit === null ||
         record.fileName !== fileNameOf(photo) ||
-        record.contents !== contentsOf(edit, target, photo.isGreat)
+        record.contents !==
+          contentsOf(edit, target, photo.isGreat, photo.location)
       );
     }),
     removals: [...previous.values()].filter(
@@ -189,6 +195,7 @@ async function exportPhoto(
     longestSide: target.longestSide,
     quality: target.quality,
     isGreat: photo.isGreat,
+    location: photo.location,
     path: join(target.folder, fileName),
     expected: previous?.fileName === fileName ? previous.sha256 : null,
   });
@@ -201,7 +208,7 @@ async function exportPhoto(
   records.recordExport(target.name, {
     photoId: photo.id,
     fileName,
-    contents: contentsOf(edit, target, photo.isGreat),
+    contents: contentsOf(edit, target, photo.isGreat, photo.location),
     sha256: written.sha256,
   });
   return null;
@@ -251,6 +258,7 @@ export async function exportOnce(
         longestSide: request.longestSide,
         quality: request.quality,
         isGreat: photo.isGreat,
+        location: photo.location,
         path: join(request.folder, fileName),
         expected: null,
       });

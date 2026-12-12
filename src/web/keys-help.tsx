@@ -67,6 +67,11 @@ const sections: { title: string; note?: string; actions: Action[] }[] = [
     note: "D opens the editor on the selected photos. In it, Enter saves, Escape cancels and B shows before and after. Copying takes the tone of this photo; pasting sets it on every selected photo and leaves their crop and straightening.",
     actions: ["edit", "copyEdit", "pasteEdit", "exportOnce"],
   },
+  {
+    title: "Location",
+    note: "In the Info panel, this sets the place shown for photos without a location.",
+    actions: ["usePlace"],
+  },
   { title: "History", actions: ["undo", "redo"] },
 ];
 

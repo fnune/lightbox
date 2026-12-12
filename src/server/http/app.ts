@@ -17,7 +17,9 @@ import {
   type LibrariesView,
   type LibrarySettingsRequest,
   type LibraryStatus,
+  type LocationsRequest,
   librarySettingsRequestSchema,
+  locationsRequestSchema,
   type OneOffExportRequest,
   type OpenLibraryRequest,
   oneOffExportSchema,
@@ -43,6 +45,7 @@ export interface LibraryRoutes {
   photos(): PhotoView[];
   rate(photoId: number, rating: Rating | null): Promise<boolean>;
   rateMany(request: RatingsRequest): Promise<void>;
+  setLocations(request: LocationsRequest): Promise<void>;
   edit(photoId: number): Promise<PhotoEdit | null>;
   automaticEdit(photoId: number): Promise<Edit | null>;
   discussEdit(
@@ -361,6 +364,17 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
       return context.json({ error: "Unknown ratings." }, 400);
     }
     await context.var.library.rateMany(request.data);
+    return context.body(null, 204);
+  });
+
+  routes.put("/locations", async (context) => {
+    const request = locationsRequestSchema.safeParse(
+      await context.req.json().catch(() => null),
+    );
+    if (!request.success) {
+      return context.json({ error: "Unknown location." }, 400);
+    }
+    await context.var.library.setLocations(request.data);
     return context.body(null, 204);
   });
 

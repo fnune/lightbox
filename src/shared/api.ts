@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Coordinates } from "./coordinates.js";
 import { type Edit, type EditSource, editSchema, toneSchema } from "./edit.js";
 import type { KeyBindings } from "./keys.js";
 import type { Measurement } from "./measurements.js";
@@ -21,6 +22,17 @@ export const ratingsRequestSchema = z.object({
     .max(500),
 });
 export type RatingsRequest = z.infer<typeof ratingsRequestSchema>;
+
+export const locationSchema = z.object({
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+});
+
+export const locationsRequestSchema = z.object({
+  photoIds: z.array(z.number().int()).min(1).max(5000),
+  location: locationSchema.nullable(),
+});
+export type LocationsRequest = z.infer<typeof locationsRequestSchema>;
 
 export const cardRequestSchema = z.object({ card: z.string() });
 
@@ -185,6 +197,10 @@ export const editsRequestSchema = z.object({
 export type EditsRequest = z.infer<typeof editsRequestSchema>;
 export type EditChanges = z.infer<typeof editsRequestSchema>["changes"];
 
+export interface PhotoPlace extends Coordinates {
+  isSet: boolean;
+}
+
 export type PhotoKind = "jpeg" | "raw" | "video";
 
 export interface PhotoView {
@@ -198,6 +214,7 @@ export interface PhotoView {
   hasRaw: boolean;
   kind: PhotoKind;
   details: PhotoDetails | null;
+  place: PhotoPlace | null;
   group: number;
   measurement: Measurement | null;
   suggested: Omit<Suggestion, "photoId"> | null;

@@ -74,6 +74,7 @@ export const actions = {
   back: { label: "Go back", keys: ["Escape"] },
   info: { label: "Info", keys: ["i"] },
   help: { label: "All keys", keys: ["?"] },
+  usePlace: { label: "Use the place shown", keys: ["Mod+Enter"] },
   undo: { label: "Undo", keys: ["Mod+z"] },
   redo: { label: "Redo", keys: ["Mod+Shift+z"] },
 } as const satisfies Record<string, { label: string; keys: readonly string[] }>;

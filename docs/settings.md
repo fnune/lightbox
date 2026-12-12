@@ -23,12 +23,16 @@ The model is set once, in Model in the library menu, and every library uses it. 
 
 A key typed into Model goes to the desktop keyring (KWallet, GNOME Keyring or any other Secret Service), never into Lightbox's files. Model can name a command that prints the key instead, such as `rbw get anthropic`, and then the command wins.
 
+## Locations
+
+When a camera loses its phone link, its photos have no location. In the Info panel of a photo or a selection without one, Lightbox suggests the place of the nearest photo taken within two hours, or reads a place from a pasted Google Maps or OpenStreetMap link or from coordinates such as `40.4168, -3.7038`. Short links such as `maps.app.goo.gl` cannot be read without a network request: open one and copy the address from the browser. A set location lives in the library database, never in the original files, shows everywhere instead of the camera's, can be removed from the Info panel, and can be undone with `Ctrl+Z`. Exports write it into their copies, and changing it makes the next export rewrite those copies. Lightbox never looks up a place name.
+
 ## Exports
 
 An export has a name, a folder, a size and a JPEG quality, such as Full at full size and 95, and Web at 2048 px and 85. Export in Activity renders every picked and great photo with its edit into a folder named after the library inside each export's folder:
 
 - Files are named by capture time and the original name, such as `2026-12-12_14-03-22_DSCF0001.jpg`, so they sort by time and two cameras never clash.
-- Capture time, camera and location come from the original. Great photos get a 5-star rating.
+- Capture time, camera and location come from the original, unless you set a location in Lightbox: then that one is written into each copy, including a full-size copy without edits. Great photos get a 5-star rating.
 - Exporting again writes only photos whose edit, rating or export settings changed, and removes the photos no longer picked. Before removing ten or more it asks.
 - Lightbox only overwrites or removes files it wrote and that nobody changed since. Other files in the folder, and files changed outside Lightbox, stay, and Activity says which.
 - If an export's folder is missing, for example an unmounted drive, nothing is written to it.

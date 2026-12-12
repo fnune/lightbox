@@ -104,8 +104,8 @@ export const facets: Record<FacetKey, Facet> = {
   location: {
     label: "Location",
     valueOf: (photo) =>
-      photo.details?.latitude == null ? "Without location" : "With location",
-    order: (photo) => (photo.details?.latitude == null ? 1 : 0),
+      photo.place === null ? "Without location" : "With location",
+    order: (photo) => (photo.place === null ? 1 : 0),
   },
   kind: {
     label: "Type",
