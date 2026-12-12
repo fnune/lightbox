@@ -1,6 +1,5 @@
 import { z } from "zod";
 import type { Coordinates } from "./coordinates.js";
-import type { DustCorrection } from "./dust.js";
 import {
   type Edit,
   type EditSource,
@@ -187,12 +186,11 @@ export const leaveDustRequestSchema = z.object({ leave: z.boolean() });
 export interface PhotoDust {
   camera: string | null;
   spots: Spot[];
-  applied: DustCorrection[];
+  applied: Spot[];
   leaves: boolean;
   from: string | null;
   to: string | null;
   photos: number;
-  measured: number | null;
 }
 
 export const editChatSchema = z

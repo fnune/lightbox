@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import type { Coordinates } from "../../shared/coordinates.js";
-import type { DustCorrection } from "../../shared/dust.js";
+import type { Spot } from "../../shared/edit.js";
 import { type Edit, isUntouched } from "../../shared/edit.js";
 import { timedName } from "../../shared/photo-name.js";
 import type { Report } from "./background-task.js";
@@ -40,7 +40,7 @@ export interface ExportRecords {
 export interface ExportWrite {
   jpegPath: string;
   edit: Edit;
-  dust: DustCorrection[];
+  dust: Spot[];
   longestSide: number | null;
   quality: number;
   isGreat: boolean;
@@ -64,7 +64,7 @@ export interface ExporterDependencies {
   files: ExportFiles;
   editFor(photoId: number): Promise<Edit>;
   knownEdit(photoId: number): Edit | null;
-  dustFor(photoId: number): DustCorrection[];
+  dustFor(photoId: number): Spot[];
 }
 
 export interface ExportPlan {
@@ -81,7 +81,7 @@ export function contentsOf(
   target: ExportTarget,
   isGreat: boolean,
   location: Coordinates | null,
-  dust: DustCorrection[],
+  dust: Spot[],
 ): string {
   return JSON.stringify({
     edit: isUntouched(edit) ? null : edit,

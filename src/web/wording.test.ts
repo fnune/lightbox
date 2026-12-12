@@ -150,19 +150,8 @@ describe("groupSpanLabel", () => {
 });
 
 describe("dustLine", () => {
-  it("counts the spots and the photos they were measured across", () => {
-    expect(dustLine(1, 143)).toBe(
-      "Sensor dust: 1 spot, measured across 143 photos",
-    );
-    expect(dustLine(2, 1)).toBe(
-      "Sensor dust: 2 spots, measured across 1 photo",
-    );
-  });
-
-  it("says so while it measures, and when there is nothing to measure in", () => {
-    expect(dustLine(1, null)).toBe("Sensor dust: 1 spot, measuring");
-    expect(dustLine(1, 0)).toBe(
-      "Sensor dust: 1 spot, no photo to measure it in",
-    );
+  it("counts the spots and the photos they are healed in", () => {
+    expect(dustLine(1, 143)).toBe("Sensor dust: 1 spot, healed in 143 photos");
+    expect(dustLine(2, 1)).toBe("Sensor dust: 2 spots, healed in 1 photo");
   });
 });

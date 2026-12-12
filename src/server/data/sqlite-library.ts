@@ -47,7 +47,6 @@ import type {
 import type { CopyRecords, StoredFile } from "../domain/mirror.js";
 import type { RefinablePhoto } from "../domain/refiner.js";
 import type {
-  DustMeasurement,
   DustPhoto,
   DustRecord,
   DustRecords,
@@ -132,11 +131,7 @@ const schema = `
     last_day TEXT NOT NULL,
     spots TEXT NOT NULL
   ) STRICT;
-  CREATE TABLE IF NOT EXISTS dust_measurements (
-    dust_id INTEGER PRIMARY KEY REFERENCES sensor_dust (id) ON DELETE CASCADE,
-    stamp TEXT NOT NULL,
-    spots TEXT NOT NULL
-  ) STRICT;
+  DROP TABLE IF EXISTS dust_measurements;
 `;
 
 const cameraBody = `CASE WHEN details.serial IS NOT NULL
@@ -186,29 +181,6 @@ const dustPhotoRow = z.object({
   id: z.number(),
   aperture: z.number().nullable(),
 });
-const storedDustSpot = spotSchema.extend({
-  snapped: z.boolean().default(false),
-});
-const dustGroup = z.object({
-  photos: z.number(),
-  transmission: z.array(z.array(z.number())),
-});
-const dustProfile = z.object({
-  photos: z.number(),
-  all: dustGroup.nullable(),
-  groups: z.object({
-    wide: dustGroup.optional(),
-    middle: dustGroup.optional(),
-    narrow: dustGroup.optional(),
-  }),
-});
-const dustMeasurementRow = z.object({
-  stamp: z.string(),
-  spots: z.string(),
-});
-const measuredDustSpots = z.array(
-  z.object({ spot: spotSchema, profile: dustProfile }),
-);
 const dustRow = z.object({
   id: z.number(),
   camera: z.string(),
@@ -541,26 +513,8 @@ export class SqliteLibrary
     const { spots, ...record } = dustRow.parse(row);
     return {
       ...record,
-      spots: z.array(storedDustSpot).parse(JSON.parse(spots)),
+      spots: z.array(spotSchema).parse(JSON.parse(spots)),
     };
-  }
-
-  dustMeasurement(recordId: number): DustMeasurement | null {
-    const row = this.database
-      .prepare("SELECT stamp, spots FROM dust_measurements WHERE dust_id = ?")
-      .get(recordId);
-    if (!row) return null;
-    const { stamp, spots } = dustMeasurementRow.parse(row);
-    return { stamp, spots: measuredDustSpots.parse(JSON.parse(spots)) };
-  }
-
-  saveDustMeasurement(recordId: number, measurement: DustMeasurement): void {
-    this.database
-      .prepare(
-        `INSERT OR REPLACE INTO dust_measurements (dust_id, stamp, spots)
-         VALUES (?, ?, ?)`,
-      )
-      .run(recordId, measurement.stamp, JSON.stringify(measurement.spots));
   }
 
   saveDust(record: Omit<DustRecord, "id"> & { id: number | null }): void {

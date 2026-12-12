@@ -14,7 +14,6 @@ import {
 import type { FaceDetector } from "./data/face-detector.js";
 import { folderExport } from "./data/folder-export.js";
 import {
-  measureDust,
   orientationOf,
   orientedSizeOf,
   renderEdit,
@@ -101,19 +100,7 @@ export async function openLibrary(
     return current.edit;
   }
 
-  const dust = new SensorDust(library, {
-    measure: (spot, photos, snaps) =>
-      measureDust(
-        spot,
-        photos.flatMap(({ id, aperture }) => {
-          const path = library.jpegPath(id);
-          return path === null
-            ? []
-            : [{ source: join(libraryRoot, path), aperture }];
-        }),
-        snaps,
-      ),
-  });
+  const dust = new SensorDust(library);
 
   const model = settings.provider
     ? visionModel(settings.provider, () => storedSecret())
@@ -192,10 +179,8 @@ export async function openLibrary(
   });
 
   workshop.continuePendingWork();
-  void dust.refresh();
   const timer = setInterval(() => {
     workshop.continuePendingWork();
-    void dust.refresh();
   }, pendingWorkInterval);
 
   return {

@@ -275,7 +275,7 @@ describe("SqliteLibrary on a database from before locations were set", () => {
 });
 
 describe("SqliteLibrary sensor dust", () => {
-  const spot = { x: 0.3, y: 0.2, radius: 0.012, snapped: false };
+  const spot = { x: 0.3, y: 0.2, radius: 0.012 };
 
   function addPhoto(stem: string, takenAt: string, serial: string | null) {
     library.add(
@@ -353,35 +353,6 @@ describe("SqliteLibrary sensor dust", () => {
     expect(library.dustRecords("Y")).toEqual([]);
     library.deleteDust(1);
     expect(library.dustRecords("X")).toEqual([]);
-  });
-
-  it("keeps the snapped spot with its measured profile, and forgets both with the record", () => {
-    library.saveDust({
-      id: null,
-      camera: "X",
-      from: "2027-01-04",
-      to: "2027-01-04",
-      spots: [{ x: 0.31, y: 0.21, radius: 0.01, snapped: true }],
-    });
-    const [saved] = library.dustRecords("X");
-    expect(saved?.spots).toEqual([
-      { x: 0.31, y: 0.21, radius: 0.01, snapped: true },
-    ]);
-    const group = { photos: 3, transmission: [[0.5], [0.6], [0.7]] };
-    const measurement = {
-      stamp: "a",
-      spots: [
-        {
-          spot: { x: 0.31, y: 0.21, radius: 0.01 },
-          profile: { photos: 3, all: group, groups: { wide: group } },
-        },
-      ],
-    };
-    library.saveDustMeasurement(1, measurement);
-    expect(library.dustMeasurement(1)).toEqual(measurement);
-    expect(library.allDust()).toHaveLength(1);
-    library.deleteDust(1);
-    expect(library.dustMeasurement(1)).toBeNull();
   });
 
   it("remembers a photo that leaves its dust, and bumps the edit version of photos touched", () => {
@@ -462,7 +433,7 @@ describe("SqliteLibrary opened on a database made before sensor dust", () => {
       camera: "FUJIFILM X-T5",
       from: "2027-01-03",
       to: "2027-01-03",
-      spots: [{ x: 0.5, y: 0.5, radius: 0.01, snapped: false }],
+      spots: [{ x: 0.5, y: 0.5, radius: 0.01 }],
     });
     reopened.setLeavesDust(1, true);
     reopened.saveDetails(1, {

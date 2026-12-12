@@ -8,8 +8,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { join } from "node:path";
-import type { DustCorrection } from "../../shared/dust.js";
-import type { Edit } from "../../shared/edit.js";
+import type { Edit, Spot } from "../../shared/edit.js";
 import { exists } from "./local-files.js";
 
 export type PreviewSize = "full" | "thumbnail";
@@ -24,14 +23,14 @@ export type RenderEdit = (
   edit: Edit,
   longestSide: number | null,
   orientation: number,
-  dust: DustCorrection[],
+  dust: Spot[],
 ) => Promise<Buffer>;
 
 export function cacheName(
   photoId: number,
   size: PreviewSize,
   edit: Edit,
-  dust: DustCorrection[] = [],
+  dust: Spot[] = [],
 ): string {
   const key = createHash("sha256")
     .update(JSON.stringify(dust.length === 0 ? edit : [edit, dust]))
@@ -54,7 +53,7 @@ export class EditedPreviews {
     edit: Edit,
     size: PreviewSize,
     orientation = 1,
-    dust: DustCorrection[] = [],
+    dust: Spot[] = [],
   ): Promise<Buffer> {
     const name = cacheName(photoId, size, edit, dust);
     const current = this.rendering.get(name);
@@ -79,7 +78,7 @@ export class EditedPreviews {
     edit: Edit,
     size: PreviewSize,
     orientation: number,
-    dust: DustCorrection[],
+    dust: Spot[],
   ): Promise<Buffer> {
     const target = join(this.directory, name);
     if (await exists(target)) return readFile(target);

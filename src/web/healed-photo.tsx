@@ -1,7 +1,6 @@
 import { type CSSProperties, useEffect, useMemo, useRef } from "react";
-import { correctDust, type DustCorrection } from "../shared/dust";
 import type { Spot } from "../shared/edit";
-import { healSpots } from "../shared/healing";
+import { healDust, healSpots } from "../shared/healing";
 import { pixelsOf } from "./sampling";
 
 export function HealedPhoto({
@@ -12,7 +11,7 @@ export function HealedPhoto({
 }: {
   source: HTMLImageElement;
   spots: Spot[];
-  dust: DustCorrection[];
+  dust: Spot[];
   style: CSSProperties;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -24,7 +23,7 @@ export function HealedPhoto({
     const { width, height } = base;
     const data = new Uint8ClampedArray(base.data);
     const pixels = { data, width, height, channels: 4 } as const;
-    correctDust(pixels, dust);
+    healDust(pixels, dust);
     healSpots(pixels, spots);
     element.width = width;
     element.height = height;

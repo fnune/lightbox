@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Spot } from "./edit.js";
-import { type HealablePixels, healSpots } from "./healing.js";
+import { type HealablePixels, healDust, healSpots } from "./healing.js";
 
 const width = 200;
 const height = 150;
@@ -77,6 +77,39 @@ describe("healSpots", () => {
     }
   });
 
+  it("blends into light that changes across the spot, like a sky near the sun", () => {
+    const glow = (x: number, y: number) =>
+      40 + 0.012 * (x - 30) ** 2 + 0.01 * (y - 20) ** 2;
+    const pixels = field(glow);
+    darkDot(pixels, 100, 75, 5);
+    healSpots(pixels, [spot]);
+    let worst = 0;
+    for (let y = 60; y <= 90; y += 1) {
+      for (let x = 85; x <= 115; x += 1) {
+        worst = Math.max(worst, Math.abs(redAt(pixels, x, y) - glow(x, y)));
+      }
+    }
+    expect(worst).toBeLessThanOrEqual(1.5);
+  });
+
+  it("does not bring a cable from a nearby patch into the sky between cables", () => {
+    const sky = (x: number, y: number) => {
+      const across = y - 0.3 * x;
+      const cable = Math.abs((((across % 20) + 20) % 20) - 15) < 0.8;
+      return 90 + x * 0.3 - (cable ? 35 : 0);
+    };
+    const pixels = field(sky);
+    darkDot(pixels, 100, 75, 5);
+    healSpots(pixels, [spot]);
+    let worst = 0;
+    for (let y = 66; y <= 84; y += 1) {
+      for (let x = 91; x <= 109; x += 1) {
+        worst = Math.max(worst, Math.abs(redAt(pixels, x, y) - sky(x, y)));
+      }
+    }
+    expect(worst).toBeLessThanOrEqual(3);
+  });
+
   it("picks a source that looks like the surroundings, so a sky is filled with sky", () => {
     const sky = (_x: number, y: number) => (y < 100 ? 200 : 60);
     const pixels = field(sky);
@@ -132,6 +165,27 @@ describe("healSpots", () => {
     darkDot(pixels, 1, 1, 1);
     const before = Uint8ClampedArray.from(pixels.data);
     healSpots(pixels, [{ x: 0.005, y: 0.007, radius: 0.03 }]);
+    expect(pixels.data).toEqual(before);
+  });
+});
+
+describe("healDust", () => {
+  it("heals dust on a plain sky, even near a cable or in changing light", () => {
+    const sky = (x: number, y: number) =>
+      60 + x * 0.5 + y * 0.2 - (Math.abs(y - 62) < 0.8 ? 35 : 0);
+    const pixels = field(sky);
+    darkDot(pixels, 100, 75, 5);
+    healDust(pixels, [spot]);
+    expect(Math.abs(redAt(pixels, 100, 75) - sky(100, 75))).toBeLessThan(3);
+  });
+
+  it("leaves dust alone on busy detail, where it cannot show", () => {
+    const busy = (x: number, y: number) =>
+      110 + 50 * Math.sin(x * 0.9) * Math.cos(y * 0.7);
+    const pixels = field(busy);
+    darkDot(pixels, 100, 75, 5);
+    const before = Uint8ClampedArray.from(pixels.data);
+    healDust(pixels, [spot]);
     expect(pixels.data).toEqual(before);
   });
 });

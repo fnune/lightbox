@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { DustCorrection } from "../../shared/dust.js";
+import type { Spot } from "../../shared/edit.js";
 import { type Edit, untouched } from "../../shared/edit.js";
 import {
   type ExportablePhoto,
@@ -82,7 +82,7 @@ function photo(id: number, isGreat = false): ExportablePhoto {
 
 function setUp(photos: ExportablePhoto[]) {
   const edits = new Map<number, Edit>(photos.map(({ id }) => [id, untouched]));
-  const dust = new Map<number, DustCorrection[]>();
+  const dust = new Map<number, Spot[]>();
   const records = new FakeRecords(photos);
   const files = new FakeFiles();
   const dependencies = {
@@ -156,7 +156,7 @@ describe("exporting", () => {
     const { dust, files, dependencies } = setUp([photo(1), photo(2)]);
     await exportAll(dependencies, report);
     expect(planExport(target, dependencies).writes).toEqual([]);
-    const spot = { x: 0.3, y: 0.2, radius: 0.012, transmission: null };
+    const spot = { x: 0.3, y: 0.2, radius: 0.012 };
     dust.set(1, [spot]);
     expect(planExport(target, dependencies).writes.map(({ id }) => id)).toEqual(
       [1],
@@ -164,11 +164,10 @@ describe("exporting", () => {
     await exportAll(dependencies, report);
     expect(files.writes.at(-1)?.dust).toEqual([spot]);
     expect(planExport(target, dependencies).writes).toEqual([]);
-    dust.set(1, [spot, { x: 0.6, y: 0.5, radius: 0.01, transmission: null }]);
+    dust.set(1, [spot, { x: 0.6, y: 0.5, radius: 0.01 }]);
     expect(planExport(target, dependencies).writes).toHaveLength(1);
     await exportAll(dependencies, report);
-    const measured = [0, 1, 2].map(() => [0.6, 0.7, 0.8]);
-    dust.set(1, [{ ...spot, transmission: measured }]);
+    dust.set(1, [{ ...spot, radius: 0.02 }]);
     expect(planExport(target, dependencies).writes.map(({ id }) => id)).toEqual(
       [1],
     );

@@ -171,9 +171,6 @@ interface Drag {
   resizing: { crop: Crop; handle: Handle } | null;
 }
 
-const dustPolling = 1500;
-const maxDustPolls = 40;
-
 export function Editor({
   photo,
   count,
@@ -339,18 +336,6 @@ export function Editor({
   useEffect(() => {
     void refreshDust();
   }, [refreshDust]);
-
-  const measuring =
-    dust !== null && dust.spots.length > 0 && dust.measured === null;
-  const [polls, setPolls] = useState(0);
-  useEffect(() => {
-    if (!measuring || polls >= maxDustPolls) return;
-    const timer = setTimeout(
-      () => void refreshDust().then(() => setPolls(polls + 1)),
-      dustPolling,
-    );
-    return () => clearTimeout(timer);
-  }, [measuring, polls, refreshDust]);
 
   const shownSpots = orientedSpots(edit.spots, orientation, size);
   const dustSpots = dust?.spots;
@@ -744,8 +729,8 @@ export function Editor({
           <h3>Spots</h3>
           <p>
             Turn this on and click dust on the photo to remove it. Click a
-            circle to take it away. Dashed circles are sensor dust, removed from
-            every photo from this camera.
+            circle to take it away. Dashed circles are sensor dust, removed
+            wherever it can show in photos from this camera.
           </p>
           <div className="buttons">
             <button
@@ -761,7 +746,7 @@ export function Editor({
               disabled={edit.spots.length === 0}
               onClick={() => change({ spots: [] })}
             >
-              No spots
+              Clear photo spots
             </button>
           </div>
           {dust?.camera && (
@@ -820,7 +805,7 @@ export function Editor({
           {dust && dust.spots.length > 0 && (
             <>
               <p className="dust-line">
-                {dustLine(dust.spots.length, dust.measured)}
+                {dustLine(dust.spots.length, dust.photos)}
               </p>
               <label className="check">
                 <input

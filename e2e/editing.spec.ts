@@ -269,7 +269,7 @@ async function dustOf(lightbox: Lightbox, name: string) {
   return (await fetch(`${lightbox.address}/api/photos/${id}/dust`)).json();
 }
 
-test("removes sensor dust from every photo of the camera with one click, and measures it", async ({
+test("removes sensor dust from every photo of the camera with one click", async ({
   page,
   lightbox,
 }) => {
@@ -288,21 +288,17 @@ test("removes sensor dust from every photo of the camera with one click, and mea
     1,
   );
   await expect(page.locator(".editor .dust-line")).toContainText(
-    /Sensor dust: 1 spot, measured across [1-8] photos/,
+    "Sensor dust: 1 spot, healed in 8 photos",
   );
   await expect(page.locator(".editor canvas.healed")).toBeVisible();
   expect((await editOf(lightbox, "DSCF0001")).edit.spots).toHaveLength(0);
 
-  await expect
-    .poll(
-      async () => (await dustOf(lightbox, "DSCF0005")).applied[0]?.transmission,
-    )
-    .not.toBeNull();
   const other = await dustOf(lightbox, "DSCF0005");
   expect(other.spots).toHaveLength(1);
   expect(other.applied).toHaveLength(1);
   expect(other.photos).toBe(8);
-  expect(other.spots[0].x).toBeCloseTo(0.3, 1);
+  expect(other.applied).toEqual(other.spots);
+  expect(other.spots[0].x).toBeCloseTo(0.3, 2);
 
   const keep = page.getByRole("checkbox", {
     name: "Remove sensor dust from this photo",
