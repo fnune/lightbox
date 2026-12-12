@@ -118,16 +118,16 @@ export function Dock({
             <dd>{details.lens}</dd>
           </>
         )}
+        {details && <Settings details={details} />}
       </dl>
 
       <Measures photo={photo} members={members} />
-      {details && <Exposure details={details} />}
       {details && <Location details={details} />}
     </aside>
   );
 }
 
-function Exposure({ details }: { details: PhotoDetails }) {
+function Settings({ details }: { details: PhotoDetails }) {
   const values = [
     details.aperture === null ? null : aperture(details.aperture),
     details.exposureTime === null ? null : shutter(details.exposureTime),
@@ -135,16 +135,17 @@ function Exposure({ details }: { details: PhotoDetails }) {
     details.focalLength === null
       ? null
       : `${Math.round(details.focalLength)} mm`,
-  ];
-  if (values.every((value) => value === null)) return null;
+  ].filter((value) => value !== null);
+  if (values.length === 0) return null;
   return (
-    <ul className="exposure">
-      {values.map((value, index) => (
-        <li key={["aperture", "shutter", "iso", "focal"][index]}>
-          {value ?? "–"}
-        </li>
-      ))}
-    </ul>
+    <>
+      <dt>Settings</dt>
+      <dd className="settings">
+        {values.map((value) => (
+          <span key={value}>{value}</span>
+        ))}
+      </dd>
+    </>
   );
 }
 

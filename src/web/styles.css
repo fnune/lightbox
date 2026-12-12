@@ -56,7 +56,7 @@ button {
 
 button:disabled {
   opacity: 0.5;
-  cursor: default;
+  cursor: not-allowed;
 }
 
 button[aria-pressed="true"],
@@ -281,8 +281,18 @@ aside p {
 }
 
 .banner {
+  position: fixed;
+  top: 48px;
+  left: 50%;
+  z-index: 20;
+  max-width: min(640px, calc(100vw - 32px));
+  margin: 0;
   padding: 6px 12px;
-  background: rgb(240 144 127 / 10%);
+  translate: -50% 0;
+  border: 1px solid var(--alert);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--alert) 12%, var(--surface));
+  box-shadow: 0 4px 16px rgb(0 0 0 / 40%);
 }
 
 .body {
@@ -552,9 +562,20 @@ aside p {
 
 .facts {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-columns: 5.25em minmax(0, 1fr);
   gap: 4px 12px;
   margin: 0;
+}
+
+.facts + .facts {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.facts .settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
 }
 
 .facts dt {
@@ -567,20 +588,6 @@ aside p {
   text-overflow: ellipsis;
   white-space: nowrap;
   margin: 0;
-}
-
-.exposure {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.exposure li + li {
-  border-left: 1px solid var(--line);
 }
 
 .map {
