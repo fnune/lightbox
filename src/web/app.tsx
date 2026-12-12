@@ -44,7 +44,7 @@ import {
   videoUrl,
 } from "./api";
 import { ClippingMask } from "./clipping";
-import { Compare } from "./compare";
+import { Compare, type Zooming } from "./compare";
 import {
   count,
   endOf,
@@ -374,7 +374,8 @@ function Workspace({
   const [copied, setCopied] = useState<Preset["values"] | null>(null);
   const previousView = useRef<View>("grid");
   const [held, setHeld] = useState<Held>({ alt: false, shift: false });
-  const [zooming, setZooming] = useState(false);
+  const [zooming, setZooming] = useState<Zooming>(null);
+  const [zoomResets, setZoomResets] = useState(0);
   const zoomKey = useRef<string | null>(null);
   const [showsHelp, setShowsHelp] = useState(false);
   const mode = modeFor(held);
@@ -711,6 +712,7 @@ function Workspace({
       if (action === "info") return setShowsInfo((shown) => !shown);
       if (action === "clipping") return setShowsClipping((shown) => !shown);
       if (action === "play") return playOrPause();
+      if (action === "zoomReset") return setZoomResets((count) => count + 1);
       if (!current) return;
       if (action === "exportOnce") {
         const chosen = photos.filter(
@@ -822,13 +824,13 @@ function Workspace({
       if (event.code === repeatingKey.current?.code) stopRepeating();
       if (event.code === zoomKey.current) {
         zoomKey.current = null;
-        setZooming(false);
+        setZooming(null);
       }
     };
     const leave = () => {
       stopRepeating();
       zoomKey.current = null;
-      setZooming(false);
+      setZooming(null);
     };
     window.addEventListener("keyup", release);
     window.addEventListener("blur", leave);
@@ -849,9 +851,9 @@ function Workspace({
       if (action === null) return;
       event.preventDefault();
       if (event.repeat) return;
-      if (action === "zoomHere") {
+      if (action === "zoomHere" || action === "zoomGroup") {
         zoomKey.current = event.code;
-        return setZooming(true);
+        return setZooming(action === "zoomHere" ? "photo" : "group");
       }
       perform(action);
       if (!repeating.has(action)) return;
@@ -1121,6 +1123,7 @@ function Workspace({
               isShown={(photo) => matchesFacets(photo, chosen)}
               showsClipping={showsClipping}
               zooming={zooming}
+              zoomResets={zoomResets}
             />
           ) : current && imageUrl ? (
             <Stage

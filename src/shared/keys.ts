@@ -56,7 +56,15 @@ export const actions = {
   editOnOff: { label: "Turn the edit off or on", keys: ["o"] },
   raw: { label: "JPEG or RAW", keys: ["r"] },
   clipping: { label: "Clipping", keys: ["w"] },
-  zoomHere: { label: "Zoom where you point, while held", keys: ["z"] },
+  zoomHere: {
+    label: "Zoom this photo where you point, while held",
+    keys: ["z"],
+  },
+  zoomGroup: {
+    label: "Zoom every frame where you point, while held",
+    keys: ["Alt+z"],
+  },
+  zoomReset: { label: "Back to faces", keys: ["Shift+z"] },
   play: { label: "Play or pause a video", keys: [" "] },
   deeper: { label: "Go deeper", keys: ["Enter"] },
   back: { label: "Go back", keys: ["Escape"] },

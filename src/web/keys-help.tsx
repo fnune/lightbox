@@ -46,6 +46,8 @@ const sections: { title: string; note?: string; actions: Action[] }[] = [
       "clipping",
       "editOnOff",
       "zoomHere",
+      "zoomGroup",
+      "zoomReset",
       "play",
     ],
   },

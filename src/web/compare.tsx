@@ -7,9 +7,9 @@ import {
   useState,
 } from "react";
 import type { PhotoView } from "../shared/api";
-import type { Face } from "../shared/measurements";
 import { editedUrl } from "./api";
 import { ClippingOverlay } from "./clipping";
+import { sameFaceAcross } from "./compare-faces";
 import {
   arrange,
   type CompareLayout,
@@ -19,6 +19,7 @@ import {
 import { compareInGroup, pickOf } from "./culling";
 import { aspectOf } from "./grid";
 import { Issue, RatingIcon } from "./marks";
+import { Shortcut } from "./shortcut";
 import { groupCaption, percent, pickLabel, plural } from "./wording";
 
 export function Compare({
@@ -28,10 +29,12 @@ export function Compare({
   imageOf = editedUrl,
   isShown = () => true,
   showsClipping = false,
-  zooming = false,
+  zooming = null,
+  zoomResets = 0,
 }: {
   showsClipping?: boolean;
-  zooming?: boolean;
+  zooming?: Zooming;
+  zoomResets?: number;
   members: PhotoView[];
   currentId: number;
   onSelect: (photo: PhotoView) => void;
@@ -43,7 +46,19 @@ export function Compare({
   const hidden = members.length - shown.length;
   const [layout, setLayout] = useStoredLayout();
   const [measure, space] = useSpace();
-  const [spot, pointAt] = useSpot(zooming, members[0]?.group ?? null);
+  const group = members[0]?.group ?? null;
+  const [spots, pointAt, backToFaces] = useSpots(
+    zooming,
+    members.map(({ id }) => id),
+    group,
+    zoomResets,
+  );
+  const [showsCloseUps, setShowsCloseUps] = useStoredSwitch(closeUpsKey);
+  const faces = sameFaceAcross(
+    members.map((photo) => photo.measurement?.faces ?? []),
+  );
+  const faceOf = (photo: PhotoView) => faces[members.indexOf(photo)];
+  const hasSpots = Object.keys(spots).length > 0;
   const arrangement = arrange(shown, aspectOf, space, layout);
   return (
     <div className="compare">
@@ -55,6 +70,23 @@ export function Compare({
             {hidden > 0 && `, ${hidden} hidden by the filter`}
           </span>
         </p>
+        {showsCloseUps && hasSpots && (
+          <button
+            type="button"
+            className="compare-option"
+            onClick={backToFaces}
+          >
+            Back to faces <Shortcut action="zoomReset" />
+          </button>
+        )}
+        <button
+          type="button"
+          className="compare-option"
+          aria-pressed={showsCloseUps}
+          onClick={() => setShowsCloseUps(!showsCloseUps)}
+        >
+          Close-ups
+        </button>
         <fieldset className="segmented compare-layouts" aria-label="Layout">
           {compareLayouts.map((option) => (
             <button
@@ -77,8 +109,9 @@ export function Compare({
             >
               {row.map((photo) => {
                 const comparison = compareInGroup(photo, members);
-                const face = largestFace(photo.measurement?.faces ?? []);
+                const face = faceOf(photo);
                 const aspect = aspectOf(photo);
+                const spot = spots[photo.id];
                 return (
                   <button
                     key={photo.id}
@@ -98,21 +131,22 @@ export function Compare({
                   >
                     <span
                       className="candidate-photo"
-                      onPointerMove={pointAt}
-                      onPointerLeave={pointAt}
+                      onPointerMove={(event) => pointAt(event, photo.id)}
+                      onPointerLeave={(event) => pointAt(event, photo.id)}
                     >
                       <img src={imageOf(photo)} alt={photo.name} />
                       {showsClipping && (
                         <ClippingOverlay url={imageOf(photo)} />
                       )}
-                      {spot ? (
-                        <FaceCrop
-                          url={imageOf(photo)}
-                          face={boxAround(spot, aspect)}
-                        />
-                      ) : (
-                        face && <FaceCrop url={imageOf(photo)} face={face} />
-                      )}
+                      {showsCloseUps &&
+                        (spot ? (
+                          <FaceCrop
+                            url={imageOf(photo)}
+                            face={boxAround(spot, aspect, face)}
+                          />
+                        ) : (
+                          face && <FaceCrop url={imageOf(photo)} face={face} />
+                        ))}
                     </span>
                     <span className="measures candidate-measures">
                       <span className="candidate-name">
@@ -170,6 +204,16 @@ const layoutLabels: Record<CompareLayout, string> = {
 };
 
 const layoutKey = "lightbox.compareLayout";
+const closeUpsKey = "lightbox.closeUps";
+
+function useStoredSwitch(key: string): [boolean, (on: boolean) => void] {
+  const [on, setOn] = useState(() => localStorage.getItem(key) !== "off");
+  const choose = (next: boolean) => {
+    localStorage.setItem(key, next ? "on" : "off");
+    setOn(next);
+  };
+  return [on, choose];
+}
 
 function useStoredLayout(): [CompareLayout, (layout: CompareLayout) => void] {
   const [layout, setLayout] = useState<CompareLayout>(() => {
@@ -226,47 +270,66 @@ interface Box {
   height: number;
 }
 
+export type Zooming = "photo" | "group" | null;
+
 const spotSide = 0.08;
 
-export function boxAround(spot: Spot, aspect: number): Box {
-  const height = spotSide * aspect;
+export function boxAround(spot: Spot, aspect: number, face?: Box): Box {
+  const side = face ? Math.max(face.width, face.height / aspect) : spotSide;
+  const height = side * aspect;
   return {
-    left: spot.x - spotSide / 2,
+    left: spot.x - side / 2,
     top: spot.y - height / 2,
-    width: spotSide,
+    width: side,
     height,
   };
 }
 
-function useSpot(
-  zooming: boolean,
+function useSpots(
+  zooming: Zooming,
+  photoIds: number[],
   group: number | null,
-): [Spot | null, (event: PointerEvent<HTMLElement>) => void] {
-  const [spot, setSpot] = useState<Spot | null>(null);
-  const pointer = useRef<Spot | null>(null);
+  resets: number,
+): [
+  Record<number, Spot>,
+  (event: PointerEvent<HTMLElement>, photoId: number) => void,
+  () => void,
+] {
+  const [spots, setSpots] = useState<Record<number, Spot>>({});
+  const pointer = useRef<{ photoId: number; spot: Spot } | null>(null);
+  const place = (at: { photoId: number; spot: Spot }) =>
+    setSpots((current) =>
+      zooming === "group"
+        ? Object.fromEntries(photoIds.map((id) => [id, at.spot]))
+        : { ...current, [at.photoId]: at.spot },
+    );
+  const latestPlace = useRef(place);
+  latestPlace.current = place;
   useEffect(() => {
-    if (zooming && pointer.current) setSpot(pointer.current);
+    if (zooming && pointer.current) latestPlace.current(pointer.current);
   }, [zooming]);
-  useEffect(() => {
-    if (group !== null) setSpot(null);
-  }, [group]);
-  const pointAt = (event: PointerEvent<HTMLElement>) => {
+  const clearedFor = `${group}:${resets}`;
+  const [cleared, setCleared] = useState(clearedFor);
+  if (cleared !== clearedFor) {
+    setCleared(clearedFor);
+    setSpots({});
+  }
+  const pointAt = (event: PointerEvent<HTMLElement>, photoId: number) => {
     if (event.type === "pointerleave") {
       pointer.current = null;
       return;
     }
     const frame = event.currentTarget.getBoundingClientRect();
     pointer.current = {
-      x: (event.clientX - frame.left) / frame.width,
-      y: (event.clientY - frame.top) / frame.height,
+      photoId,
+      spot: {
+        x: (event.clientX - frame.left) / frame.width,
+        y: (event.clientY - frame.top) / frame.height,
+      },
     };
-    if (zooming) setSpot(pointer.current);
+    if (zooming) place(pointer.current);
   };
-  return [spot, pointAt];
-}
-
-function largestFace(faces: Face[]): Face | undefined {
-  return [...faces].sort((a, b) => b.width * b.height - a.width * a.height)[0];
+  return [spots, pointAt, () => setSpots({})];
 }
 
 export function faceCropStyle(
