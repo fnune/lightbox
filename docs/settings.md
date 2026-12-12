@@ -20,6 +20,10 @@ A key typed into a profile goes to the desktop keyring (KWallet, GNOME Keyring o
 
 The Immich album is named after the library unless the library names one.
 
+## Presets
+
+A preset is a named set of tone values: white balance, exposure, contrast, highlights, shadows and saturation. It holds only the values that were set when it was saved, never a crop or straightening. Applying one copies its values onto the photos being edited, so changing or deleting a preset later leaves those photos as they are. Presets are kept in `settings.json` and work in every library.
+
 ## Library files
 
-`.lightbox/` inside the library holds `library.sqlite`, with the ratings, edits, undo history and records of copies, and `previews/`, which can be deleted at any time. The database is not part of the mirror or the backup.
+`.lightbox/` inside the library holds `library.sqlite`, with the ratings, edits, undo history and records of copies, and `previews/` and `edited/`, which can be deleted at any time. The database is not part of the mirror or the backup.
