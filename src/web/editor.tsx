@@ -26,6 +26,7 @@ import {
   straightenedScale,
   toneTables,
   untouched,
+  whiteBalanceRange,
 } from "../shared/edit";
 import { actionFor, chordOf } from "../shared/keys";
 import { orientedSpots } from "../shared/orientation";
@@ -96,8 +97,13 @@ const panels: {
   {
     title: "White balance",
     sliders: [
-      { key: "warmth", label: "Warmth", range: 1, step: 0.01 },
-      { key: "tint", label: "Tint", range: 1, step: 0.01 },
+      {
+        key: "warmth",
+        label: "Warmth",
+        range: whiteBalanceRange,
+        step: 0.01,
+      },
+      { key: "tint", label: "Tint", range: whiteBalanceRange, step: 0.01 },
     ],
   },
   {

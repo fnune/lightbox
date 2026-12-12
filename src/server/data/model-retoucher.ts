@@ -1,6 +1,11 @@
 import sharp from "sharp";
 import { z } from "zod/v4";
-import { type Edit, maxExposure, maxStraighten } from "../../shared/edit.js";
+import {
+  type Edit,
+  maxExposure,
+  maxStraighten,
+  whiteBalanceRange,
+} from "../../shared/edit.js";
 import type { EditMessage, Retoucher } from "../domain/refiner.js";
 import type { VisionModel } from "./vision-model.js";
 
@@ -32,8 +37,8 @@ const discussion = `You help a photographer edit one photo. The image is the pho
 The values, where zero changes nothing:
 - exposure: stops, from -2 to 2
 - contrast, highlights, shadows, saturation: from -1 to 1
-- warmth: from -1 (cooler) to 1 (warmer)
-- tint: from -1 (greener) to 1 (more magenta)
+- warmth: from -2 (cooler) to 2 (warmer)
+- tint: from -2 (greener) to 2 (more magenta)
 - straighten: degrees clockwise, from -10 to 10
 
 Change only what they ask for, and keep the rest of the current values. Small steps are usually enough: 0.1 is visible.`;
@@ -111,8 +116,8 @@ export function inRange(
     contrast: limit(answer.contrast, 1),
     highlights: limit(answer.highlights, 1),
     shadows: limit(answer.shadows, 1),
-    warmth: limit(answer.warmth, 1),
-    tint: limit(answer.tint, 1),
+    warmth: limit(answer.warmth, whiteBalanceRange),
+    tint: limit(answer.tint, whiteBalanceRange),
     saturation: limit(answer.saturation, 1),
     straighten: limit(answer.straighten, maxStraighten),
     crop: current.crop,

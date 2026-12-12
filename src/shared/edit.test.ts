@@ -7,6 +7,7 @@ import {
   straightenedScale,
   toneTables,
   untouched,
+  whiteBalanceRange,
 } from "./edit.js";
 
 describe("toneTables", () => {
@@ -88,6 +89,7 @@ describe("neutralBalance", () => {
       [135, 128, 120, 0],
       [118, 124, 135, 0.5],
       [125, 132, 125, -0.3],
+      [145, 128, 108, 0],
     ] as const) {
       const { warmth, tint } = neutralBalance(
         red / 255,
@@ -111,7 +113,9 @@ describe("neutralBalance", () => {
   });
 
   it("stops at the ends of the sliders for a colour no balance can fix", () => {
-    expect(neutralBalance(1, 0.5, 0.01, 0)).toMatchObject({ warmth: -1 });
+    expect(neutralBalance(1, 0.5, 0.01, 0)).toMatchObject({
+      warmth: -whiteBalanceRange,
+    });
   });
 });
 

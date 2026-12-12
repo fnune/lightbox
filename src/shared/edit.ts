@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 const slight = z.number().min(-1).max(1);
+export const whiteBalanceRange = 2;
+const balance = z.number().min(-whiteBalanceRange).max(whiteBalanceRange);
 const fraction = z.number().min(0).max(1);
 
 export const cropSchema = z
@@ -33,8 +35,8 @@ export const toneSchema = z.object({
   contrast: slight.default(0),
   highlights: slight,
   shadows: slight,
-  warmth: slight,
-  tint: slight,
+  warmth: balance,
+  tint: balance,
   saturation: slight.default(0),
 });
 export type Tone = z.infer<typeof toneSchema>;
@@ -104,8 +106,8 @@ function exposed(value: number, gain: number): number {
 }
 
 function solve(rise: (setting: number) => number): number {
-  let low = -1;
-  let high = 1;
+  let low = -whiteBalanceRange;
+  let high = whiteBalanceRange;
   if (rise(low) > 0) return low;
   if (rise(high) < 0) return high;
   for (let step = 0; step < 40; step += 1) {
