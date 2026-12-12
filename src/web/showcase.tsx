@@ -56,6 +56,8 @@ const face: Face = {
 
 function measurement(changes: Partial<Measurement> = {}): Measurement {
   return {
+    width: 6000,
+    height: 4000,
     sharpness: 600,
     region: "faces",
     anisotropy: 1.2,

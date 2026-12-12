@@ -23,9 +23,13 @@ const largestAnisotropy = 100;
 export interface DecodedPhoto {
   rgb: Buffer;
   luminance: Luminance;
+  width: number;
+  height: number;
 }
 
 export async function decodeForMeasuring(path: string): Promise<DecodedPhoto> {
+  const metadata = await sharp(path).metadata();
+  const turned = (metadata.orientation ?? 1) >= 5;
   const { data, info } = await sharp(path, { failOn: "error" })
     .rotate()
     .resize(measuredSide, measuredSide, {
@@ -47,6 +51,8 @@ export async function decodeForMeasuring(path: string): Promise<DecodedPhoto> {
   return {
     rgb: data,
     luminance: { data: luminance, width: info.width, height: info.height },
+    width: (turned ? metadata.height : metadata.width) ?? info.width,
+    height: (turned ? metadata.width : metadata.height) ?? info.height,
   };
 }
 
@@ -83,11 +89,12 @@ export function createMeasurer(
   return {
     async measure(jpegPath): Promise<Measurement> {
       const path = join(libraryRoot, jpegPath);
-      const [{ rgb, luminance }, focus, detector] = await Promise.all([
-        decodeForMeasuring(path),
-        exiftoolFocusPoint(path).catch(() => null),
-        faceDetector,
-      ]);
+      const [{ rgb, luminance, width, height }, focus, detector] =
+        await Promise.all([
+          decodeForMeasuring(path),
+          exiftoolFocusPoint(path).catch(() => null),
+          faceDetector,
+        ]);
       const detected = await detector.detect(
         rgb,
         luminance.width,
@@ -108,6 +115,8 @@ export function createMeasurer(
       const { highlights, shadows } = clippedShares(rgb, 3);
       const noise = measureNoise(luminance);
       return {
+        width,
+        height,
         sharpness: subject?.sharpness ?? laplacianVariance(luminance, region),
         region: subject ? "faces" : focus ? "focus" : "frame",
         anisotropy: Math.min(largestAnisotropy, anisotropy),

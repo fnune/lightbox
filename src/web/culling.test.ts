@@ -59,6 +59,8 @@ describe("neighbour", () => {
 
 function measured(changes: Partial<Measurement>): Measurement {
   return {
+    width: 6000,
+    height: 4000,
     sharpness: 1000,
     region: "frame",
     anisotropy: 1,

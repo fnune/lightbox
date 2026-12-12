@@ -3,6 +3,8 @@ import type { Measurement } from "../../shared/measurements.js";
 import { measureAll, type PhotoToMeasure } from "./measuring.js";
 
 const measurement: Measurement = {
+  width: 6000,
+  height: 4000,
   sharpness: 100,
   region: "frame",
   anisotropy: 1,

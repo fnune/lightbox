@@ -46,6 +46,8 @@ describe("SqliteLibrary", () => {
 
   it("measures again what an older version measured", () => {
     const measurement = {
+      width: 6000,
+      height: 4000,
       sharpness: 120,
       region: "frame" as const,
       anisotropy: 1.2,
