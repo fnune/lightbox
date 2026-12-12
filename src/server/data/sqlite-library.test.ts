@@ -36,6 +36,16 @@ describe("SqliteLibrary", () => {
     expect(library.counts()).toEqual({ files: 2, inOnePlace: 2 });
   });
 
+  it("counts a file as in one place until it has a copy anywhere", () => {
+    expect(library.filesWithoutCopy("mirror")).toHaveLength(2);
+    library.recordCopy(1, "mirror");
+    expect(library.counts()).toEqual({ files: 2, inOnePlace: 1 });
+    expect(library.filesWithoutCopy("mirror")).toHaveLength(1);
+    expect(library.filesWithoutCopy("backup")).toHaveLength(2);
+    library.recordCopy(2, "backup");
+    expect(library.counts()).toEqual({ files: 2, inOnePlace: 0 });
+  });
+
   it("keeps a model's answer for the group it was asked about", () => {
     const answer = { photoId: 1, reason: "Eyes open", model: "qwen2.5vl:3b" };
     library.saveModelAnswer("1,2", answer);
