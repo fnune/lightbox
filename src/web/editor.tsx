@@ -13,12 +13,14 @@ import {
   maxExposure,
   maxStraighten,
   neutralBalance,
+  spotSize,
   straightenedScale,
   toneTables,
   untouched,
 } from "../shared/edit";
 import { actionFor, chordOf } from "../shared/keys";
-import { fetchAutomaticEdit, originalUrl } from "./api";
+import { orientedSpots } from "../shared/orientation";
+import { fetchAutomaticEdit, fetchOrientation, originalUrl } from "./api";
 import {
   cropBetween,
   fitShape,
@@ -45,8 +47,10 @@ import {
   type ToneField,
   toneFields,
 } from "./editing";
+import { HealedPhoto } from "./healed-photo";
 import { averageAround, imagePointOf } from "./sampling";
-import { KeysContext } from "./shortcut";
+import { KeysContext, Shortcut } from "./shortcut";
+import { spotAt, toggledSpot } from "./spots";
 import { plural } from "./wording";
 import { requestZoom, Zoomable } from "./zoomable";
 
@@ -148,6 +152,11 @@ export function Editor({
   const [naming, setNaming] = useState<Naming | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [picksNeutral, setPicksNeutral] = useState(false);
+  const [healing, setHealing] = useState(false);
+  const [spotRadius, setSpotRadius] = useState<number>(spotSize.initial);
+  const [pointer, setPointer] = useState<Point | null>(null);
+  const [orientation, setOrientation] = useState(1);
+  const [loaded, setLoaded] = useState<HTMLImageElement | null>(null);
   const frame = useRef<HTMLDivElement>(null);
   const image = useRef<HTMLImageElement>(null);
   const drag = useRef<Drag | null>(null);
@@ -156,7 +165,8 @@ export function Editor({
 
   const change = (values: Partial<Edit>) => {
     setWarnsDiscard(false);
-    const control = Object.keys(values).sort().join();
+    const control =
+      "spots" in values ? null : Object.keys(values).sort().join();
     setHistory((current) =>
       record(
         current,
@@ -217,13 +227,34 @@ export function Editor({
       if (event.key === "Escape") cancel();
       else if (event.key === "Enter") save();
       else if (event.key === "b") setShowsBefore((shown) => !shown);
-      else if (event.key === "w") setPicksNeutral((picks) => !picks);
+      else if (event.key === "w") toggleNeutral();
+      else if (action === "removeSpots") toggleHealing();
       else return;
       event.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
+
+  useEffect(() => {
+    fetchOrientation(photo.id).then(setOrientation, () => setOrientation(1));
+  }, [photo.id]);
+
+  const shownSpots = orientedSpots(edit.spots, orientation, size);
+
+  const radiusShown =
+    orientedSpots([{ x: 0, y: 0, radius: spotRadius }], orientation, size)[0]
+      ?.radius ?? spotRadius;
+
+  const toggleNeutral = () => {
+    setHealing(false);
+    setPicksNeutral((picks) => !picks);
+  };
+
+  const toggleHealing = () => {
+    setPicksNeutral(false);
+    setHealing((on) => !on);
+  };
 
   const tables = toneTables(edit, 64);
   const ratio = size.width / size.height;
@@ -255,9 +286,24 @@ export function Editor({
     if (sampled) change(neutralBalance(...sampled, edit.exposure));
   };
 
+  const photoPointAt = (point: Point): Point => {
+    const at = imagePointOf(point, size, edit.straighten, zoom);
+    const within = (value: number) => Math.min(1, Math.max(0, value));
+    return { x: within(at.x / size.width), y: within(at.y / size.height) };
+  };
+
+  const placeSpot = (point: Point) => {
+    const spots = toggledSpot(edit.spots, photoPointAt(point), spotRadius, {
+      ...size,
+      orientation,
+    });
+    if (spots !== edit.spots) change({ spots });
+  };
+
   const startDrag = (event: PointerEvent<HTMLDivElement>) => {
     const start = pointAt(event);
     if (picksNeutral) return pickNeutral(start);
+    if (healing) return placeSpot(start);
     event.currentTarget.setPointerCapture(event.pointerId);
     const { crop } = edit;
     const handle = handles.find(
@@ -279,6 +325,7 @@ export function Editor({
   };
 
   const continueDrag = (event: PointerEvent) => {
+    if (healing) return setPointer(pointAt(event));
     if (!drag.current) return;
     const { start, moving, resizing } = drag.current;
     const point = pointAt(event);
@@ -328,6 +375,7 @@ export function Editor({
             ref={frame}
             className="frame"
             data-picking={picksNeutral || undefined}
+            data-healing={healing || undefined}
             style={{
               aspectRatio: String(ratio),
               width: `min(100cqw, ${ratio * 100}cqh)`,
@@ -337,25 +385,70 @@ export function Editor({
             onPointerUp={() => {
               drag.current = null;
             }}
+            onPointerLeave={() => setPointer(null)}
           >
-            <img
-              ref={image}
-              src={originalUrl(photo)}
-              alt={photo.name}
-              draggable={false}
-              onLoad={({ currentTarget }) =>
-                setSize({
-                  width: currentTarget.naturalWidth,
-                  height: currentTarget.naturalHeight,
-                })
-              }
+            <div
+              className="layer"
               style={{
-                filter: showsBefore ? undefined : "url(#tone)",
                 transform: showsBefore
                   ? undefined
                   : `rotate(${edit.straighten}deg) scale(${zoom})`,
               }}
-            />
+            >
+              <img
+                ref={image}
+                src={originalUrl(photo)}
+                alt={photo.name}
+                draggable={false}
+                onLoad={({ currentTarget }) => {
+                  setLoaded(currentTarget);
+                  setSize({
+                    width: currentTarget.naturalWidth,
+                    height: currentTarget.naturalHeight,
+                  });
+                }}
+                style={{ filter: showsBefore ? undefined : "url(#tone)" }}
+              />
+              {loaded && edit.spots.length > 0 && !showsBefore && (
+                <HealedPhoto
+                  source={loaded}
+                  spots={shownSpots}
+                  style={{ filter: "url(#tone)" }}
+                />
+              )}
+              {healing && (
+                <svg
+                  className="spots"
+                  viewBox={`0 0 1 ${1 / ratio}`}
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  {shownSpots.map((spot) => (
+                    <circle
+                      key={`${spot.x}-${spot.y}-${spot.radius}`}
+                      cx={spot.x}
+                      cy={spot.y / ratio}
+                      r={spot.radius}
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  ))}
+                </svg>
+              )}
+            </div>
+            {healing && pointer && (
+              <div
+                className="spot-cursor"
+                data-over={
+                  spotAt(shownSpots, photoPointAt(pointer), ratio) !== null ||
+                  undefined
+                }
+                style={{
+                  left: `${pointer.x * 100}%`,
+                  top: `${pointer.y * 100}%`,
+                  width: `${radiusShown * 2 * zoom * 100}%`,
+                }}
+              />
+            )}
             {edit.crop && !showsBefore && (
               <div
                 className="crop"
@@ -409,7 +502,7 @@ export function Editor({
               <button
                 type="button"
                 aria-pressed={picksNeutral}
-                onClick={() => setPicksNeutral((picks) => !picks)}
+                onClick={toggleNeutral}
               >
                 {picksNeutral
                   ? "Click something grey or white"
@@ -440,6 +533,43 @@ export function Editor({
             ))}
           </section>
         ))}
+
+        <section className="editor-panel">
+          <h3>Spots</h3>
+          <p>
+            Turn this on and click dust on the photo to remove it. Click a
+            circle to take it away. Copy the edit and paste it onto photos with
+            the same dust.
+          </p>
+          <div className="buttons">
+            <button
+              type="button"
+              aria-pressed={healing}
+              onClick={toggleHealing}
+            >
+              Remove spots
+              <Shortcut action="removeSpots" />
+            </button>
+            <button
+              type="button"
+              disabled={edit.spots.length === 0}
+              onClick={() => change({ spots: [] })}
+            >
+              No spots
+            </button>
+          </div>
+          <label>
+            <span>Spot size</span>
+            <input
+              type="range"
+              min={spotSize.min}
+              max={spotSize.max}
+              step={0.001}
+              value={spotRadius}
+              onChange={(event) => setSpotRadius(Number(event.target.value))}
+            />
+          </label>
+        </section>
 
         <section className="editor-panel">
           <h3>Crop</h3>

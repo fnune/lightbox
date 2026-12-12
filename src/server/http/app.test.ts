@@ -45,6 +45,7 @@ function setup(video: string | null = null) {
     discussEdit: async () => "no model",
     changeEdits: async () => {},
     originalPreviewPath: async () => null,
+    originalOrientation: async () => 1,
     editedPreview: async () => null,
     videoPath: (id) => (id === 3 ? video : null),
     startExporting: () => true,

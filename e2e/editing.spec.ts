@@ -220,3 +220,42 @@ test("crops by dragging, resizes by the handles, and balances on a picked spot",
   expect(edit.crop.height).toBeCloseTo(0.4, 1);
   expect(edit.warmth).not.toBe(before.edit.warmth);
 });
+
+test("removes spots by clicking, and pastes them onto another photo", async ({
+  page,
+  lightbox,
+}) => {
+  await showAllInGrid(page);
+  await page.locator(".cell", { hasText: "DSCF0008" }).click();
+  await page.keyboard.press("d");
+  const frame = page.locator(".editor .frame");
+  const box = await frame.boundingBox();
+  if (!box) throw new Error("No frame.");
+
+  await page.getByRole("button", { name: /Remove spots/ }).click();
+  await expect(
+    page.getByRole("button", { name: /Remove spots/ }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.2);
+  await expect(page.locator(".editor .spots circle")).toHaveCount(1);
+  await expect(page.locator(".editor canvas.healed")).toBeVisible();
+  await page.mouse.click(box.x + box.width * 0.7, box.y + box.height * 0.6);
+  await expect(page.locator(".editor .spots circle")).toHaveCount(2);
+  await page.keyboard.press("Control+z");
+  await expect(page.locator(".editor .spots circle")).toHaveCount(1);
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".editor")).toBeHidden();
+
+  const { edit } = await editOf(lightbox, "DSCF0008");
+  expect(edit.spots).toHaveLength(1);
+  expect(edit.spots[0].x).toBeCloseTo(0.3, 1);
+  expect(edit.spots[0].y).toBeCloseTo(0.2, 1);
+
+  await page.keyboard.press("Control+Shift+c");
+  await expect(page.locator(".keybar")).toContainText("Edit copied");
+  await page.locator(".cell", { hasText: "DSCF0005" }).click();
+  await page.keyboard.press("Control+Shift+v");
+  await expect
+    .poll(async () => (await editOf(lightbox, "DSCF0005")).edit.spots.length)
+    .toBe(1);
+});

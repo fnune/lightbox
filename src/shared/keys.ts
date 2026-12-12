@@ -54,6 +54,7 @@ export const actions = {
   copyEdit: { label: "Copy the edit", keys: ["Mod+Shift+c"] },
   exportOnce: { label: "Export to a folder", keys: ["Mod+Shift+e"] },
   pasteEdit: { label: "Paste the edit", keys: ["Mod+Shift+v"] },
+  removeSpots: { label: "Remove spots", keys: ["s"] },
   beforeAfter: { label: "Before and after", keys: ["b"] },
   editOnOff: { label: "Turn the edit off or on", keys: ["o"] },
   raw: { label: "JPEG or RAW", keys: ["r"] },

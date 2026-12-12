@@ -60,7 +60,7 @@ export function modelRetoucher(
         .resize(1024, 1024, { fit: "inside" })
         .jpeg({ quality: 85 })
         .toBuffer();
-      const { crop, ...numbers } = current;
+      const { crop, spots, ...numbers } = current;
       const suggestion = await model.ask({
         system: instructions,
         images: [image],
@@ -75,7 +75,7 @@ export function modelRetoucher(
         .resize(1024, 1024, { fit: "inside" })
         .jpeg({ quality: 85 })
         .toBuffer();
-      const { crop, ...numbers } = current;
+      const { crop, spots, ...numbers } = current;
       const answer = await model.ask({
         system: discussion,
         images: [image],
@@ -88,7 +88,7 @@ export function modelRetoucher(
 }
 
 export function discussionText(
-  numbers: Omit<Edit, "crop">,
+  numbers: Omit<Edit, "crop" | "spots">,
   messages: EditMessage[],
 ): string {
   const conversation = messages
@@ -116,6 +116,7 @@ export function inRange(
     saturation: limit(answer.saturation, 1),
     straighten: limit(answer.straighten, maxStraighten),
     crop: current.crop,
+    spots: current.spots,
   };
 }
 
@@ -135,5 +136,6 @@ export function withinLimits(
     contrast: current.contrast,
     saturation: current.saturation,
     crop: current.crop,
+    spots: current.spots,
   };
 }

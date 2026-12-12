@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
+  EditChanges,
   EditRequest,
   LibrariesView,
   LibraryStatus,
   PhotoEdit,
   PhotoView,
-  Preset,
   Rating,
 } from "../shared/api";
 import type { Coordinates } from "../shared/coordinates";
@@ -82,7 +82,7 @@ import {
   RemoveExportsDialog,
 } from "./dialogs";
 import { Dock, usePixels } from "./dock";
-import { copiedTone } from "./editing";
+import { copiedEdit } from "./editing";
 import { Editor, type EditorSave } from "./editor";
 import { type Facets, isFiltered, matchesFacets } from "./facets";
 import { FilterBar } from "./filter-bar";
@@ -408,7 +408,7 @@ function Workspace({
   const linkedPhoto = useRef(initial.photo);
   const [view, setView] = useState<View>(initial.view);
   const [selection, setSelection] = useState<number[]>([]);
-  const [copied, setCopied] = useState<Preset["values"] | null>(null);
+  const [copied, setCopied] = useState<EditChanges | null>(null);
   const previousView = useRef<View>("grid");
   const [held, setHeld] = useState<Held>({ alt: false, shift: false });
   const [zooming, setZooming] = useState<Zooming>(null);
@@ -634,7 +634,7 @@ function Workspace({
   const copyEdit = useCallback(
     (photo: PhotoView) =>
       attempt(async () => {
-        setCopied(copiedTone((await fetchEdit(photo.id)).edit));
+        setCopied(copiedEdit((await fetchEdit(photo.id)).edit));
       }),
     [attempt],
   );

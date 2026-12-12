@@ -16,6 +16,16 @@ export const cropSchema = z
   );
 export type Crop = z.infer<typeof cropSchema>;
 
+export const maxSpots = 200;
+export const spotSize = { min: 0.003, max: 0.05, initial: 0.012 };
+
+export const spotSchema = z.object({
+  x: fraction,
+  y: fraction,
+  radius: z.number().min(0.001).max(0.1),
+});
+export type Spot = z.infer<typeof spotSchema>;
+
 export const maxExposure = 2;
 
 export const toneSchema = z.object({
@@ -34,6 +44,7 @@ export const maxStraighten = 10;
 export const editSchema = toneSchema.extend({
   straighten: z.number().min(-maxStraighten).max(maxStraighten),
   crop: cropSchema.nullable(),
+  spots: z.array(spotSchema).max(maxSpots).default([]),
 });
 export type Edit = z.infer<typeof editSchema>;
 
@@ -56,11 +67,16 @@ export const untouched: Edit = {
   saturation: 0,
   straighten: 0,
   crop: null,
+  spots: [],
 };
 
 export function isUntouched(edit: Edit): boolean {
-  const { crop, ...numbers } = edit;
-  return crop === null && Object.values(numbers).every((value) => value === 0);
+  const { crop, spots, ...numbers } = edit;
+  return (
+    crop === null &&
+    spots.length === 0 &&
+    Object.values(numbers).every((value) => value === 0)
+  );
 }
 
 export interface ToneTables {

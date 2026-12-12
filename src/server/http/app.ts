@@ -57,6 +57,7 @@ export interface LibraryRoutes {
   undo(): Reverted | null;
   redo(): Reverted | null;
   originalPreviewPath(photoId: number): Promise<string | null>;
+  originalOrientation(photoId: number): Promise<number>;
   rawPreviewPath(photoId: number): Promise<string | null>;
   videoPath(photoId: number): string | null;
   editedPreview(
@@ -240,6 +241,13 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
     const path = await context.var.library.originalPreviewPath(id);
     if (path === null) return context.json({ error: "No such photo." }, 404);
     return jpeg(await readFile(path));
+  });
+
+  routes.get("/photos/:id/orientation", async (context) => {
+    const id = Number(context.req.param("id"));
+    return context.json({
+      orientation: await context.var.library.originalOrientation(id),
+    });
   });
 
   routes.get("/photos/:id/video", async (context) => {

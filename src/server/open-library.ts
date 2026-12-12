@@ -11,7 +11,7 @@ import {
 } from "./data/exiftool.js";
 import type { FaceDetector } from "./data/face-detector.js";
 import { folderExport } from "./data/folder-export.js";
-import { renderEdit, samplePixels } from "./data/images.js";
+import { orientationOf, renderEdit, samplePixels } from "./data/images.js";
 import { exists, localFiles } from "./data/local-files.js";
 import { createMeasurer } from "./data/measurer.js";
 import { modelRetoucher } from "./data/model-retoucher.js";
@@ -228,6 +228,11 @@ export async function openLibrary(
       undo: () => history.undo(),
       redo: () => history.redo(),
       originalPreviewPath: anyPreviewPath,
+      originalOrientation: async (photoId) => {
+        const path = await anyPreviewPath(photoId);
+        if (path === null) return 1;
+        return orientationOf(path);
+      },
       videoPath: (photoId) => {
         const path = library.videoPath(photoId);
         return path === null ? null : join(libraryRoot, path);

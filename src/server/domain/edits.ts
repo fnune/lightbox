@@ -9,7 +9,7 @@ export interface EditRecords {
   restoreEdit(photoId: number): void;
 }
 
-function toneOf({ straighten: _, crop: __, ...tone }: Edit): Tone {
+function toneOf({ straighten: _, crop: __, spots: ___, ...tone }: Edit): Tone {
   return tone;
 }
 

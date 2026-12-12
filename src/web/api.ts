@@ -184,6 +184,13 @@ export function originalUrl(photo: PhotoView): string {
   return `api/photos/${photo.id}/original`;
 }
 
+export async function fetchOrientation(photoId: number): Promise<number> {
+  const { orientation } = await (
+    await send(`api/photos/${photoId}/orientation`)
+  ).json();
+  return orientation;
+}
+
 export function editedUrl(photo: PhotoView): string {
   return `api/photos/${photo.id}/edited?version=${photo.editVersion}`;
 }

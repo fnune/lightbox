@@ -59,6 +59,50 @@ describe("renderEdit", () => {
   });
 });
 
+describe("renderEdit with spots", () => {
+  async function dustySky(name: string, width: number, height: number) {
+    const path = join(folder, name);
+    const dot = Math.round(width * 0.02);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="#8cb4e0"/><circle cx="${width / 2}" cy="${height / 2}" r="${dot}" fill="#202830"/></svg>`;
+    await sharp(Buffer.from(svg)).png().toFile(path.replace(".jpg", ".png"));
+    await sharp(path.replace(".jpg", ".png"))
+      .jpeg({ quality: 100 })
+      .toFile(path);
+    return path;
+  }
+
+  async function centre(contents: Buffer) {
+    const { data, info } = await sharp(contents)
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const at =
+      (Math.floor(info.height / 2) * info.width + Math.floor(info.width / 2)) *
+      info.channels;
+    return data[at] ?? 0;
+  }
+
+  const spots = [{ x: 0.5, y: 0.5, radius: 0.03 }];
+
+  it("heals a dark dot in the sky", async () => {
+    const dusty = await dustySky("dust.jpg", 600, 400);
+    expect(await centre(await renderEdit(dusty, untouched, 95))).toBeLessThan(
+      80,
+    );
+    const healed = await centre(
+      await renderEdit(dusty, { ...untouched, spots }, 95),
+    );
+    expect(Math.abs(healed - 0x8c)).toBeLessThan(8);
+  });
+
+  it("scales the spot with a photo that is shrunk before editing", async () => {
+    const dusty = await dustySky("dust-large.jpg", 5000, 3000);
+    const healed = await centre(
+      await renderEdit(dusty, { ...untouched, spots }, 95, 500),
+    );
+    expect(Math.abs(healed - 0x8c)).toBeLessThan(8);
+  });
+});
+
 describe("renderEdit of a large photo", () => {
   it("still crops the asked size out of a photo shrunk before editing", async () => {
     const large = join(folder, "large.jpg");
@@ -75,5 +119,47 @@ describe("renderEdit of a large photo", () => {
       width: 300,
       height: 300,
     });
+  });
+});
+
+describe("renderEdit of a photo tagged with an orientation", () => {
+  async function dustyWithOrientation(orientation: number, name: string) {
+    const width = 300;
+    const height = 200;
+    const dot = { x: 80, y: 50, r: 8 };
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="#8cb4e0"/><circle cx="${dot.x}" cy="${dot.y}" r="${dot.r}" fill="#202830"/></svg>`;
+    const path = join(folder, name);
+    await sharp(Buffer.from(svg))
+      .withMetadata({ orientation })
+      .jpeg({ quality: 100 })
+      .toFile(path);
+    return path;
+  }
+
+  const spots = [{ x: 80 / 300, y: 50 / 200, radius: 0.03 }];
+
+  async function darkest(contents: Buffer) {
+    const { data } = await sharp(contents)
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    let lowest = 255;
+    for (let at = 0; at < data.length; at += 3) {
+      lowest = Math.min(lowest, data[at] ?? 255);
+    }
+    return lowest;
+  }
+
+  it("heals the same sensor position whether the photo is turned or not", async () => {
+    for (const orientation of [1, 6, 8, 3]) {
+      const path = await dustyWithOrientation(
+        orientation,
+        `o${orientation}.jpg`,
+      );
+      expect(await darkest(await renderEdit(path, untouched, 95))).toBeLessThan(
+        80,
+      );
+      const healed = await renderEdit(path, { ...untouched, spots }, 95);
+      expect(await darkest(healed)).toBeGreaterThan(0x8c - 12);
+    }
   });
 });

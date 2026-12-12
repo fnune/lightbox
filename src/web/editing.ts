@@ -2,7 +2,7 @@ import type { EditChanges, Preset } from "../shared/api";
 import type { Edit, Tone } from "../shared/edit";
 
 export type Field = keyof Edit;
-export type Slider = Exclude<Field, "crop">;
+export type Slider = Exclude<Field, "crop" | "spots">;
 
 export const toneFields = [
   "exposure",
@@ -73,8 +73,11 @@ export function presetValues(
   );
 }
 
-export function copiedTone(edit: Edit): Preset["values"] {
-  return Object.fromEntries(toneFields.map((field) => [field, edit[field]]));
+export function copiedEdit(edit: Edit): EditChanges {
+  return {
+    ...Object.fromEntries(toneFields.map((field) => [field, edit[field]])),
+    spots: edit.spots,
+  };
 }
 
 export function formatted(field: Slider, value: number): string {

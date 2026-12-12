@@ -48,3 +48,19 @@ export function averageAround(
   const [red = 0, green = 0, blue = 0] = sums.map((sum) => sum / pixels / 255);
   return [red, green, blue];
 }
+
+export function pixelsOf(image: HTMLImageElement, longestSide = 2400) {
+  const scale = Math.min(
+    1,
+    longestSide / Math.max(image.naturalWidth, image.naturalHeight),
+  );
+  const width = Math.max(1, Math.round(image.naturalWidth * scale));
+  const height = Math.max(1, Math.round(image.naturalHeight * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) return null;
+  context.drawImage(image, 0, 0, width, height);
+  return context.getImageData(0, 0, width, height);
+}
