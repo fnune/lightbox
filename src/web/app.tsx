@@ -24,6 +24,7 @@ import {
   openCard,
   openExport,
   openLibrary,
+  openOneOffExport,
   originalUrl,
   pickFolder,
   rawUrl,
@@ -38,6 +39,7 @@ import {
   saveSecret,
   startAsking,
   startExporting,
+  startExportingOnce,
   startImport,
   startRefining,
   videoUrl,
@@ -64,11 +66,13 @@ import {
 } from "./culling";
 import {
   AskDialog,
+  ExportOnceDialog,
   KeysDialog,
   LibraryDialog,
   type LibraryForm,
   LibraryList,
   messageOf,
+  type OneOffChoice,
   ProfileDialog,
   RefineDialog,
   RemoveExportsDialog,
@@ -392,6 +396,7 @@ function Workspace({
   const [confirmingRemovals, setConfirmingRemovals] = useState<number | null>(
     null,
   );
+  const [exportingOnce, setExportingOnce] = useState<number[] | null>(null);
   const [confirmingRefine, setConfirmingRefine] = useState<{
     model: string;
     photos: number;
@@ -686,6 +691,15 @@ function Workspace({
       if (action === "info") return setShowsInfo((shown) => !shown);
       if (action === "clipping") return setShowsClipping((shown) => !shown);
       if (!current) return;
+      if (action === "exportOnce") {
+        const chosen = photos.filter(
+          ({ id, kind }) =>
+            kind === "jpeg" &&
+            (selection.length > 0 ? selection.includes(id) : id === current.id),
+        );
+        if (chosen.length === 0) return setProblem(notEditable(current));
+        return setExportingOnce(chosen.map(({ id }) => id));
+      }
       if (
         current.kind !== "jpeg" &&
         (
@@ -769,6 +783,7 @@ function Workspace({
       confirmingAsk ||
       confirmingRefine ||
       confirmingRemovals !== null ||
+      exportingOnce !== null ||
       showsHelp
     )
       return;
@@ -793,6 +808,7 @@ function Workspace({
     showsHelp,
     confirmingRefine,
     confirmingRemovals,
+    exportingOnce,
   ]);
 
   const showsRawNow =
@@ -1035,6 +1051,7 @@ function Workspace({
                 else void attempt(startExporting);
               }}
               onOpenExport={(name) => void attempt(() => openExport(name))}
+              onOpenOneOff={() => void attempt(openOneOffExport)}
               onRefine={() => {
                 const refining = status.refining;
                 if (!refining) return;
@@ -1066,6 +1083,23 @@ function Workspace({
             onExport={() => {
               setConfirmingRemovals(null);
               void attempt(startExporting);
+            }}
+          />
+        )}
+        {exportingOnce && (
+          <ExportOnceDialog
+            photos={exportingOnce.length}
+            initial={lastOneOff()}
+            onProblem={setProblem}
+            onClose={() => setExportingOnce(null)}
+            onExport={(choice) => {
+              const photoIds = exportingOnce;
+              setExportingOnce(null);
+              rememberOneOff(choice);
+              void attempt(async () => {
+                await startExportingOnce({ photoIds, ...choice });
+                setShowsActivity(true);
+              });
             }}
           />
         )}
@@ -1198,6 +1232,24 @@ function Stage({
       {mask && <canvas ref={overlay} className="clipping" />}
     </figure>
   );
+}
+
+const oneOffKey = "lightbox.exportOnce";
+
+function lastOneOff(): OneOffChoice {
+  const fallback = { folder: "", longestSide: 2048, quality: 85 };
+  try {
+    return {
+      ...fallback,
+      ...JSON.parse(localStorage.getItem(oneOffKey) ?? "{}"),
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+function rememberOneOff(choice: OneOffChoice): void {
+  localStorage.setItem(oneOffKey, JSON.stringify(choice));
 }
 
 function notEditable(photo: PhotoView): string {

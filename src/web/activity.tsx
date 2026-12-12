@@ -13,6 +13,7 @@ interface ActivityProps {
   onOpenCard: (card: string) => void;
   onExport: () => void;
   onOpenExport: (name: string) => void;
+  onOpenOneOff: () => void;
   onRefine: () => void;
   onAsk: () => void;
 }
@@ -37,6 +38,7 @@ export function Activity({
   onOpenCard,
   onExport,
   onOpenExport,
+  onOpenOneOff,
   onRefine,
   onAsk,
 }: ActivityProps) {
@@ -140,6 +142,10 @@ export function Activity({
           onExport={onExport}
           onOpen={onOpenExport}
         />
+      )}
+
+      {status.exportingOnce && (
+        <OneOffSection task={status.exportingOnce} onOpen={onOpenOneOff} />
       )}
 
       {refining && (
@@ -292,6 +298,42 @@ function ExportSection({
   );
 }
 
+function OneOffSection({
+  task,
+  onOpen,
+}: {
+  task: NonNullable<LibraryStatus["exportingOnce"]>;
+  onOpen: () => void;
+}) {
+  return (
+    <section>
+      <header>
+        <h3>Export to a folder</h3>
+        <button
+          type="button"
+          className="quiet"
+          title={task.folder ?? undefined}
+          onClick={onOpen}
+        >
+          Open
+        </button>
+      </header>
+      {task.isRunning ? (
+        <Meter
+          done={task.done}
+          total={task.total}
+          label={`${task.done} of ${task.total} photos`}
+        />
+      ) : (
+        <p className="quiet">
+          {plural(task.total, "photo")} exported to{" "}
+          <span className="mono wrap-anywhere">{task.folder}</span>.
+        </p>
+      )}
+    </section>
+  );
+}
+
 function TaskSection({
   title,
   detail,
@@ -357,6 +399,7 @@ function problems(status: LibraryStatus): string[] {
     status.mirrorProblem,
     status.backup?.problem,
     status.exporting?.problem,
+    status.exportingOnce?.problem,
     status.refining?.problem,
     status.asking?.problem,
   ].filter((problem): problem is string => typeof problem === "string");

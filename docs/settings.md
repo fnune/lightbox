@@ -27,6 +27,9 @@ An export has a name, a folder, a size and a JPEG quality, such as Full at full 
 - Exporting again writes only photos whose edit, rating or export settings changed, and removes the photos no longer picked. Before removing ten or more it asks.
 - Lightbox only overwrites or removes files it wrote and that nobody changed since. Other files in the folder, and files changed outside Lightbox, stay, and Activity says which.
 - If an export's folder is missing, for example an unmounted drive, nothing is written to it.
+- Copies smaller than the photo are cropped first, then scaled so the longest side is the size asked for, and lightly sharpened for screens. Every rendered copy is sRGB. A full-size photo without edits is copied as it is.
+
+To send a few photos somewhere once, select them in the grid and press `Ctrl+Shift+E`: choose a folder, a size and a quality. Photos are named the same way, files already in the folder are left as they are, and Lightbox keeps no track of the copies, so later edits do not reach them.
 
 An export can sit in a folder that Syncthing or rclone keeps in step. Each file is written into `.lightbox-partial/` next to it and then moved into place, so a half-written photo never syncs. To keep the partial files out of sync too, add `.lightbox-partial` to `.stignore`, or pass `--exclude ".lightbox-partial/**"` to rclone. Exporting to a local folder and letting rclone copy it is sturdier than writing to an `rclone mount`, which needs `--vfs-cache-mode writes`. Removing a photo from an export removes it from every place the folder syncs to.
 

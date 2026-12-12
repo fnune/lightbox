@@ -662,6 +662,103 @@ export function AskDialog({
   );
 }
 
+export interface OneOffChoice {
+  folder: string;
+  longestSide: number | null;
+  quality: number;
+}
+
+export function ExportOnceDialog({
+  photos,
+  initial,
+  onExport,
+  onClose,
+  onProblem,
+}: {
+  photos: number;
+  initial: OneOffChoice;
+  onExport: (choice: OneOffChoice) => void;
+  onClose: () => void;
+  onProblem: (problem: string) => void;
+}) {
+  const [choice, setChoice] = useState(initial);
+  const choose = async () => {
+    try {
+      const folder = await pickFolder(choice.folder || null);
+      if (folder) setChoice((current) => ({ ...current, folder }));
+    } catch (error) {
+      onProblem(messageOf(error));
+    }
+  };
+  return (
+    <Modal
+      title={`Export ${plural(photos, "photo")} to a folder`}
+      onClose={onClose}
+    >
+      <form
+        className="fields"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (choice.folder) onExport(choice);
+        }}
+      >
+        <span className="row">
+          <output className={choice.folder ? "mono" : undefined}>
+            {choice.folder || "No folder"}
+          </output>
+          <button type="button" onClick={() => void choose()}>
+            Choose…
+          </button>
+        </span>
+        <span className="row">
+          <select
+            aria-label="Size"
+            value={choice.longestSide ?? ""}
+            onChange={(event) =>
+              setChoice({
+                ...choice,
+                longestSide:
+                  event.target.value === "" ? null : Number(event.target.value),
+              })
+            }
+          >
+            {sizes.map((size) => (
+              <option key={size.label} value={size.value ?? ""}>
+                {size.label}
+              </option>
+            ))}
+          </select>
+          <label className="row">
+            <span>Quality</span>
+            <input
+              type="number"
+              min={50}
+              max={100}
+              value={choice.quality}
+              onChange={(event) =>
+                setChoice({ ...choice, quality: Number(event.target.value) })
+              }
+            />
+          </label>
+        </span>
+        <small>
+          Each photo is rendered with its edit and named by capture time. Files
+          already in the folder are left as they are, and Lightbox keeps no
+          track of what it wrote here.
+        </small>
+        <div className="actions">
+          <button type="button" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className="primary" disabled={!choice.folder}>
+            Export
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 export function RefineDialog({
   model,
   photos,

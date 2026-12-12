@@ -27,6 +27,8 @@ function saturatePixels(data: Buffer, saturation: number): void {
   }
 }
 
+const outputSharpening = 0.5;
+
 export async function renderEdit(
   source: string,
   edit: Edit,
@@ -34,14 +36,16 @@ export async function renderEdit(
   longestSide: number | null = null,
 ): Promise<Buffer> {
   const decoded = sharp(source).rotate();
-  const sized =
-    longestSide === null
-      ? decoded
-      : decoded.resize(longestSide, longestSide, {
-          fit: "inside",
-          withoutEnlargement: true,
-        });
-  const { data, info } = await sized
+  const kept = Math.min(edit.crop?.width ?? 1, edit.crop?.height ?? 1);
+  const enough =
+    longestSide === null ? null : Math.ceil((2 * longestSide) / kept);
+  const { data, info } = await (enough === null
+    ? decoded
+    : decoded.resize(enough, enough, {
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+  )
     .toColourspace("srgb")
     .removeAlpha()
     .raw()
@@ -88,21 +92,28 @@ export async function renderEdit(
     Math.floor((pixels.height - level.height) / 2) +
     Math.round(crop.y * level.height);
 
-  return sharp(pixels.data, {
+  const cropped = {
+    width: Math.min(
+      Math.max(1, Math.round(crop.width * level.width)),
+      pixels.width - left,
+    ),
+    height: Math.min(
+      Math.max(1, Math.round(crop.height * level.height)),
+      pixels.height - top,
+    ),
+  };
+  const extracted = sharp(pixels.data, {
     raw: { width: pixels.width, height: pixels.height, channels: 3 },
-  })
-    .extract({
-      left,
-      top,
-      width: Math.min(
-        Math.max(1, Math.round(crop.width * level.width)),
-        pixels.width - left,
-      ),
-      height: Math.min(
-        Math.max(1, Math.round(crop.height * level.height)),
-        pixels.height - top,
-      ),
-    })
+  }).extract({ left, top, ...cropped });
+  const shrinks =
+    longestSide !== null &&
+    Math.max(cropped.width, cropped.height) > longestSide;
+  const sized = shrinks
+    ? extracted
+        .resize(longestSide, longestSide, { fit: "inside" })
+        .sharpen({ sigma: outputSharpening })
+    : extracted;
+  return sized
     .withIccProfile("srgb")
     .jpeg({ quality, chromaSubsampling: "4:4:4" })
     .toBuffer();

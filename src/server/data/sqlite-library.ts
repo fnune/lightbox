@@ -193,7 +193,7 @@ const exportableRow = z.object({
   name: z.string(),
   jpegPath: z.string(),
   takenAt: z.string().nullable(),
-  rating: ratingSchema,
+  rating: ratingSchema.nullable(),
 });
 const exportRecordRow = z.object({
   photoId: z.number(),
@@ -606,6 +606,24 @@ export class SqliteLibrary
         const { rating, ...photo } = exportableRow.parse(row);
         return { ...photo, isGreat: rating === "great" };
       });
+  }
+
+  exportableAmong(photoIds: number[]): ExportablePhoto[] {
+    const chosen = new Set(photoIds);
+    return this.database
+      .prepare(
+        `SELECT photos.id, stem AS name, relative_path AS jpegPath,
+                taken_at AS takenAt, rating
+         FROM photos JOIN files ON files.photo_id = photos.id
+         WHERE extension = '.jpg'
+         ORDER BY taken_at, photos.id`,
+      )
+      .all()
+      .map((row) => {
+        const { rating, ...photo } = exportableRow.parse(row);
+        return { ...photo, isGreat: rating === "great" };
+      })
+      .filter(({ id }) => chosen.has(id));
   }
 
   exportRecords(target: string): ExportRecord[] {

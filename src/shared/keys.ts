@@ -50,6 +50,7 @@ export const actions = {
   compare: { label: "Compare the group", keys: ["c"] },
   edit: { label: "Edit", keys: ["d"] },
   copyEdit: { label: "Copy the edit", keys: ["Mod+Shift+c"] },
+  exportOnce: { label: "Export to a folder", keys: ["Mod+Shift+e"] },
   pasteEdit: { label: "Paste the edit", keys: ["Mod+Shift+v"] },
   beforeAfter: { label: "Before and after", keys: ["b"] },
   editOnOff: { label: "Turn the edit off or on", keys: ["o"] },

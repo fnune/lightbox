@@ -9,6 +9,8 @@ import { type DetailsDependencies, readAllDetails } from "./details.js";
 import {
   type ExporterDependencies,
   exportAll,
+  exportOnce,
+  type OneOffExport,
   photosIn,
   planExport,
 } from "./exporter.js";
@@ -52,6 +54,12 @@ export class Workshop {
   private readonly exportTask = new BackgroundTask((report) =>
     exportAll(this.dependencies.exporter, report),
   );
+  private oneOff: OneOffExport | null = null;
+  private readonly oneOffTask = new BackgroundTask(async (report) => {
+    if (this.oneOff) {
+      await exportOnce(this.oneOff, this.dependencies.exporter, report);
+    }
+  });
   private readonly refineTask = new BackgroundTask((report) =>
     this.refineKept(report),
   );
@@ -111,6 +119,10 @@ export class Workshop {
         this.dependencies.exporter.targets.length === 0
           ? null
           : await this.exportStatus(),
+      exportingOnce:
+        this.oneOff === null
+          ? null
+          : { ...this.oneOffTask.progress, folder: this.oneOff.folder },
       measuring: {
         ...this.measureTask.progress,
         waiting: this.dependencies.measuring.records.unmeasured().length,
@@ -167,6 +179,7 @@ export class Workshop {
         this.mirrorTask,
         this.backupTask,
         this.exportTask,
+        this.oneOffTask,
         this.refineTask,
         this.askTask,
       ].some((task) => task.progress.isRunning)
@@ -199,6 +212,24 @@ export class Workshop {
   startExporting(): boolean {
     if (this.dependencies.exporter.targets.length === 0) return false;
     void this.exportTask.start();
+    return true;
+  }
+
+  startExportingOnce(
+    request: Omit<OneOffExport, "photos"> & { photoIds: number[] },
+  ): "started" | "busy" | "nothing to export" {
+    if (this.oneOffTask.progress.isRunning) return "busy";
+    const { photoIds, ...rest } = request;
+    const photos = this.dependencies.exporter.records.exportableAmong(photoIds);
+    if (photos.length === 0) return "nothing to export";
+    this.oneOff = { ...rest, photos };
+    void this.oneOffTask.start();
+    return "started";
+  }
+
+  openOneOffExport(): boolean {
+    if (this.oneOff === null) return false;
+    this.dependencies.openFolder(this.oneOff.folder);
     return true;
   }
 

@@ -65,6 +65,16 @@ export const exportTargetSchema = z
   .strict();
 export type ExportTarget = z.infer<typeof exportTargetSchema>;
 
+export const oneOffExportSchema = z
+  .object({
+    photoIds: z.array(z.number().int().positive()).min(1),
+    folder: z.string().startsWith("/"),
+    longestSide: exportTargetSchema.shape.longestSide,
+    quality: exportTargetSchema.shape.quality,
+  })
+  .strict();
+export type OneOffExportRequest = z.infer<typeof oneOffExportSchema>;
+
 export const profileSchema = z
   .object({
     name: z.string().trim().min(1),
@@ -234,6 +244,7 @@ export interface LibraryStatus {
         }[];
       })
     | null;
+  exportingOnce: (TaskProgress & { folder: string | null }) | null;
   refining:
     | (TaskProgress & { waiting: number; model: string; isLocal: boolean })
     | null;

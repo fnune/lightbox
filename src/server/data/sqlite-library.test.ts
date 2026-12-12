@@ -70,6 +70,12 @@ describe("SqliteLibrary", () => {
     ]);
   });
 
+  it("exports a chosen photo once whatever its rating", () => {
+    expect(library.exportableAmong([1, 99])).toMatchObject([
+      { id: 1, jpegPath: "2027-01-03/DSCF0001.jpg", isGreat: false },
+    ]);
+  });
+
   it("counts a file as in one place until it has a copy anywhere", () => {
     expect(library.filesWithoutCopy("mirror")).toHaveLength(2);
     library.recordCopy(1, "mirror");

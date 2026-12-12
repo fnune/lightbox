@@ -44,6 +44,8 @@ function setup(video: string | null = null) {
     videoPath: (id) => (id === 3 ? video : null),
     startExporting: () => true,
     openExport: () => true,
+    startExportingOnce: () => "started",
+    openOneOffExport: () => true,
     startRefining: () => false,
     startAsking: () => "no model",
     status: async () => {

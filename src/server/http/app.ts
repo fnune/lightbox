@@ -11,7 +11,9 @@ import {
   editsRequestSchema,
   type LibrariesView,
   type LibraryStatus,
+  type OneOffExportRequest,
   type OpenLibraryRequest,
+  oneOffExportSchema,
   openLibraryRequestSchema,
   type PhotoDetails,
   type PhotoEdit,
@@ -55,6 +57,10 @@ export interface LibraryRoutes {
   openCard(card: string): Promise<boolean>;
   startExporting(): boolean;
   openExport(name: string): boolean;
+  startExportingOnce(
+    request: OneOffExportRequest,
+  ): "started" | "busy" | "nothing to export";
+  openOneOffExport(): boolean;
   startRefining(): boolean;
   startAsking(confirmed: number | null): "started" | "confirm" | "no model";
 }
@@ -348,6 +354,35 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
     context.var.library.startExporting()
       ? context.body(null, 202)
       : context.json({ error: "The library's profile has no exports." }, 409),
+  );
+
+  routes.post("/export-once", async (context) => {
+    const request = oneOffExportSchema.safeParse(
+      await context.req.json().catch(() => null),
+    );
+    if (!request.success) {
+      return context.json(
+        { error: "Choose photos, a folder and a size." },
+        400,
+      );
+    }
+    const started = context.var.library.startExportingOnce(request.data);
+    if (started === "busy") {
+      return context.json({ error: "Another export is still running." }, 409);
+    }
+    if (started === "nothing to export") {
+      return context.json(
+        { error: "Only photos with a JPEG can be exported." },
+        409,
+      );
+    }
+    return context.body(null, 202);
+  });
+
+  routes.post("/export-once/open", (context) =>
+    context.var.library.openOneOffExport()
+      ? context.body(null, 204)
+      : context.json({ error: "Nothing was exported yet." }, 404),
   );
 
   routes.post("/exports/:name/open", (context) =>

@@ -254,6 +254,8 @@ export async function openLibrary(
       openCard: (card) => workshop.openCard(card),
       startExporting: () => workshop.startExporting(),
       openExport: (name) => workshop.openExport(name),
+      startExportingOnce: (request) => workshop.startExportingOnce(request),
+      openOneOffExport: () => workshop.openOneOffExport(),
       startRefining: () => workshop.startRefining(),
       startAsking: (confirmed) => workshop.startAsking(confirmed),
     },

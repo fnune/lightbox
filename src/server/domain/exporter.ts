@@ -27,6 +27,7 @@ export interface ExportRecord {
 
 export interface ExportRecords {
   exportablePhotos(): ExportablePhoto[];
+  exportableAmong(photoIds: number[]): ExportablePhoto[];
   exportRecords(target: string): ExportRecord[];
   recordExport(target: string, record: ExportRecord): void;
   forgetExport(target: string, photoId: number): void;
@@ -224,4 +225,56 @@ async function removeExport(
   }
   await files.remove(path);
   return null;
+}
+
+export interface OneOffExport {
+  photos: ExportablePhoto[];
+  folder: string;
+  longestSide: number | null;
+  quality: number;
+}
+
+export async function exportOnce(
+  request: OneOffExport,
+  { files, editFor }: Pick<ExporterDependencies, "files" | "editFor">,
+  report: Report,
+): Promise<void> {
+  if (!(await files.exists(request.folder))) {
+    throw new Error(`${request.folder} is not there.`);
+  }
+  const total = request.photos.length;
+  const kept: string[] = [];
+  const failed: string[] = [];
+  for (const [done, photo] of request.photos.entries()) {
+    report(done, total);
+    const fileName = fileNameOf(photo);
+    try {
+      const written = await files.write({
+        jpegPath: photo.jpegPath,
+        edit: await editFor(photo.id),
+        longestSide: request.longestSide,
+        quality: request.quality,
+        isGreat: photo.isGreat,
+        path: join(request.folder, fileName),
+        expected: null,
+      });
+      if ("conflict" in written) kept.push(fileName);
+    } catch (error) {
+      failed.push(
+        `${fileName}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+  report(total, total);
+  const problems = [
+    ...failed,
+    ...(kept.length === 0
+      ? []
+      : [
+          kept.length === 1
+            ? `${kept[0]} was already in the folder, so it was left as it is.`
+            : `${kept.length} files were already in the folder, so they were left as they are.`,
+        ]),
+  ];
+  if (problems.length > 0) throw new Error(problems.join(" "));
 }

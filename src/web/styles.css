@@ -1368,3 +1368,7 @@ kbd.shortcut {
   margin: 0 0 var(--space-3);
   font-size: var(--text-small);
 }
+
+.wrap-anywhere {
+  overflow-wrap: anywhere;
+}

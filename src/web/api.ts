@@ -3,6 +3,7 @@ import type {
   EditsRequest,
   LibrariesView,
   LibraryStatus,
+  OneOffExportRequest,
   OpenLibraryRequest,
   PhotoDetails,
   PhotoEdit,
@@ -133,6 +134,16 @@ export async function openCard(card: string): Promise<void> {
 
 export async function startExporting(): Promise<void> {
   await send("api/export", "POST");
+}
+
+export async function startExportingOnce(
+  request: OneOffExportRequest,
+): Promise<void> {
+  await send("api/export-once", "POST", request);
+}
+
+export async function openOneOffExport(): Promise<void> {
+  await send("api/export-once/open", "POST");
 }
 
 export async function openExport(name: string): Promise<void> {

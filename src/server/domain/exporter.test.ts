@@ -8,6 +8,7 @@ import {
   type ExportTarget,
   type ExportWrite,
   exportAll,
+  exportOnce,
   fileNameOf,
   photosIn,
   planExport,
@@ -26,6 +27,9 @@ class FakeRecords implements ExportRecords {
   constructor(public photos: ExportablePhoto[]) {}
   exportablePhotos() {
     return this.photos;
+  }
+  exportableAmong(photoIds: number[]) {
+    return this.photos.filter(({ id }) => photoIds.includes(id));
   }
   exportRecords(name: string) {
     return [...this.records.entries()]
@@ -174,6 +178,50 @@ describe("exporting", () => {
     await expect(exportAll(dependencies, report)).rejects.toThrow(
       "/exports is not there",
     );
+    expect(files.writes).toHaveLength(0);
+  });
+});
+
+describe("exporting a selection once", () => {
+  const once = (photos: ExportablePhoto[]) => ({
+    photos,
+    folder: "/exports",
+    longestSide: 2048,
+    quality: 85,
+  });
+
+  it("writes each photo at the size asked for, and keeps no record", async () => {
+    const { records, files, dependencies } = setUp([]);
+    await exportOnce(once([photo(1), photo(2)]), dependencies, report);
+    expect(
+      files.writes.map(({ path, longestSide }) => [path, longestSide]),
+    ).toEqual([
+      ["/exports/2026-12-12_14-03-01_DSCF0001.jpg", 2048],
+      ["/exports/2026-12-12_14-03-02_DSCF0002.jpg", 2048],
+    ]);
+    expect(records.records.size).toBe(0);
+  });
+
+  it("leaves a file already in the folder, writes the rest, and says so", async () => {
+    const { files, dependencies } = setUp([]);
+    files.contents.set("/exports/2026-12-12_14-03-01_DSCF0001.jpg", "mine");
+    await expect(
+      exportOnce(once([photo(1), photo(2)]), dependencies, report),
+    ).rejects.toThrow(
+      "2026-12-12_14-03-01_DSCF0001.jpg was already in the folder, so it was left as it is.",
+    );
+    expect(
+      files.contents.get("/exports/2026-12-12_14-03-01_DSCF0001.jpg"),
+    ).toBe("mine");
+    expect(files.writes).toHaveLength(1);
+  });
+
+  it("writes nothing when the folder is gone", async () => {
+    const { files, dependencies } = setUp([]);
+    files.roots.clear();
+    await expect(
+      exportOnce(once([photo(1)]), dependencies, report),
+    ).rejects.toThrow("/exports is not there.");
     expect(files.writes).toHaveLength(0);
   });
 });

@@ -39,7 +39,7 @@ The defaults follow Lightroom, and `?` lists them all. Each modifier means one t
 - `Alt` acts on the group, measured against this frame, and only rates frames not yet rated: `Alt+P` picks this frame and rejects the rest.
 - `G` grid, `E` single photo, `C` compare. Arrows or `H` `J` `K` `L` move, and `Ctrl+Z` undoes.
 - `F` shows filters for the day, camera, lens, focal length, aperture, shutter, ISO, faces, location, edit and type. Values in one column add up, columns narrow each other.
-- In the grid, `Ctrl`-click and `Shift`-click select photos and `Ctrl+A` selects all shown. Rating keys then rate the selection, and `D` edits it: the sliders you move change every selected photo, the rest stay each photo's own. `Ctrl+Shift+C` and `Ctrl+Shift+V` copy one photo's tone and paste it onto the selection.
+- In the grid, `Ctrl`-click and `Shift`-click select photos and `Ctrl+A` selects all shown. Rating keys then rate the selection, and `D` edits it: the sliders you move change every selected photo, the rest stay each photo's own. `Ctrl+Shift+C` and `Ctrl+Shift+V` copy one photo's tone and paste it onto the selection, and `Ctrl+Shift+E` exports it once to a folder you choose.
 
 Change them in Keys, in the library menu.
 
