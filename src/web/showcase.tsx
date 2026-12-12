@@ -3,6 +3,7 @@ import type { LibraryStatus, PhotoView } from "../shared/api";
 import type { Face, Measurement } from "../shared/measurements";
 import { Activity } from "./activity";
 import { Compare } from "./compare";
+import { groupMarks } from "./culling";
 import { Measures } from "./dock";
 import { GridCell } from "./grid";
 
@@ -129,6 +130,8 @@ const closeB = photo(
   },
 );
 const closeCall = [closeA, closeB];
+const unanswered = [closeA, { ...closeB, modelSuggested: null }];
+const rowMarks = groupMarks([...burst, ...closeCall]);
 
 const single = photo(6, dusk, {
   group: 6,
@@ -177,18 +180,22 @@ function Example({
   );
 }
 
-function Cell(props: {
+function Cell({
+  shown,
+  members = [shown],
+  isCurrent = false,
+}: {
   shown: PhotoView;
+  members?: PhotoView[];
   isCurrent?: boolean;
-  startsGroup?: boolean;
 }) {
   return (
     <div className="grid example-grid">
       <GridCell
-        photo={props.shown}
-        imageUrl={imageOf(props.shown)}
-        isCurrent={props.isCurrent ?? false}
-        startsGroup={props.startsGroup ?? false}
+        photo={shown}
+        imageUrl={imageOf(shown)}
+        isCurrent={isCurrent}
+        mark={groupMarks(members).get(shown.id) ?? null}
       />
     </div>
   );
@@ -221,45 +228,46 @@ export function Showcase() {
       <h1>Lightbox components</h1>
       <p>
         Every state of the culling components, drawn with made-up photos. The
-        captions say what each mark means today, so feedback can name the piece
-        it is about.
+        captions say what each mark means, so feedback can name the piece it is
+        about.
       </p>
 
       <section>
         <h2>Grid cell</h2>
         <p>
-          One photo in the grid. Its bottom edge shows the rating, a white
-          outline marks the photo the keys act on, and a grey bar on the left
-          marks where a group starts. A group is a burst or a run of near
+          One photo in the grid. The rating shows on the bottom edge: green to
+          keep, red to drop. A white outline marks the photo the keys act on.
+          Photos in a group carry a chip with their place in it; the group's
+          pick says so in its chip. A group is a burst or a run of near
           duplicates: photos taken under 3 seconds apart, or that look alike.
         </p>
         <div className="examples">
-          <Example title="Unrated, inside a group: no marks">
-            <Cell shown={blurred} />
+          <Example title="A photo on its own, unrated: no marks">
+            <Cell shown={single} />
           </Example>
-          <Example title="Picked (P): green bottom edge">
-            <Cell shown={{ ...blurred, rating: "yes" }} />
+          <Example title="Picked (P): green edge">
+            <Cell shown={{ ...single, rating: "yes" }} />
           </Example>
-          <Example title="Great (5): yellow bottom edge">
-            <Cell shown={{ ...blurred, rating: "great" }} />
+          <Example title="Great (5): green edge and a star">
+            <Cell shown={{ ...single, rating: "great" }} />
           </Example>
-          <Example title="Rejected (X): red bottom edge">
-            <Cell shown={{ ...blurred, rating: "no" }} />
+          <Example title="Rejected (X): red edge, photo dimmed">
+            <Cell shown={{ ...single, rating: "no" }} />
           </Example>
           <Example title="Current: white outline, the photo the keys act on">
-            <Cell shown={blurred} isCurrent />
+            <Cell shown={single} isCurrent />
           </Example>
-          <Example title="First of its group: grey bar on the left">
-            <Cell shown={blurred} startsGroup />
+          <Example title="2/3: the second of three frames in a group">
+            <Cell shown={blurred} members={burst} />
           </Example>
-          <Example title="Suggested: Lightbox's pick of its group, measured on this laptop">
-            <Cell shown={sharp} startsGroup />
+          <Example title="Best: Lightbox's pick of the group, measured on this laptop">
+            <Cell shown={sharp} members={burst} />
           </Example>
-          <Example title="Suggested, close: the runner-up scored within 10%, so the model may be asked. Uses the same yellow as Great">
-            <Cell shown={closeA} startsGroup />
+          <Example title="Best?: Lightbox's pick, but the runner-up is close. A model can be asked">
+            <Cell shown={closeA} members={unanswered} />
           </Example>
-          <Example title="The model's answer for a close call: model name and its reason">
-            <Cell shown={closeB} />
+          <Example title="Haiku's pick: the model answered the close call. Its reason is in the tooltip and in compare">
+            <Cell shown={closeB} members={closeCall} />
           </Example>
         </div>
       </section>
@@ -267,17 +275,17 @@ export function Showcase() {
       <section>
         <h2>Groups in the grid</h2>
         <p>
-          Two groups and a photo on its own, as they sit in the grid. Only the
-          grey bar separates one group from the next.
+          Two groups and a photo on its own, as they sit in the grid. S picks
+          the frame whose chip names it.
         </p>
         <div className="grid example-row">
-          {[...burst, ...closeCall, single].map((shown, index, all) => (
+          {[...burst, ...closeCall, single].map((shown, index) => (
             <GridCell
               key={shown.id}
               photo={shown}
               imageUrl={imageOf(shown)}
               isCurrent={index === 0}
-              startsGroup={all[index - 1]?.group !== shown.group}
+              mark={rowMarks.get(shown.id) ?? null}
             />
           ))}
         </div>

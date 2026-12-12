@@ -63,6 +63,61 @@ export function suggestedIn(members: PhotoView[]): PhotoView | undefined {
   return members.find((member) => member.suggested !== null);
 }
 
+export type PickKind = "best" | "unsure" | "model";
+
+export interface GroupPick {
+  photo: PhotoView;
+  kind: PickKind;
+  reason: string;
+  model: string | null;
+}
+
+export function pickOf(members: PhotoView[]): GroupPick | null {
+  const answered = members.find((member) => member.modelSuggested !== null);
+  if (answered?.modelSuggested) {
+    return {
+      photo: answered,
+      kind: "model",
+      reason: answered.modelSuggested.reason,
+      model: answered.modelSuggested.model,
+    };
+  }
+  const suggested = suggestedIn(members);
+  if (!suggested?.suggested) return null;
+  return {
+    photo: suggested,
+    kind: suggested.suggested.closeCall ? "unsure" : "best",
+    reason: suggested.suggested.reason,
+    model: null,
+  };
+}
+
+export interface GroupMark {
+  position: number;
+  size: number;
+  pick: GroupPick | null;
+}
+
+export function groupMarks(photos: PhotoView[]): Map<number, GroupMark> {
+  const groups = new Map<number, PhotoView[]>();
+  for (const photo of photos) {
+    groups.set(photo.group, [...(groups.get(photo.group) ?? []), photo]);
+  }
+  const marks = new Map<number, GroupMark>();
+  for (const members of groups.values()) {
+    if (members.length < 2) continue;
+    const pick = pickOf(members);
+    members.forEach((photo, index) => {
+      marks.set(photo.id, {
+        position: index + 1,
+        size: members.length,
+        pick: pick?.photo.id === photo.id ? pick : null,
+      });
+    });
+  }
+  return marks;
+}
+
 export function stepInGroup(
   members: PhotoView[],
   currentId: number,

@@ -3,8 +3,10 @@ import type { PhotoView, Rating } from "../shared/api.js";
 import type { Measurement } from "../shared/measurements.js";
 import {
   compareInGroup,
+  groupMarks,
   groupMembers,
   neighbour,
+  pickOf,
   stepInGroup,
   suggestedIn,
 } from "./culling.js";
@@ -108,5 +110,42 @@ describe("groups", () => {
       noise: 4 / 3,
       shaken: true,
     });
+  });
+});
+
+describe("picks", () => {
+  const sharp = {
+    ...photo(1, null),
+    group: 1,
+    suggested: { reason: "Sharpest of 2", closeCall: true },
+  };
+  const bright = { ...photo(2, null), group: 1 };
+  const alone = { ...photo(3, null), group: 3 };
+
+  it("marks the local pick as unsure when the runner-up is close", () => {
+    expect(pickOf([sharp, bright])).toMatchObject({
+      photo: { id: 1 },
+      kind: "unsure",
+    });
+  });
+
+  it("prefers the model's answer to the local pick", () => {
+    const answered = {
+      ...bright,
+      modelSuggested: { reason: "Eyes open", model: "claude-haiku-5-5" },
+    };
+    expect(pickOf([sharp, answered])).toMatchObject({
+      photo: { id: 2 },
+      kind: "model",
+      model: "claude-haiku-5-5",
+    });
+  });
+
+  it("numbers the frames of a group and leaves single photos unmarked", () => {
+    const marks = groupMarks([sharp, bright, alone]);
+    expect(marks.get(1)).toMatchObject({ position: 1, size: 2 });
+    expect(marks.get(1)?.pick?.kind).toBe("unsure");
+    expect(marks.get(2)).toMatchObject({ position: 2, size: 2, pick: null });
+    expect(marks.has(3)).toBe(false);
   });
 });

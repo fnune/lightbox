@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { aperture, duration, plural, shutter, size } from "./wording";
+import {
+  aperture,
+  duration,
+  modelName,
+  plural,
+  shutter,
+  size,
+} from "./wording";
 
 describe("plural", () => {
   it("uses the singular for one", () => {
@@ -34,5 +41,17 @@ describe("duration", () => {
     expect(duration(0.2)).toBe("1 s");
     expect(duration(80)).toBe("1 min 20 s");
     expect(duration(3_900)).toBe("1 h 5 min");
+  });
+});
+
+describe("modelName", () => {
+  it("names a Claude model by its family", () => {
+    expect(modelName("claude-haiku-5-5")).toBe("Haiku");
+    expect(modelName("claude-opus-5-5")).toBe("Opus");
+  });
+
+  it("drops the tag and the vendor path of other models", () => {
+    expect(modelName("qwen2.5vl:3b")).toBe("qwen2.5vl");
+    expect(modelName("google/gemma-4-12b")).toBe("gemma-4-12b");
   });
 });

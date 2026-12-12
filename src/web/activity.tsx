@@ -5,7 +5,7 @@ import type {
   TaskProgress,
 } from "../shared/api";
 import { addSample, estimate, type Sample } from "./progress";
-import { duration, plural, size } from "./wording";
+import { duration, modelName, plural, size } from "./wording";
 
 interface ActivityProps {
   status: LibraryStatus;
@@ -111,11 +111,11 @@ export function Activity({
           <TaskSection
             title="Close calls"
             task={asking}
-            idle={`${asking.model} answered every close call`}
+            idle={`${modelName(asking.model)} answered every close call`}
             action={
               asking.waiting > 0 && !asking.isRunning ? (
                 <button type="button" onClick={onAsk}>
-                  Ask {asking.model} about {asking.waiting}
+                  Ask {modelName(asking.model)} about {asking.waiting}
                 </button>
               ) : null
             }
@@ -147,7 +147,7 @@ export function Activity({
 
       {refining && (
         <TaskSection
-          title={`Edits from ${refining.model}`}
+          title={`Edits from ${modelName(refining.model)}`}
           task={refining}
           idle="Every kept photo has its own edit"
           action={

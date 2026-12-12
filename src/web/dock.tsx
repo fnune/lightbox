@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { PhotoDetails, PhotoView } from "../shared/api";
 import { histogram } from "../shared/exposure";
 import { fetchDetails } from "./api";
-import { compareInGroup, ratingLabel } from "./culling";
-import { aperture, percent, shutter } from "./wording";
+import { compareInGroup, pickOf, ratingLabel } from "./culling";
+import { aperture, modelName, percent, shutter } from "./wording";
 
 const sampleSide = 640;
 
@@ -254,8 +254,7 @@ export function Measures({
   if (comparison === null) {
     return <p className="measures-pending">Not measured yet</p>;
   }
-  const suggested = members.find((member) => member.suggested !== null);
-  const answered = members.find((member) => member.modelSuggested !== null);
+  const pick = pickOf(members);
   return (
     <dl className="facts">
       {comparison.size > 1 && (
@@ -264,19 +263,10 @@ export function Measures({
           <dd>
             {comparison.position} of {comparison.size}
           </dd>
-          {answered?.modelSuggested && (
-            <>
-              <dt>{answered.modelSuggested.model}</dt>
-              <dd>
-                {answered.id === photo.id ? "This one" : answered.name}:{" "}
-                {answered.modelSuggested.reason}
-              </dd>
-            </>
-          )}
-          <dt>Suggested</dt>
+          <dt>Pick</dt>
           <dd>
-            {suggested?.suggested
-              ? `${suggested.id === photo.id ? "This one" : suggested.name}: ${suggested.suggested.reason}${suggested.suggested.closeCall ? ", close call" : ""}`
+            {pick
+              ? `${pick.photo.id === photo.id ? "This one" : pick.photo.name}: ${pick.reason}${pick.kind === "unsure" ? ", but the runner-up is close" : ""}${pick.kind === "model" && pick.model ? ` (${modelName(pick.model)})` : ""}`
               : "None yet"}
           </dd>
         </>

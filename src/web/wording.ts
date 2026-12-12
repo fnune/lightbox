@@ -1,3 +1,11 @@
+export function modelName(model: string): string {
+  const [vendor, family] = model.split(/[-/:]/);
+  if (vendor === "claude" && family) {
+    return family.charAt(0).toUpperCase() + family.slice(1);
+  }
+  return model.split("/").at(-1)?.split(":")[0] ?? model;
+}
+
 export function plural(amount: number, noun: string): string {
   return `${amount} ${amount === 1 ? noun : `${noun}s`}`;
 }

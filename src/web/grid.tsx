@@ -1,14 +1,18 @@
 import { type Ref, useEffect, useRef } from "react";
 import type { PhotoView } from "../shared/api";
 import { editedUrl } from "./api";
+import type { GroupMark } from "./culling";
+import { GreatStar, GroupChip } from "./marks";
 
 export function Grid({
   photos,
+  marks,
   currentId,
   onOpen,
   onSelect,
 }: {
   photos: PhotoView[];
+  marks: Map<number, GroupMark>;
   currentId: number | null;
   onOpen: (photo: PhotoView) => void;
   onSelect: (photo: PhotoView) => void;
@@ -21,14 +25,14 @@ export function Grid({
   if (photos.length === 0) return <p className="empty">Nothing here.</p>;
   return (
     <div className="grid">
-      {photos.map((photo, index) => (
+      {photos.map((photo) => (
         <GridCell
           key={photo.id}
           ref={photo.id === currentId ? selected : undefined}
           photo={photo}
           imageUrl={editedUrl(photo)}
           isCurrent={photo.id === currentId}
-          startsGroup={photos[index - 1]?.group !== photo.group}
+          mark={marks.get(photo.id) ?? null}
           onClick={() => onSelect(photo)}
           onDoubleClick={() => onOpen(photo)}
         />
@@ -42,7 +46,7 @@ export function GridCell({
   photo,
   imageUrl,
   isCurrent,
-  startsGroup,
+  mark,
   onClick,
   onDoubleClick,
 }: {
@@ -50,7 +54,7 @@ export function GridCell({
   photo: PhotoView;
   imageUrl: string;
   isCurrent: boolean;
-  startsGroup: boolean;
+  mark: GroupMark | null;
   onClick?: () => void;
   onDoubleClick?: () => void;
 }) {
@@ -59,27 +63,15 @@ export function GridCell({
       ref={ref}
       type="button"
       className="cell"
-      data-group-start={startsGroup || undefined}
       aria-current={isCurrent || undefined}
       data-rating={photo.rating ?? "unrated"}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
     >
       <img src={imageUrl} alt={photo.name} loading="lazy" />
-      <span>{photo.name}</span>
-      {photo.suggested && (
-        <span
-          className="suggested"
-          data-close={photo.suggested.closeCall || undefined}
-        >
-          {photo.suggested.closeCall ? "Suggested, close" : "Suggested"}
-        </span>
-      )}
-      {photo.modelSuggested && (
-        <span className="suggested" title={photo.modelSuggested.reason}>
-          {photo.modelSuggested.model}: {photo.modelSuggested.reason}
-        </span>
-      )}
+      <span className="name">{photo.name}</span>
+      {mark && <GroupChip mark={mark} />}
+      {photo.rating === "great" && <GreatStar />}
     </button>
   );
 }

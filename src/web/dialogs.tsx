@@ -15,6 +15,7 @@ import {
   keyLabel,
 } from "../shared/keys";
 import { pickFolder } from "./api";
+import { modelName } from "./wording";
 
 interface ModalProps {
   title: string;
@@ -526,7 +527,7 @@ export function AskDialog({
   onClose: () => void;
 }) {
   return (
-    <Modal title={`Ask ${model}`} onClose={onClose}>
+    <Modal title={`Ask ${modelName(model)}`} onClose={onClose}>
       <p>
         {groups === 1 ? "One close call goes" : `${groups} close calls go`} to{" "}
         {model}, one picture of its frames and their measurements per group. The

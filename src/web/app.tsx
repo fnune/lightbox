@@ -39,12 +39,13 @@ import {
   count,
   type Filter,
   filters,
+  groupMarks,
   groupMembers,
   matches,
   neighbour,
+  pickOf,
   ratingActions,
   stepInGroup,
-  suggestedIn,
 } from "./culling";
 import {
   AskDialog,
@@ -380,6 +381,7 @@ function Workspace({
     () => (current ? groupMembers(photos, current) : []),
     [photos, current],
   );
+  const marks = useMemo(() => groupMarks(photos), [photos]);
 
   const move = useCallback(
     (step: 1 | -1, from: PhotoView | undefined = current) => {
@@ -456,10 +458,8 @@ function Workspace({
       }
       if (action === "edit") return void openEditor(current);
       if (action === "acceptSuggestion") {
-        const suggested =
-          members.find((member) => member.modelSuggested !== null) ??
-          suggestedIn(members);
-        if (suggested) rate(suggested, "yes");
+        const pick = pickOf(members);
+        if (pick) rate(pick.photo, "yes");
         return;
       }
       if (action === "editOnOff") {
@@ -619,6 +619,7 @@ function Workspace({
         ) : view === "grid" ? (
           <Grid
             photos={photos.filter((photo) => matches(photo, filter))}
+            marks={marks}
             currentId={current?.id ?? null}
             onOpen={(photo) => {
               show(photo.id);

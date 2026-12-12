@@ -9,7 +9,7 @@
   --text: #d4d4d4;
   --quiet: #8f8f8f;
   --pick: #58a55c;
-  --great: #e0b03c;
+  --attention: #e0b03c;
   --reject: #b8493f;
   --alert: #f0907f;
   background: var(--background);
@@ -276,7 +276,7 @@ aside p {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--great);
+  background: var(--attention);
 }
 
 .banner {
@@ -324,11 +324,12 @@ aside p {
 }
 
 [data-rating="great"] {
-  --rating: var(--great);
+  --rating: var(--pick);
 }
 
 [data-rating="no"] {
   --rating: var(--reject);
+  --dimmed: 0.4;
 }
 
 .grid {
@@ -341,44 +342,79 @@ aside p {
 }
 
 .cell {
+  position: relative;
   display: grid;
-  gap: 4px;
-  padding: 6px;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
   background: var(--surface);
-  border: 2px solid transparent;
+  border: none;
   border-bottom: 4px solid var(--rating, transparent);
+  border-radius: 3px;
 }
 
 .cell[aria-current] {
   outline: 2px solid var(--text);
+  outline-offset: 1px;
 }
 
 .cell img {
+  opacity: var(--dimmed, 1);
   width: 100%;
   aspect-ratio: 3 / 2;
   object-fit: contain;
+  background: #000;
 }
 
-.cell span {
-  font-size: 0.85rem;
+.cell .name {
+  padding: 3px 6px;
+  font-size: 0.8rem;
   color: var(--quiet);
 }
 
-.cell[data-group-start] {
-  box-shadow: inset 3px 0 0 var(--quiet);
+.chip {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: flex;
+  gap: 6px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 0.75rem;
+  color: #fff;
+  background: rgb(0 0 0 / 60%);
 }
 
-.cell .suggested,
-.candidate .suggested {
+.chip[data-pick] {
+  color: #111;
+  background: #fff;
+}
+
+.chip[data-pick="unsure"] {
+  color: #fff;
+  background: rgb(0 0 0 / 60%);
+  box-shadow: inset 0 0 0 1px #fff;
+}
+
+.star {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  color: var(--pick);
+  font-size: 1.5rem;
+  line-height: 1;
+  text-shadow: 0 0 3px #000;
+}
+
+.candidate .pick {
   justify-self: start;
   padding: 1px 6px;
   border-radius: 3px;
   background: var(--raised);
-  color: var(--text);
 }
 
-.suggested[data-close] {
-  color: var(--great);
+.candidate .pick[data-pick="unsure"] b {
+  font-weight: 600;
 }
 
 .compare {
@@ -405,6 +441,7 @@ aside p {
 }
 
 .candidate > img {
+  opacity: var(--dimmed, 1);
   width: 100%;
   aspect-ratio: 3 / 2;
   object-fit: contain;
@@ -563,7 +600,7 @@ aside p {
 
 .keybar .state {
   margin-left: auto;
-  color: var(--great);
+  color: var(--attention);
 }
 
 .modal {

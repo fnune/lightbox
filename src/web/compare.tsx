@@ -2,7 +2,8 @@ import { useState } from "react";
 import type { PhotoView } from "../shared/api";
 import type { Face } from "../shared/measurements";
 import { editedUrl } from "./api";
-import { compareInGroup, ratingLabel } from "./culling";
+import { compareInGroup, pickOf, ratingLabel } from "./culling";
+import { pickLabel } from "./marks";
 import { percent } from "./wording";
 
 export function Compare({
@@ -16,6 +17,7 @@ export function Compare({
   onSelect: (photo: PhotoView) => void;
   imageOf?: (photo: PhotoView) => string;
 }) {
+  const pick = pickOf(members);
   return (
     <div
       className="compare"
@@ -40,18 +42,10 @@ export function Compare({
             <span className="candidate-name">
               {photo.name} · {ratingLabel(photo.rating)}
             </span>
-            {photo.suggested && (
-              <span
-                className="suggested"
-                data-close={photo.suggested.closeCall || undefined}
-              >
-                Suggested: {photo.suggested.reason}
-                {photo.suggested.closeCall && ", close call"}
-              </span>
-            )}
-            {photo.modelSuggested && (
-              <span className="suggested">
-                {photo.modelSuggested.model}: {photo.modelSuggested.reason}
+            {pick?.photo.id === photo.id && (
+              <span className="pick" data-pick={pick.kind}>
+                <b>{pickLabel(pick)}</b> {pick.reason}
+                {pick.kind === "unsure" && ", but the runner-up is close"}
               </span>
             )}
             {comparison && (
