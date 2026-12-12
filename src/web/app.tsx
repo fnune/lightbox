@@ -9,6 +9,7 @@ import type {
   Rating,
 } from "../shared/api";
 import { type Action, actionFor, chordOf } from "../shared/keys";
+import { timedName } from "../shared/photo-name";
 import { Activity, isImporting, needsAttention } from "./activity";
 import {
   deleteModel,
@@ -376,7 +377,8 @@ function Workspace({
     () => ({ rating, facets: chosen }),
     [rating, chosen],
   );
-  const [currentId, setCurrentId] = useState<number | null>(initial.photo);
+  const [currentId, setCurrentId] = useState<number | null>(null);
+  const linkedPhoto = useRef(initial.photo);
   const [view, setView] = useState<View>(initial.view);
   const [selection, setSelection] = useState<number[]>([]);
   const [copied, setCopied] = useState<Preset["values"] | null>(null);
@@ -482,17 +484,23 @@ function Workspace({
     photos.find((photo) => photo.id === currentId) ??
     photos.find((photo) => photo.id === neighbour(photos, null, 1, filter));
 
-  const shownId = current?.id ?? null;
+  const shownName = current ? timedName(current) : null;
   useEffect(() => {
     if (photos.length === 0) return;
+    const linked = linkedPhoto.current;
+    if (linked !== null) {
+      linkedPhoto.current = null;
+      const found = photos.find((photo) => timedName(photo) === linked);
+      if (found) return setCurrentId(found.id);
+    }
     const search = searchOf({
       view,
       filter: rating,
       facets: chosen,
-      photo: shownId,
+      photo: shownName,
     });
     if (search !== location.search) history.replaceState(null, "", search);
-  }, [rating, chosen, photos.length, shownId, view]);
+  }, [rating, chosen, photos, shownName, view]);
 
   const show = useCallback((photoId: number) => {
     setCurrentId(photoId);

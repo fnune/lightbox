@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { type Edit, isUntouched } from "../../shared/edit.js";
+import { timedName } from "../../shared/photo-name.js";
 import type { Report } from "./background-task.js";
 
 export interface ExportTarget {
@@ -66,12 +67,7 @@ export interface ExportPlan {
 }
 
 export function fileNameOf(photo: Pick<ExportablePhoto, "name" | "takenAt">) {
-  const time = photo.takenAt?.match(
-    /^(\d{4})[-:](\d{2})[-:](\d{2})[T ](\d{2}):(\d{2}):(\d{2})/,
-  );
-  if (!time) return `${photo.name}.jpg`;
-  const [, year, month, day, hours, minutes, seconds] = time;
-  return `${year}-${month}-${day}_${hours}-${minutes}-${seconds}_${photo.name}.jpg`;
+  return `${timedName(photo)}.jpg`;
 }
 
 export function contentsOf(

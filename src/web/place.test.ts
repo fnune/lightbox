@@ -7,7 +7,7 @@ describe("place in the address", () => {
       view: "grid",
       filter: "great",
       facets: { camera: ["X-T4"] },
-      photo: 12,
+      photo: "2026-12-10_17-42-08_DSCF8473",
     };
     expect(placeFrom(searchOf(place))).toEqual(place);
   });
@@ -17,7 +17,7 @@ describe("place in the address", () => {
   });
 
   it("ignores values it does not know", () => {
-    expect(placeFrom("?view=map&filter=maybe&photo=-3")).toEqual(startingPlace);
+    expect(placeFrom("?view=map&filter=maybe&photo=")).toEqual(startingPlace);
   });
 
   it("leaves the photo out when none is chosen", () => {
