@@ -120,6 +120,11 @@ aside p {
   gap: 8px;
 }
 
+.row > input {
+  flex: 1;
+  min-width: 0;
+}
+
 .empty {
   place-self: center;
   color: var(--quiet);

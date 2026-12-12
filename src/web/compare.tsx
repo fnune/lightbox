@@ -80,8 +80,10 @@ export function faceCropStyle(
 ): { width: string; left: string; top: string } {
   const margin = 1.6;
   const side = Math.max(face.width, face.height / aspect) * margin;
-  const centreX = face.left + face.width / 2;
-  const centreY = (face.top + face.height / 2) / aspect;
+  const within = (centre: number, extent: number) =>
+    Math.min(Math.max(centre, side / 2), Math.max(side / 2, extent - side / 2));
+  const centreX = within(face.left + face.width / 2, 1);
+  const centreY = within((face.top + face.height / 2) / aspect, 1 / aspect);
   return {
     width: `${100 / side}%`,
     left: `${(-(centreX - side / 2) / side) * 100}%`,
