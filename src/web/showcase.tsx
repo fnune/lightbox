@@ -3,9 +3,9 @@ import type { LibraryStatus, PhotoView } from "../shared/api";
 import type { Face, Measurement } from "../shared/measurements";
 import { Activity } from "./activity";
 import { Compare } from "./compare";
-import { groupMarks } from "./culling";
+import { gridSections, orderForGrid } from "./culling";
 import { Measures } from "./dock";
-import { GridCell } from "./grid";
+import { Grid, GridCell } from "./grid";
 
 interface Look {
   sky: string;
@@ -131,7 +131,6 @@ const closeB = photo(
 );
 const closeCall = [closeA, closeB];
 const unanswered = [closeA, { ...closeB, modelSuggested: null }];
-const rowMarks = groupMarks([...burst, ...closeCall]);
 
 const single = photo(6, dusk, {
   group: 6,
@@ -182,22 +181,34 @@ function Example({
 
 function Cell({
   shown,
-  members = [shown],
   isCurrent = false,
 }: {
   shown: PhotoView;
-  members?: PhotoView[];
   isCurrent?: boolean;
 }) {
   return (
     <div className="grid example-grid">
-      <GridCell
-        photo={shown}
-        imageUrl={imageOf(shown)}
-        isCurrent={isCurrent}
-        mark={groupMarks(members).get(shown.id) ?? null}
-      />
+      <GridCell photo={shown} imageUrl={imageOf(shown)} isCurrent={isCurrent} />
     </div>
+  );
+}
+
+function Photos({
+  photos,
+  currentId = null,
+}: {
+  photos: PhotoView[];
+  currentId?: number | null;
+}) {
+  const ordered = orderForGrid(photos);
+  return (
+    <Grid
+      sections={gridSections(ordered, ordered)}
+      currentId={currentId}
+      onOpen={ignore}
+      onSelect={ignore}
+      imageOf={imageOf}
+    />
   );
 }
 
@@ -236,19 +247,17 @@ export function Showcase() {
         <h2>Grid cell</h2>
         <p>
           One photo in the grid. The rating shows on the bottom edge: green to
-          keep, red to drop. A white outline marks the photo the keys act on.
-          Photos in a group carry a chip with their place in it; the group's
-          pick says so in its chip. A group is a burst or a run of near
-          duplicates: photos taken under 3 seconds apart, or that look alike.
+          keep, red to drop. A white outline marks the photo the keys act on. A
+          photo carries nothing about its group: the group shows that.
         </p>
         <div className="examples">
-          <Example title="A photo on its own, unrated: no marks">
+          <Example title="Unrated: no marks">
             <Cell shown={single} />
           </Example>
           <Example title="Picked (P): green edge">
             <Cell shown={{ ...single, rating: "yes" }} />
           </Example>
-          <Example title="Great (5): green edge and a star">
+          <Example title="Great (5): green edge and a yellow star">
             <Cell shown={{ ...single, rating: "great" }} />
           </Example>
           <Example title="Rejected (X): red edge, photo dimmed">
@@ -257,17 +266,47 @@ export function Showcase() {
           <Example title="Current: white outline, the photo the keys act on">
             <Cell shown={single} isCurrent />
           </Example>
-          <Example title="2/3: the second of three frames in a group">
-            <Cell shown={blurred} members={burst} />
+        </div>
+      </section>
+
+      <section>
+        <h2>Group</h2>
+        <p>
+          A burst or a run of near duplicates, taken under 3 seconds apart or
+          looking alike, sits together in one box. The pick comes first, the
+          rest follow by score, and the caption says why the first one leads. S
+          picks the first frame.
+        </p>
+        <div className="examples">
+          <Example
+            title="Not measured yet: the frames in the order they were taken"
+            wide
+          >
+            <Photos
+              photos={burst.map((frame) => ({
+                ...frame,
+                measurement: null,
+                suggested: null,
+              }))}
+            />
           </Example>
-          <Example title="Best: Lightbox's pick of the group, measured on this laptop">
-            <Cell shown={sharp} members={burst} />
+          <Example
+            title="Best first: Lightbox's pick, measured on this laptop"
+            wide
+          >
+            <Photos photos={burst} />
           </Example>
-          <Example title="Best?: Lightbox's pick, but the runner-up is close. A model can be asked">
-            <Cell shown={closeA} members={unanswered} />
+          <Example
+            title="Close call: the runner-up scored within 10%, so a model can be asked. Lightbox's guess comes first"
+            wide
+          >
+            <Photos photos={unanswered} />
           </Example>
-          <Example title="Haiku's pick: the model answered the close call. Its reason is in the tooltip and in compare">
-            <Cell shown={closeB} members={closeCall} />
+          <Example
+            title="Haiku's pick first: the model answered the close call"
+            wide
+          >
+            <Photos photos={closeCall} />
           </Example>
         </div>
       </section>
@@ -275,19 +314,20 @@ export function Showcase() {
       <section>
         <h2>Groups in the grid</h2>
         <p>
-          Two groups and a photo on its own, as they sit in the grid. S picks
-          the frame whose chip names it.
+          Groups flow inline with the photos taken on their own, in the order
+          they were taken.
         </p>
-        <div className="grid example-row">
-          {[...burst, ...closeCall, single].map((shown, index) => (
-            <GridCell
-              key={shown.id}
-              photo={shown}
-              imageUrl={imageOf(shown)}
-              isCurrent={index === 0}
-              mark={rowMarks.get(shown.id) ?? null}
-            />
-          ))}
+        <div className="example-flow">
+          <Photos
+            photos={[
+              single,
+              ...burst,
+              { ...single, id: 8, group: 8, name: "DSCF0008" },
+              ...closeCall,
+              { ...single, id: 9, group: 9, name: "DSCF0009", rating: "yes" },
+            ]}
+            currentId={sharp.id}
+          />
         </div>
       </section>
 

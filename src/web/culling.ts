@@ -2,6 +2,7 @@ import type { PhotoView, Rating } from "../shared/api";
 import type { Action } from "../shared/keys";
 import {
   detailBeyondNoise,
+  scoreGroup,
   shakenAnisotropy,
   typicalNoise,
 } from "../shared/suggestions";
@@ -92,30 +93,56 @@ export function pickOf(members: PhotoView[]): GroupPick | null {
   };
 }
 
-export interface GroupMark {
-  position: number;
-  size: number;
-  pick: GroupPick | null;
-}
-
-export function groupMarks(photos: PhotoView[]): Map<number, GroupMark> {
+function groupsOf(photos: PhotoView[]): PhotoView[][] {
   const groups = new Map<number, PhotoView[]>();
   for (const photo of photos) {
     groups.set(photo.group, [...(groups.get(photo.group) ?? []), photo]);
   }
-  const marks = new Map<number, GroupMark>();
-  for (const members of groups.values()) {
-    if (members.length < 2) continue;
-    const pick = pickOf(members);
-    members.forEach((photo, index) => {
-      marks.set(photo.id, {
-        position: index + 1,
-        size: members.length,
-        pick: pick?.photo.id === photo.id ? pick : null,
-      });
-    });
-  }
-  return marks;
+  return [...groups.values()];
+}
+
+function bestFirst(members: PhotoView[]): PhotoView[] {
+  const scores = new Map(
+    scoreGroup(
+      members.flatMap(({ id, measurement }) =>
+        measurement ? [{ photoId: id, measurement }] : [],
+      ),
+    ).map(({ photoId, score }) => [photoId, score]),
+  );
+  const pick = pickOf(members)?.photo.id;
+  const rank = (photo: PhotoView) =>
+    photo.id === pick
+      ? Number.POSITIVE_INFINITY
+      : (scores.get(photo.id) ?? Number.NEGATIVE_INFINITY);
+  return [...members].sort((a, b) => rank(b) - rank(a));
+}
+
+export function orderForGrid(photos: PhotoView[]): PhotoView[] {
+  return groupsOf(photos).flatMap(bestFirst);
+}
+
+export type GridSection =
+  | { kind: "photo"; photo: PhotoView }
+  | {
+      kind: "group";
+      members: PhotoView[];
+      size: number;
+      pick: GroupPick | null;
+    };
+
+export function gridSections(
+  shown: PhotoView[],
+  all: PhotoView[],
+): GridSection[] {
+  const groups = new Map(
+    groupsOf(all).map((members) => [members[0]?.group, members]),
+  );
+  return groupsOf(shown).map((members) => {
+    const whole = groups.get(members[0]?.group) ?? members;
+    const [only] = members;
+    if (whole.length < 2 && only) return { kind: "photo", photo: only };
+    return { kind: "group", members, size: whole.length, pick: pickOf(whole) };
+  });
 }
 
 export function stepInGroup(

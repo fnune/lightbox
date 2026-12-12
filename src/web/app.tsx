@@ -39,10 +39,11 @@ import {
   count,
   type Filter,
   filters,
-  groupMarks,
+  gridSections,
   groupMembers,
   matches,
   neighbour,
+  orderForGrid,
   pickOf,
   ratingActions,
   stepInGroup,
@@ -346,7 +347,7 @@ function Workspace({
         next.refining?.waiting,
       ]);
       if (state !== knownState.current) {
-        setPhotos(await fetchPhotos());
+        setPhotos(orderForGrid(await fetchPhotos()));
         knownState.current = state;
       }
       setConnection(null);
@@ -381,7 +382,6 @@ function Workspace({
     () => (current ? groupMembers(photos, current) : []),
     [photos, current],
   );
-  const marks = useMemo(() => groupMarks(photos), [photos]);
 
   const move = useCallback(
     (step: 1 | -1, from: PhotoView | undefined = current) => {
@@ -618,8 +618,10 @@ function Workspace({
           />
         ) : view === "grid" ? (
           <Grid
-            photos={photos.filter((photo) => matches(photo, filter))}
-            marks={marks}
+            sections={gridSections(
+              photos.filter((photo) => matches(photo, filter)),
+              photos,
+            )}
             currentId={current?.id ?? null}
             onOpen={(photo) => {
               show(photo.id);

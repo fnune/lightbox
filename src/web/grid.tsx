@@ -1,42 +1,57 @@
 import { type Ref, useEffect, useRef } from "react";
 import type { PhotoView } from "../shared/api";
 import { editedUrl } from "./api";
-import type { GroupMark } from "./culling";
-import { GreatStar, GroupChip } from "./marks";
+import type { GridSection } from "./culling";
+import { GreatStar, groupCaption } from "./marks";
 
 export function Grid({
-  photos,
-  marks,
+  sections,
   currentId,
   onOpen,
   onSelect,
+  imageOf = editedUrl,
 }: {
-  photos: PhotoView[];
-  marks: Map<number, GroupMark>;
+  sections: GridSection[];
   currentId: number | null;
   onOpen: (photo: PhotoView) => void;
   onSelect: (photo: PhotoView) => void;
+  imageOf?: (photo: PhotoView) => string;
 }) {
   const selected = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     selected.current?.scrollIntoView({ block: "nearest" });
   }, [currentId]);
 
-  if (photos.length === 0) return <p className="empty">Nothing here.</p>;
+  if (sections.length === 0) return <p className="empty">Nothing here.</p>;
+  const cell = (photo: PhotoView) => (
+    <GridCell
+      key={photo.id}
+      ref={photo.id === currentId ? selected : undefined}
+      photo={photo}
+      imageUrl={imageOf(photo)}
+      isCurrent={photo.id === currentId}
+      onClick={() => onSelect(photo)}
+      onDoubleClick={() => onOpen(photo)}
+    />
+  );
   return (
     <div className="grid">
-      {photos.map((photo) => (
-        <GridCell
-          key={photo.id}
-          ref={photo.id === currentId ? selected : undefined}
-          photo={photo}
-          imageUrl={editedUrl(photo)}
-          isCurrent={photo.id === currentId}
-          mark={marks.get(photo.id) ?? null}
-          onClick={() => onSelect(photo)}
-          onDoubleClick={() => onOpen(photo)}
-        />
-      ))}
+      {sections.map((section) =>
+        section.kind === "photo" ? (
+          cell(section.photo)
+        ) : (
+          <div
+            key={`group-${section.members[0]?.id}`}
+            className="group"
+            data-pick={section.pick?.kind}
+          >
+            <p className="group-caption">
+              {groupCaption(section.size, section.pick)}
+            </p>
+            {section.members.map(cell)}
+          </div>
+        ),
+      )}
     </div>
   );
 }
@@ -46,7 +61,6 @@ export function GridCell({
   photo,
   imageUrl,
   isCurrent,
-  mark,
   onClick,
   onDoubleClick,
 }: {
@@ -54,7 +68,6 @@ export function GridCell({
   photo: PhotoView;
   imageUrl: string;
   isCurrent: boolean;
-  mark: GroupMark | null;
   onClick?: () => void;
   onDoubleClick?: () => void;
 }) {
@@ -70,7 +83,6 @@ export function GridCell({
     >
       <img src={imageUrl} alt={photo.name} loading="lazy" />
       <span className="name">{photo.name}</span>
-      {mark && <GroupChip mark={mark} />}
       {photo.rating === "great" && <GreatStar />}
     </button>
   );

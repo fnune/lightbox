@@ -333,16 +333,44 @@ aside p {
 }
 
 .grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  align-content: start;
-  gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: flex-start;
+  gap: 10px;
   padding: 12px;
   overflow-y: auto;
 }
 
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 100%;
+  padding: 6px;
+  background: var(--raised);
+  border-radius: 6px;
+}
+
+.group-caption {
+  flex-basis: 100%;
+  width: 0;
+  margin: 0 2px 2px;
+  font-size: 0.8rem;
+  color: var(--quiet);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.group[data-pick="model"] .group-caption,
+.group[data-pick="best"] .group-caption {
+  color: var(--text);
+}
+
 .cell {
   position: relative;
+  flex: 0 0 200px;
   display: grid;
   padding: 0;
   overflow: hidden;
@@ -372,35 +400,11 @@ aside p {
   color: var(--quiet);
 }
 
-.chip {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  display: flex;
-  gap: 6px;
-  padding: 1px 6px;
-  border-radius: 3px;
-  font-size: 0.75rem;
-  color: #fff;
-  background: rgb(0 0 0 / 60%);
-}
-
-.chip[data-pick] {
-  color: #111;
-  background: #fff;
-}
-
-.chip[data-pick="unsure"] {
-  color: #fff;
-  background: rgb(0 0 0 / 60%);
-  box-shadow: inset 0 0 0 1px #fff;
-}
-
 .star {
   position: absolute;
   top: 4px;
   right: 6px;
-  color: var(--pick);
+  color: var(--attention);
   font-size: 1.5rem;
   line-height: 1;
   text-shadow: 0 0 3px #000;
@@ -782,10 +786,9 @@ aside p {
   overflow: visible;
 }
 
-.example-row {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  overflow: visible;
+.example-flow .grid {
   padding: 12px 0;
+  overflow: visible;
 }
 
 .example .activity,
@@ -794,6 +797,10 @@ aside p {
   width: auto;
   height: auto;
   border: none;
+}
+
+.example[data-wide] .grid {
+  overflow: visible;
 }
 
 .example[data-wide] .compare {

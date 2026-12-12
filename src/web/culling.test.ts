@@ -3,9 +3,10 @@ import type { PhotoView, Rating } from "../shared/api.js";
 import type { Measurement } from "../shared/measurements.js";
 import {
   compareInGroup,
-  groupMarks,
+  gridSections,
   groupMembers,
   neighbour,
+  orderForGrid,
   pickOf,
   stepInGroup,
   suggestedIn,
@@ -141,11 +142,21 @@ describe("picks", () => {
     });
   });
 
-  it("numbers the frames of a group and leaves single photos unmarked", () => {
-    const marks = groupMarks([sharp, bright, alone]);
-    expect(marks.get(1)).toMatchObject({ position: 1, size: 2 });
-    expect(marks.get(1)?.pick?.kind).toBe("unsure");
-    expect(marks.get(2)).toMatchObject({ position: 2, size: 2, pick: null });
-    expect(marks.has(3)).toBe(false);
+  it("puts a group's pick first, unmeasured frames last, and keeps groups in capture order", () => {
+    const blurred = {
+      ...photo(4, null),
+      group: 1,
+      measurement: measured({ sharpness: 10 }),
+    };
+    const ordered = orderForGrid([blurred, alone, bright, sharp]);
+    expect(ordered.map(({ id }) => id)).toEqual([1, 4, 2, 3]);
+  });
+
+  it("shows a group as one section with its pick, and a single photo on its own", () => {
+    const sections = gridSections([sharp, alone], [sharp, bright, alone]);
+    expect(sections).toMatchObject([
+      { kind: "group", size: 2, pick: { kind: "unsure" } },
+      { kind: "photo", photo: { id: 3 } },
+    ]);
   });
 });
