@@ -4,6 +4,7 @@ import { histogram } from "../shared/exposure";
 import { fetchDetails } from "./api";
 import { compareInGroup, pickOf, ratingLabel } from "./culling";
 import { Issue } from "./marks";
+import { Shortcut } from "./shortcut";
 import { aperture, modelName, percent, rankLabel, shutter } from "./wording";
 
 const sampleSide = 640;
@@ -88,6 +89,7 @@ export function Dock({
           onClick={() => onShowRaw(true)}
         >
           RAW
+          <Shortcut action="raw" />
         </button>
       </fieldset>
       <button
@@ -96,6 +98,7 @@ export function Dock({
         onClick={() => onShowClipping(!showsClipping)}
       >
         Clipping
+        <Shortcut action="clipping" />
       </button>
 
       <dl className="facts">

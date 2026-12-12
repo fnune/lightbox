@@ -72,16 +72,16 @@ button.danger {
 
 kbd {
   display: inline-block;
-  min-width: 1.4em;
-  padding: 1px 5px;
-  border: 1px solid var(--line);
-  border-bottom-width: 2px;
-  border-radius: 4px;
-  background: var(--surface);
+  min-width: 1.6em;
+  padding: 4px 4px;
+  border: 1px solid color-mix(in srgb, currentcolor 35%, transparent);
+  border-radius: 3px;
+  color: color-mix(in srgb, currentcolor 75%, transparent);
   font:
-    0.85rem ui-monospace,
+    0.75rem / 1 ui-monospace,
     monospace;
   text-align: center;
+  text-box: trim-both cap alphabetic;
 }
 
 [role="alert"] {
@@ -378,6 +378,8 @@ aside p {
 }
 
 .group-caption {
+  display: flex;
+  gap: 8px;
   width: 0;
   min-width: calc(100% - 4px);
   height: 1.3em;
@@ -386,8 +388,18 @@ aside p {
   font-size: 0.8rem;
   color: var(--quiet);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+
+  .reason {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .count {
+    flex: none;
+    margin-left: auto;
+    color: var(--quiet);
+  }
 }
 
 .group[data-pick="model"] .group-caption,
@@ -999,4 +1011,8 @@ aside p {
 
 .cell .name .mono {
   text-box: trim-both cap alphabetic;
+}
+
+kbd.shortcut {
+  margin-left: 6px;
 }

@@ -72,6 +72,7 @@ import {
 import { Dock, usePixels } from "./dock";
 import { Editor } from "./editor";
 import { Grid, verticalNeighbour } from "./grid";
+import { KeysContext, Shortcut } from "./shortcut";
 import { plural } from "./wording";
 
 const statusInterval = 2_000;
@@ -616,224 +617,233 @@ function Workspace({
   const shownProblem = connection ?? problem ?? outerProblem;
 
   return (
-    <main
-      className="workspace"
-      data-info={showsInfo && view === "loupe" && !editing ? "" : undefined}
-      data-activity={showsActivity ? "" : undefined}
-    >
-      <header className="topbar">
-        <div className="menu">
-          <button
-            type="button"
-            className="library-button"
-            aria-expanded={isMenuOpen}
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            {libraryName} <span aria-hidden="true">▾</span>
-          </button>
-          {isMenuOpen && (
-            <div className="popover">
-              <LibraryList
-                libraries={libraries.libraries}
-                current={libraries.current}
-                onOpen={(folder) => {
-                  setMenuOpen(false);
-                  onSwitch(folder);
-                }}
-              />
-              <hr />
-              <button type="button" onClick={() => closeMenuAnd(onNewLibrary)}>
-                Open another folder…
-              </button>
-              <button
-                type="button"
-                onClick={() => closeMenuAnd(onLibrarySettings)}
-              >
-                Library settings…
-              </button>
-              <button type="button" onClick={() => closeMenuAnd(onKeys)}>
-                Keys…
-              </button>
-            </div>
-          )}
-        </div>
-
-        <nav className="filters" aria-label="Filter">
-          {filters.map((option) => (
+    <KeysContext.Provider value={keys}>
+      <main
+        className="workspace"
+        data-info={showsInfo && view === "loupe" && !editing ? "" : undefined}
+        data-activity={showsActivity ? "" : undefined}
+      >
+        <header className="topbar">
+          <div className="menu">
             <button
-              key={option.filter}
               type="button"
-              disabled={editing !== null}
-              aria-pressed={option.filter === filter}
-              onClick={(event) => {
-                setFilter(option.filter);
-                setCurrentId(null);
-                event.currentTarget.blur();
-              }}
+              className="library-button"
+              aria-expanded={isMenuOpen}
+              onClick={() => setMenuOpen((open) => !open)}
             >
-              {option.label}
-              <span className="count">{count(photos, option.filter)}</span>
+              {libraryName} <span aria-hidden="true">▾</span>
             </button>
-          ))}
-        </nav>
-
-        <fieldset className="segmented" aria-label="View">
-          <button
-            type="button"
-            aria-pressed={view === "grid"}
-            disabled={editing !== null}
-            onClick={() => setView("grid")}
-          >
-            Grid
-          </button>
-          <button
-            type="button"
-            aria-pressed={view === "loupe"}
-            disabled={editing !== null}
-            onClick={() => setView("loupe")}
-          >
-            Photo
-          </button>
-          <button
-            type="button"
-            aria-pressed={view === "compare"}
-            disabled={editing !== null}
-            onClick={() => setView("compare")}
-          >
-            Compare
-          </button>
-        </fieldset>
-
-        <button
-          type="button"
-          className="activity-button"
-          aria-pressed={showsActivity}
-          data-attention={needsAttention(status) || undefined}
-          onClick={() => setShowsActivity((shown) => !shown)}
-        >
-          Activity
-        </button>
-      </header>
-
-      {shownProblem && (
-        <p className="banner" role="alert">
-          {shownProblem}
-        </p>
-      )}
-
-      <div className="body">
-        {editing ? (
-          <Editor
-            photo={editing.photo}
-            initial={editing.initial}
-            onSave={(request) => void applyEdit(editing.photo, request)}
-            onCancel={() => setEditing(null)}
-          />
-        ) : view === "grid" ? (
-          <Grid
-            sections={gridSections(
-              photos.filter((photo) => matches(photo, filter)),
-              photos,
+            {isMenuOpen && (
+              <div className="popover">
+                <LibraryList
+                  libraries={libraries.libraries}
+                  current={libraries.current}
+                  onOpen={(folder) => {
+                    setMenuOpen(false);
+                    onSwitch(folder);
+                  }}
+                />
+                <hr />
+                <button
+                  type="button"
+                  onClick={() => closeMenuAnd(onNewLibrary)}
+                >
+                  Open another folder…
+                </button>
+                <button
+                  type="button"
+                  onClick={() => closeMenuAnd(onLibrarySettings)}
+                >
+                  Library settings…
+                </button>
+                <button type="button" onClick={() => closeMenuAnd(onKeys)}>
+                  Keys…
+                </button>
+              </div>
             )}
-            currentId={current?.id ?? null}
-            onOpen={(photo) => {
-              show(photo.id);
-              setView("loupe");
-            }}
-            onSelect={(photo) => show(photo.id)}
-          />
-        ) : view === "compare" && current ? (
-          <Compare
-            members={members}
-            currentId={current.id}
-            onSelect={(photo) => show(photo.id)}
-          />
-        ) : current && imageUrl ? (
-          <Stage
-            photo={current}
-            imageUrl={imageUrl}
-            pixels={showsClipping ? pixels : null}
-          />
-        ) : (
-          <p className="empty">
-            {describeEmpty(photos.length, status?.files ?? 0)}
+          </div>
+
+          <nav className="filters" aria-label="Filter">
+            {filters.map((option) => (
+              <button
+                key={option.filter}
+                type="button"
+                disabled={editing !== null}
+                aria-pressed={option.filter === filter}
+                onClick={(event) => {
+                  setFilter(option.filter);
+                  setCurrentId(null);
+                  setView("grid");
+                  event.currentTarget.blur();
+                }}
+              >
+                {option.label}
+                <span className="count">{count(photos, option.filter)}</span>
+              </button>
+            ))}
+          </nav>
+
+          <fieldset className="segmented" aria-label="View">
+            <button
+              type="button"
+              aria-pressed={view === "grid"}
+              disabled={editing !== null}
+              onClick={() => setView("grid")}
+            >
+              Grid
+              <Shortcut action="grid" />
+            </button>
+            <button
+              type="button"
+              aria-pressed={view === "loupe"}
+              disabled={editing !== null}
+              onClick={() => setView("loupe")}
+            >
+              Photo
+              <Shortcut action="loupe" />
+            </button>
+            <button
+              type="button"
+              aria-pressed={view === "compare"}
+              disabled={editing !== null}
+              onClick={() => setView("compare")}
+            >
+              Compare
+              <Shortcut action="compare" />
+            </button>
+          </fieldset>
+
+          <button
+            type="button"
+            className="activity-button"
+            aria-pressed={showsActivity}
+            data-attention={needsAttention(status) || undefined}
+            onClick={() => setShowsActivity((shown) => !shown)}
+          >
+            Activity
+          </button>
+        </header>
+
+        {shownProblem && (
+          <p className="banner" role="alert">
+            {shownProblem}
           </p>
         )}
 
-        {showsInfo && view === "loupe" && !editing && current && (
-          <Dock
-            photo={current}
-            members={members}
-            pixels={pixels}
-            showsRaw={showsRawNow}
-            showsClipping={showsClipping}
-            onShowRaw={setShowsRaw}
-            onShowClipping={setShowsClipping}
-          />
-        )}
+        <div className="body">
+          {editing ? (
+            <Editor
+              photo={editing.photo}
+              initial={editing.initial}
+              onSave={(request) => void applyEdit(editing.photo, request)}
+              onCancel={() => setEditing(null)}
+            />
+          ) : view === "grid" ? (
+            <Grid
+              sections={gridSections(
+                photos.filter((photo) => matches(photo, filter)),
+                photos,
+              )}
+              currentId={current?.id ?? null}
+              onOpen={(photo) => {
+                show(photo.id);
+                setView("loupe");
+              }}
+              onSelect={(photo) => show(photo.id)}
+            />
+          ) : view === "compare" && current ? (
+            <Compare
+              members={members}
+              currentId={current.id}
+              onSelect={(photo) => show(photo.id)}
+            />
+          ) : current && imageUrl ? (
+            <Stage
+              photo={current}
+              imageUrl={imageUrl}
+              pixels={showsClipping ? pixels : null}
+            />
+          ) : (
+            <p className="empty">
+              {describeEmpty(photos.length, status?.files ?? 0)}
+            </p>
+          )}
 
-        {showsActivity && status && (
-          <Activity
-            status={status}
-            onImport={(card) => void attempt(() => startImport(card))}
-            onOpenCard={(card) => void attempt(() => openCard(card))}
-            onPublish={() => void attempt(startPublishing)}
-            onRefine={() => void attempt(startRefining)}
+          {showsInfo && view === "loupe" && !editing && current && (
+            <Dock
+              photo={current}
+              members={members}
+              pixels={pixels}
+              showsRaw={showsRawNow}
+              showsClipping={showsClipping}
+              onShowRaw={setShowsRaw}
+              onShowClipping={setShowsClipping}
+            />
+          )}
+
+          {showsActivity && status && (
+            <Activity
+              status={status}
+              onImport={(card) => void attempt(() => startImport(card))}
+              onOpenCard={(card) => void attempt(() => openCard(card))}
+              onPublish={() => void attempt(startPublishing)}
+              onRefine={() => void attempt(startRefining)}
+              onAsk={() => {
+                const asking = status.asking;
+                if (!asking) return;
+                if (asking.isLocal) void attempt(() => startAsking(null));
+                else
+                  setConfirmingAsk({
+                    model: asking.model,
+                    groups: asking.waiting,
+                  });
+              }}
+            />
+          )}
+        </div>
+        {confirmingAsk && (
+          <AskDialog
+            model={confirmingAsk.model}
+            groups={confirmingAsk.groups}
+            onClose={() => setConfirmingAsk(null)}
             onAsk={() => {
-              const asking = status.asking;
-              if (!asking) return;
-              if (asking.isLocal) void attempt(() => startAsking(null));
-              else
-                setConfirmingAsk({
-                  model: asking.model,
-                  groups: asking.waiting,
-                });
+              const groups = confirmingAsk.groups;
+              setConfirmingAsk(null);
+              void attempt(() => startAsking(groups));
             }}
           />
         )}
-      </div>
-      {confirmingAsk && (
-        <AskDialog
-          model={confirmingAsk.model}
-          groups={confirmingAsk.groups}
-          onClose={() => setConfirmingAsk(null)}
-          onAsk={() => {
-            const groups = confirmingAsk.groups;
-            setConfirmingAsk(null);
-            void attempt(() => startAsking(groups));
-          }}
-        />
-      )}
-      {next && view === "loupe" && (
-        <img src={editedUrl(next)} alt="" className="preload" />
-      )}
-
-      <footer className="keybar" hidden={editing !== null}>
-        {(
-          [
-            "pick",
-            "great",
-            "reject",
-            "clear",
-            "pickOnly",
-            "compare",
-            "beforeAfter",
-            "raw",
-            "clipping",
-            "edit",
-          ] as Action[]
-        ).map((action) => (
-          <span key={action}>
-            <kbd>{keyLabel(keysFor(keys, action)[0] ?? "")}</kbd>
-            {hints[action]}
-          </span>
-        ))}
-        {current && showsBefore && (
-          <span className="state">Showing before</span>
+        {next && view === "loupe" && (
+          <img src={editedUrl(next)} alt="" className="preload" />
         )}
-        {current && showsRawNow && <span className="state">Showing RAW</span>}
-      </footer>
-    </main>
+
+        <footer className="keybar" hidden={editing !== null}>
+          {(
+            [
+              "pick",
+              "great",
+              "reject",
+              "clear",
+              "pickOnly",
+              "compare",
+              "beforeAfter",
+              "raw",
+              "clipping",
+              "edit",
+            ] as Action[]
+          ).map((action) => (
+            <span key={action}>
+              <kbd>{keyLabel(keysFor(keys, action)[0] ?? "")}</kbd>
+              {hints[action]}
+            </span>
+          ))}
+          {current && showsBefore && (
+            <span className="state">Showing before</span>
+          )}
+          {current && showsRawNow && <span className="state">Showing RAW</span>}
+        </footer>
+      </main>
+    </KeysContext.Provider>
   );
 }
 

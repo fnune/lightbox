@@ -77,6 +77,8 @@ export function Grid({
   });
   const rows = width > 0 ? justify(items, width, targetHeight, spacing) : [];
 
+  const shown = new Map<number | null, number>();
+
   return (
     <div
       ref={container}
@@ -95,10 +97,9 @@ export function Grid({
           {row.segments.map((segment) => {
             const group =
               segment.group === null ? undefined : groups.get(segment.group);
-            const caption =
-              group && segment.startsGroup
-                ? groupCaption(group.size, group.pick)
-                : null;
+            const caption = group ? groupCaption(group.size, group.pick) : null;
+            const first = (shown.get(segment.group) ?? 0) + 1;
+            shown.set(segment.group, first - 1 + segment.cells.length);
             return (
               <div
                 key={segment.cells[0]?.id}
@@ -116,7 +117,12 @@ export function Grid({
                       : undefined
                   }
                 >
-                  {caption}
+                  <span className="reason">{caption}</span>
+                  {group && (
+                    <span className="count">
+                      {frameRange(first, segment.cells.length, group.size)}
+                    </span>
+                  )}
                 </p>
                 <div className="group-cells">
                   {segment.cells.map(({ id, width: cellWidth }) => {
@@ -172,6 +178,12 @@ export function verticalNeighbour(
         Math.abs(centre(b.getBoundingClientRect()) - centre(from)),
     )[0];
   return nearest ? Number(nearest.dataset.photo) : null;
+}
+
+export function frameRange(first: number, count: number, size: number): string {
+  if (count === size) return plural(size, "frame");
+  const last = first + count - 1;
+  return first === last ? `${first} of ${size}` : `${first}–${last} of ${size}`;
 }
 
 export function GridCell({
