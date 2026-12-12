@@ -70,15 +70,14 @@ export function Compare({
             {hidden > 0 && `, ${hidden} hidden by the filter`}
           </span>
         </p>
-        {showsCloseUps && hasSpots && (
-          <button
-            type="button"
-            className="compare-option"
-            onClick={backToFaces}
-          >
-            Back to faces <Shortcut action="zoomReset" />
-          </button>
-        )}
+        <button
+          type="button"
+          className="compare-option"
+          hidden={!(showsCloseUps && hasSpots)}
+          onClick={backToFaces}
+        >
+          Back to faces <Shortcut action="zoomReset" />
+        </button>
         <button
           type="button"
           className="compare-option"
