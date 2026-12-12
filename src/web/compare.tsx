@@ -5,7 +5,7 @@ import { editedUrl } from "./api";
 import { compareInGroup, pickOf } from "./culling";
 import { aspectOf } from "./grid";
 import { Issue, RatingIcon } from "./marks";
-import { groupCaption, percent, plural } from "./wording";
+import { groupCaption, percent, pickLabel, plural } from "./wording";
 
 export function Compare({
   members,
@@ -48,6 +48,9 @@ export function Compare({
                 <span className="candidate-name">
                   <RatingIcon rating={photo.rating} />
                   <span className="mono">{photo.name}</span>
+                  {pick?.photo.id === photo.id && (
+                    <span className="pick-tag">{pickLabel(pick.kind)}</span>
+                  )}
                 </span>
                 {comparison?.softFace && !comparison.shaken && (
                   <Issue kind="soft" title="Soft face">

@@ -1094,6 +1094,13 @@ aside p {
   text-box: trim-both cap alphabetic;
 }
 
+.pick-tag {
+  margin-left: auto;
+  color: var(--quiet);
+  font-size: var(--text-tiny);
+  text-box: trim-both cap alphabetic;
+}
+
 kbd.shortcut {
   margin-left: var(--space-3);
 }

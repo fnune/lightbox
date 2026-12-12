@@ -1,17 +1,17 @@
 import {
   type CSSProperties,
   type Ref,
+  useCallback,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
 } from "react";
 import type { PhotoView } from "../shared/api";
 import { editedUrl } from "./api";
-import type { GridSection } from "./culling";
+import type { GridSection, PickKind } from "./culling";
 import { justify, type LayoutItem } from "./layout";
 import { RatingIcon } from "./marks";
-import { groupCaption, plural } from "./wording";
+import { groupCaption, pickLabel, plural } from "./wording";
 
 const spacing = { cellGap: 4, boxGap: 10, boxPadding: 6 };
 const targetHeight = 150;
@@ -24,10 +24,8 @@ export function aspectOf(photo: PhotoView): number {
 }
 
 function useWidth(): [Ref<HTMLDivElement>, number] {
-  const element = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
-  useLayoutEffect(() => {
-    const target = element.current;
+  const measure = useCallback((target: HTMLDivElement | null) => {
     if (!target) return;
     const observer = new ResizeObserver(() =>
       setWidth(target.clientWidth - gridPadding * 2),
@@ -35,7 +33,7 @@ function useWidth(): [Ref<HTMLDivElement>, number] {
     observer.observe(target);
     return () => observer.disconnect();
   }, []);
-  return [element, width];
+  return [measure, width];
 }
 
 export function Grid({
@@ -135,6 +133,11 @@ export function Grid({
                         photo={photo}
                         imageUrl={imageOf(photo)}
                         isCurrent={id === currentId}
+                        pick={
+                          group?.pick?.photo.id === id
+                            ? group.pick.kind
+                            : undefined
+                        }
                         width={cellWidth}
                         height={row.height}
                         onClick={() => onSelect(photo)}
@@ -191,6 +194,7 @@ export function GridCell({
   photo,
   imageUrl,
   isCurrent,
+  pick,
   width,
   height,
   onClick,
@@ -200,6 +204,7 @@ export function GridCell({
   photo: PhotoView;
   imageUrl: string;
   isCurrent: boolean;
+  pick?: PickKind;
   width?: number;
   height?: number;
   onClick?: () => void;
@@ -228,6 +233,7 @@ export function GridCell({
       <span className="name">
         <RatingIcon rating={photo.rating} />
         <span className="mono">{photo.name}</span>
+        {pick && <span className="pick-tag">{pickLabel(pick)}</span>}
       </span>
     </button>
   );

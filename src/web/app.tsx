@@ -68,6 +68,7 @@ import { Editor } from "./editor";
 import { Grid, verticalNeighbour } from "./grid";
 import { type Held, keyInMode, modeFor } from "./keybar";
 import { KeysHelp } from "./keys-help";
+import { placeFrom, searchOf } from "./place";
 import { KeysContext, Shortcut } from "./shortcut";
 import { deeperFrom, upFrom, type View } from "./views";
 import { plural } from "./wording";
@@ -315,9 +316,10 @@ function Workspace({
   const keys = libraries.keys;
   const [photos, setPhotos] = useState<PhotoView[]>([]);
   const [status, setStatus] = useState<LibraryStatus | null>(null);
-  const [filter, setFilter] = useState<Filter>("unrated");
-  const [currentId, setCurrentId] = useState<number | null>(null);
-  const [view, setView] = useState<View>("loupe");
+  const [initial] = useState(() => placeFrom(location.search));
+  const [filter, setFilter] = useState<Filter>(initial.filter);
+  const [currentId, setCurrentId] = useState<number | null>(initial.photo);
+  const [view, setView] = useState<View>(initial.view);
   const previousView = useRef<View>("grid");
   const [held, setHeld] = useState<Held>({ alt: false, shift: false });
   const [showsHelp, setShowsHelp] = useState(false);
@@ -406,6 +408,13 @@ function Workspace({
     photos.find((photo) => photo.id === currentId && matches(photo, filter)) ??
     photos.find((photo) => photo.id === currentId) ??
     photos.find((photo) => photo.id === neighbour(photos, null, 1, filter));
+
+  const shownId = current?.id ?? null;
+  useEffect(() => {
+    if (photos.length === 0) return;
+    const search = searchOf({ view, filter, photo: shownId });
+    if (search !== location.search) history.replaceState(null, "", search);
+  }, [filter, photos.length, shownId, view]);
 
   const show = useCallback((photoId: number) => {
     setCurrentId(photoId);

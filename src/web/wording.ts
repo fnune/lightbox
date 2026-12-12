@@ -1,5 +1,5 @@
 import { hasSoftFace } from "../shared/suggestions";
-import type { GroupPick } from "./culling";
+import type { GroupPick, PickKind } from "./culling";
 export function modelName(model: string): string {
   const [vendor, family] = model.split(/[-/:]/);
   if (vendor === "claude" && family) {
@@ -63,6 +63,10 @@ export function rankLabel(rank: number, size: number): string {
 
 function lowercaseFirst(text: string): string {
   return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
+export function pickLabel(kind: PickKind): string {
+  return kind === "model" ? "AI pick" : "Auto-pick";
 }
 
 export function groupCaption(size: number, pick: GroupPick | null): string {
