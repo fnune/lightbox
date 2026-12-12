@@ -64,6 +64,8 @@ export async function startLightbox({
       pickFolder,
       saveProfile: (profile) => libraries.saveProfile(profile),
       deleteProfile: (name) => libraries.deleteProfile(name),
+      savePreset: (preset) => libraries.savePreset(preset),
+      deletePreset: (name) => libraries.deletePreset(name),
       saveSecret: (profile, service, secret) =>
         libraries.saveSecret(profile, service, secret),
       saveKeys: (keys) => libraries.saveKeys(keys),

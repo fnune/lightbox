@@ -13,6 +13,7 @@ import { clippingMask } from "../shared/exposure";
 import { type Action, actionFor, chordOf } from "../shared/keys";
 import { Activity, isImporting, needsAttention } from "./activity";
 import {
+  deletePreset,
   deleteProfile,
   editedUrl,
   fetchEdit,
@@ -26,7 +27,9 @@ import {
   rawUrl,
   revert,
   saveEdit,
+  saveEdits,
   saveKeys,
+  savePreset,
   saveProfile,
   saveRating,
   saveRatings,
@@ -64,11 +67,12 @@ import {
   ProfileDialog,
 } from "./dialogs";
 import { Dock, usePixels } from "./dock";
-import { Editor } from "./editor";
+import { Editor, type EditorSave } from "./editor";
 import { Grid, verticalNeighbour } from "./grid";
 import { type Held, keyInMode, modeFor } from "./keybar";
 import { KeysHelp } from "./keys-help";
 import { placeFrom, searchOf } from "./place";
+import { select } from "./selection";
 import { KeysContext, Shortcut } from "./shortcut";
 import { deeperFrom, upFrom, type View } from "./views";
 import { plural } from "./wording";
@@ -77,6 +81,7 @@ const statusInterval = 2_000;
 
 interface Editing {
   photo: PhotoView;
+  photoIds: number[];
   initial: PhotoEdit;
 }
 
@@ -84,6 +89,17 @@ type Dialog =
   | { kind: "library"; form: LibraryForm; isNew: boolean }
   | { kind: "profile"; profile: Profile | null; returnTo: Dialog | null }
   | { kind: "keys" };
+
+const moves = new Set<Action>([
+  "next",
+  "previous",
+  "down",
+  "up",
+  "nextGroup",
+  "previousGroup",
+  "first",
+  "last",
+]);
 
 export function App() {
   const [libraries, setLibraries] = useState<LibrariesView | null>(null);
@@ -187,6 +203,7 @@ export function App() {
       <Workspace
         key={current.folder}
         libraries={libraries}
+        onLibrariesChange={reloadLibraries}
         libraryName={current.name}
         onSwitch={(folder) => void switchTo(folder)}
         onNewLibrary={() => void chooseLibraryFolder()}
@@ -298,6 +315,7 @@ function DialogHost({
 
 interface WorkspaceProps {
   libraries: LibrariesView;
+  onLibrariesChange: () => Promise<void>;
   libraryName: string;
   onSwitch: (folder: string) => void;
   onNewLibrary: () => void;
@@ -309,6 +327,7 @@ interface WorkspaceProps {
 
 function Workspace({
   libraries,
+  onLibrariesChange,
   libraryName,
   onSwitch,
   onNewLibrary,
@@ -324,6 +343,7 @@ function Workspace({
   const [filter, setFilter] = useState<Filter>(initial.filter);
   const [currentId, setCurrentId] = useState<number | null>(initial.photo);
   const [view, setView] = useState<View>(initial.view);
+  const [selection, setSelection] = useState<number[]>([]);
   const previousView = useRef<View>("grid");
   const [held, setHeld] = useState<Held>({ alt: false, shift: false });
   const [showsHelp, setShowsHelp] = useState(false);
@@ -430,6 +450,22 @@ function Workspace({
     [photos, current],
   );
 
+  const sections = useMemo(
+    () =>
+      gridSections(
+        photos.filter((photo) => matches(photo, filter)),
+        photos,
+      ),
+    [photos, filter],
+  );
+  const shown = useMemo(
+    () =>
+      sections.flatMap((section) =>
+        section.kind === "photo" ? [section.photo] : section.members,
+      ),
+    [sections],
+  );
+
   const move = useCallback(
     (step: 1 | -1, from: PhotoView | undefined = current) => {
       const next =
@@ -485,11 +521,21 @@ function Workspace({
   const openEditor = useCallback(
     (photo: PhotoView) =>
       attempt(async () => {
+        const photoIds = selection.includes(photo.id) ? selection : [photo.id];
         show(photo.id);
-        setView("loupe");
-        setEditing({ photo, initial: await fetchEdit(photo.id) });
+        setEditing({ photo, photoIds, initial: await fetchEdit(photo.id) });
       }),
-    [attempt, show],
+    [attempt, selection, show],
+  );
+
+  const saveEditing = useCallback(
+    (photoIds: number[], save: EditorSave) =>
+      attempt(async () => {
+        await saveEdits({ photoIds, ...save });
+        setPhotos(orderForGrid(await fetchPhotos()));
+        setEditing(null);
+      }),
+    [attempt],
   );
 
   const rateGroup = useCallback(
@@ -534,6 +580,11 @@ function Workspace({
   const perform = useCallback(
     (action: Action) => {
       if (action === "help") return setShowsHelp(true);
+      if (action === "selectAll") {
+        setSelection(shown.map(({ id }) => id));
+        return setView("grid");
+      }
+      if (moves.has(action)) setSelection([]);
       if (action === "undo") return void undoOrRedo("undo");
       if (action === "redo") return void undoOrRedo("redo");
       if (action === "next") return move(1);
@@ -573,6 +624,7 @@ function Workspace({
       if (action === "back") {
         if (isMenuOpen) return setMenuOpen(false);
         if (showsActivity) return setShowsActivity(false);
+        if (selection.length > 0) return setSelection([]);
         const up = upFrom(view, members.length > 1);
         return up === null ? undefined : goTo(up);
       }
@@ -595,6 +647,21 @@ function Workspace({
         });
       }
       const single = ratingActions[action];
+      if (single && selection.length > 1) {
+        const chosen = photos.filter(({ id }) => selection.includes(id));
+        const rating =
+          !single.thenNext &&
+          chosen.every((photo) => photo.rating === single.rating)
+            ? null
+            : single.rating;
+        rateGroup(
+          current,
+          chosen.map(({ id }) => ({ photoId: id, rating })),
+          `Rating ${chosen.length} photos`,
+          false,
+        );
+        return setSelection([]);
+      }
       if (single) {
         const toggled =
           !single.thenNext && current.rating === single.rating
@@ -717,6 +784,7 @@ function Workspace({
                 onClick={(event) => {
                   setFilter(option.filter);
                   setCurrentId(null);
+                  setSelection([]);
                   setView("grid");
                   event.currentTarget.blur();
                 }}
@@ -778,22 +846,39 @@ function Workspace({
           {editing ? (
             <Editor
               photo={editing.photo}
+              count={editing.photoIds.length}
               initial={editing.initial}
-              onSave={(request) => void applyEdit(editing.photo, request)}
+              presets={libraries.presets}
+              onSave={(save) => void saveEditing(editing.photoIds, save)}
               onCancel={() => setEditing(null)}
+              onSavePreset={async (preset) => {
+                await savePreset(preset);
+                await onLibrariesChange();
+              }}
+              onDeletePreset={async (name) => {
+                await deletePreset(name);
+                await onLibrariesChange();
+              }}
             />
           ) : view === "grid" ? (
             <Grid
-              sections={gridSections(
-                photos.filter((photo) => matches(photo, filter)),
-                photos,
-              )}
+              sections={sections}
               currentId={current?.id ?? null}
               onOpen={(photo) => {
                 show(photo.id);
                 setView("loupe");
               }}
-              onSelect={(photo) => show(photo.id)}
+              selectedIds={selection}
+              onSelect={(photo, extend) => {
+                const next = select(
+                  { selection, currentId: current?.id ?? null },
+                  shown.map(({ id }) => id),
+                  photo.id,
+                  extend,
+                );
+                setSelection(next.selection);
+                if (next.currentId !== null) show(next.currentId);
+              }}
             />
           ) : view === "compare" && current ? (
             <Compare
@@ -861,29 +946,56 @@ function Workspace({
           <img src={editedUrl(next)} alt="" className="preload" />
         )}
 
-        <footer className="keybar" hidden={editing !== null}>
-          {mode.name && (
-            <span className="mode">
-              <kbd>{mode.name}</kbd>
-            </span>
+        <footer className="keybar">
+          {editing ? (
+            <>
+              <span>
+                <kbd>Enter</kbd>Save
+              </span>
+              <span>
+                <kbd>Esc</kbd>Cancel
+              </span>
+              <span>
+                <kbd>B</kbd>Before
+              </span>
+              <span className="note">Double-click a slider to reset it</span>
+              {editing.photoIds.length > 1 && (
+                <span className="state">
+                  Editing {editing.photoIds.length} photos
+                </span>
+              )}
+            </>
+          ) : (
+            <>
+              {mode.name && (
+                <span className="mode">
+                  <kbd>{mode.name}</kbd>
+                </span>
+              )}
+              {mode.entries.map(({ action, label }) => (
+                <span key={action}>
+                  <kbd>{keyInMode(keys, action, held)}</kbd>
+                  {label}
+                </span>
+              ))}
+              {mode.note && <span className="note">{mode.note}</span>}
+              {mode.name === null && (
+                <span className="modifiers">
+                  <kbd>Shift</kbd>then next
+                  <kbd>Alt</kbd>group
+                </span>
+              )}
+              {selection.length > 1 && (
+                <span className="state">{selection.length} selected</span>
+              )}
+              {current && showsBefore && (
+                <span className="state">Showing before</span>
+              )}
+              {current && showsRawNow && (
+                <span className="state">Showing RAW</span>
+              )}
+            </>
           )}
-          {mode.entries.map(({ action, label }) => (
-            <span key={action}>
-              <kbd>{keyInMode(keys, action, held)}</kbd>
-              {label}
-            </span>
-          ))}
-          {mode.note && <span className="note">{mode.note}</span>}
-          {mode.name === null && (
-            <span className="modifiers">
-              <kbd>Shift</kbd>then next
-              <kbd>Alt</kbd>group
-            </span>
-          )}
-          {current && showsBefore && (
-            <span className="state">Showing before</span>
-          )}
-          {current && showsRawNow && <span className="state">Showing RAW</span>}
         </footer>
         {showsHelp && <KeysHelp onClose={() => setShowsHelp(false)} />}
       </main>

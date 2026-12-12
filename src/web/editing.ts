@@ -1,0 +1,72 @@
+import type { EditChanges, Preset } from "../shared/api";
+import type { Edit, Tone } from "../shared/edit";
+
+export type Field = keyof Edit;
+export type Slider = Exclude<Field, "crop">;
+
+export const toneFields = [
+  "exposure",
+  "contrast",
+  "highlights",
+  "shadows",
+  "warmth",
+  "tint",
+  "saturation",
+] as const satisfies readonly (keyof Tone)[];
+
+export interface Pending {
+  edit: Edit;
+  touched: Field[];
+  automatic: boolean;
+}
+
+export function started(edit: Edit): Pending {
+  return { edit, touched: [], automatic: false };
+}
+
+export function changed(pending: Pending, values: Partial<Edit>): Pending {
+  const fields = Object.keys(values) as Field[];
+  return {
+    ...pending,
+    edit: { ...pending.edit, ...values },
+    touched: [...new Set([...pending.touched, ...fields])],
+  };
+}
+
+export function automaticFrom(pending: Pending, automatic: Edit): Pending {
+  const tone = Object.fromEntries(
+    toneFields.map((field) => [field, automatic[field]]),
+  );
+  return {
+    edit: { ...pending.edit, ...tone },
+    touched: pending.touched.filter(
+      (field) => !(toneFields as readonly Field[]).includes(field),
+    ),
+    automatic: true,
+  };
+}
+
+export function isDirty(pending: Pending): boolean {
+  return pending.automatic || pending.touched.length > 0;
+}
+
+export function changesOf(pending: Pending): EditChanges {
+  return Object.fromEntries(
+    pending.touched.map((field) => [field, pending.edit[field]]),
+  );
+}
+
+export function presetValues(edit: Edit): Preset["values"] {
+  return Object.fromEntries(
+    toneFields
+      .filter((field) => edit[field] !== 0)
+      .map((field) => [field, edit[field]]),
+  );
+}
+
+export function formatted(field: Slider, value: number): string {
+  const sign = value > 0 ? "+" : value < 0 ? "−" : "";
+  if (field === "straighten") return `${sign}${Math.abs(value).toFixed(1)}°`;
+  const shown = Math.abs(value).toFixed(2);
+  return field === "exposure" ? `${sign}${shown} EV` : `${sign}${shown}`;
+}

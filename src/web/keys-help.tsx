@@ -15,6 +15,11 @@ const sections: { title: string; note?: string; actions: Action[] }[] = [
     actions: ["pickOnly", "greatOnly", "rejectGroup", "clearGroup"],
   },
   {
+    title: "Selecting",
+    note: "In the grid, Ctrl-click adds or removes a photo and Shift-click selects the run up to it. Rating keys and the editor then act on every selected photo. Escape or moving clears the selection.",
+    actions: ["selectAll"],
+  },
+  {
     title: "Moving",
     actions: [
       "previous",

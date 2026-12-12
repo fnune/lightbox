@@ -4,7 +4,9 @@ import {
   askRequestSchema,
   cardRequestSchema,
   type EditRequest,
+  type EditsRequest,
   editRequestSchema,
+  editsRequestSchema,
   type LibrariesView,
   type LibraryStatus,
   type OpenLibraryRequest,
@@ -12,7 +14,9 @@ import {
   type PhotoDetails,
   type PhotoEdit,
   type PhotoView,
+  type Preset,
   type Profile,
+  presetSchema,
   profileSchema,
   type Rating,
   type RatingsRequest,
@@ -22,6 +26,7 @@ import {
   secretRequestSchema,
   secretServiceSchema,
 } from "../../shared/api.js";
+import type { Edit } from "../../shared/edit.js";
 import { type KeyBindings, keyBindingsSchema } from "../../shared/keys.js";
 import type { Reverted } from "../domain/history.js";
 
@@ -30,7 +35,9 @@ export interface LibraryRoutes {
   rate(photoId: number, rating: Rating | null): Promise<boolean>;
   rateMany(request: RatingsRequest): Promise<void>;
   edit(photoId: number): Promise<PhotoEdit | null>;
+  automaticEdit(photoId: number): Promise<Edit | null>;
   changeEdit(photoId: number, request: EditRequest): Promise<PhotoEdit | null>;
+  changeEdits(request: EditsRequest): Promise<void>;
   undo(): Reverted | null;
   redo(): Reverted | null;
   originalPreviewPath(photoId: number): Promise<string | null>;
@@ -50,6 +57,8 @@ export interface LibraryManagement {
   open(request: OpenLibraryRequest): Promise<void>;
   pickFolder(start: string | null): Promise<string | null>;
   saveProfile(profile: Profile): Promise<void>;
+  savePreset(preset: Preset): Promise<void>;
+  deletePreset(name: string): Promise<void>;
   deleteProfile(name: string): Promise<void>;
   saveSecret(
     profile: string,
@@ -115,6 +124,22 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
       return context.json({ error: describeProblem(profile.error) }, 400);
     }
     await libraries.saveProfile(profile.data);
+    return context.body(null, 204);
+  });
+
+  app.put("/api/presets", async (context) => {
+    const preset = presetSchema.safeParse(
+      await context.req.json().catch(() => null),
+    );
+    if (!preset.success) {
+      return context.json({ error: describeProblem(preset.error) }, 400);
+    }
+    await libraries.savePreset(preset.data);
+    return context.body(null, 204);
+  });
+
+  app.delete("/api/presets/:name", async (context) => {
+    await libraries.deletePreset(context.req.param("name"));
     return context.body(null, 204);
   });
 
@@ -214,6 +239,15 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
       : context.json(edit);
   });
 
+  routes.get("/photos/:id/automatic", async (context) => {
+    const edit = await context.var.library.automaticEdit(
+      Number(context.req.param("id")),
+    );
+    return edit === null
+      ? context.json({ error: "No such photo." }, 404)
+      : context.json(edit);
+  });
+
   routes.put("/photos/:id/edit", async (context) => {
     const request = editRequestSchema.safeParse(
       await context.req.json().catch(() => null),
@@ -238,6 +272,17 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
     return (await context.var.library.rate(id, request.data.rating))
       ? context.body(null, 204)
       : context.json({ error: "No such photo." }, 404);
+  });
+
+  routes.put("/edits", async (context) => {
+    const request = editsRequestSchema.safeParse(
+      await context.req.json().catch(() => null),
+    );
+    if (!request.success) {
+      return context.json({ error: describeProblem(request.error) }, 400);
+    }
+    await context.var.library.changeEdits(request.data);
+    return context.body(null, 204);
   });
 
   routes.put("/ratings", async (context) => {

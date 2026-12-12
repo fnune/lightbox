@@ -175,8 +175,16 @@ export async function openLibrary(
         );
       },
       edit: (photoId) => edits.current(photoId),
+      automaticEdit: (photoId) => edits.automatic(photoId),
       changeEdit: (photoId, request) =>
         history.track("Edit", [photoId], () => edits.change(photoId, request)),
+      changeEdits: async ({ photoIds, automatic, changes }) => {
+        await history.track(
+          photoIds.length === 1 ? "Edit" : `Edit ${photoIds.length} photos`,
+          photoIds,
+          () => edits.changeMany(photoIds, { automatic, changes }),
+        );
+      },
       undo: () => history.undo(),
       redo: () => history.redo(),
       originalPreviewPath: previewPath,

@@ -295,6 +295,7 @@ async function startApp(workspace: string) {
     libraries: [],
     lastLibrary: null,
     keys: {},
+    presets: [],
   });
   const lightbox = await startLightbox({
     port: 0,

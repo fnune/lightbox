@@ -147,6 +147,13 @@ aside label span {
   justify-content: space-between;
 }
 
+input[type="range"] {
+  box-sizing: border-box;
+  padding: 0;
+  border: none;
+  background: none;
+}
+
 aside input {
   width: 100%;
 }
@@ -462,6 +469,12 @@ aside p {
   background: var(--surface);
   border: none;
   border-radius: var(--radius-small);
+}
+
+.cell[data-selected] {
+  outline: 2px solid color-mix(in srgb, var(--text) 45%, transparent);
+  outline-offset: 1px;
+  background: color-mix(in srgb, var(--text) 12%, var(--raised));
 }
 
 .cell[aria-current] {
@@ -851,6 +864,7 @@ aside p {
 }
 
 .stage {
+  position: relative;
   container-type: size;
   display: grid;
   place-items: center;
@@ -887,6 +901,66 @@ aside p {
 
 .editor > svg {
   position: absolute;
+}
+
+.editor-heading {
+  display: grid;
+  gap: var(--space-2);
+
+  p {
+    margin: 0;
+    color: var(--quiet);
+    font-size: var(--text-small);
+  }
+}
+
+.editor-panel {
+  display: grid;
+  gap: var(--space-3);
+
+  p {
+    margin: 0;
+    color: var(--quiet);
+    font-size: var(--text-small);
+  }
+
+  output {
+    font-variant-numeric: tabular-nums;
+    color: var(--quiet);
+  }
+
+  label[data-touched] output {
+    color: var(--text);
+  }
+}
+
+.presets {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: var(--space-1);
+  }
+
+  li button:first-child {
+    flex: 1;
+    text-align: left;
+  }
+}
+
+.editor-state {
+  position: absolute;
+  bottom: var(--space-4);
+  left: 50%;
+  translate: -50% 0;
+  margin: 0;
+  padding: var(--pad-control);
+  border-radius: var(--radius);
+  background: var(--scrim);
 }
 
 .card {

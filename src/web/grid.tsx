@@ -1,5 +1,6 @@
 import {
   type CSSProperties,
+  type MouseEvent,
   type Ref,
   useCallback,
   useEffect,
@@ -11,6 +12,7 @@ import { editedUrl } from "./api";
 import type { GridSection, PickKind } from "./culling";
 import { justify, type LayoutItem } from "./layout";
 import { RatingIcon } from "./marks";
+import { type Extend, extendOf } from "./selection";
 import { groupCaption, pickLabel, plural } from "./wording";
 
 const spacing = { cellGap: 4, boxGap: 10, boxPadding: 6 };
@@ -41,12 +43,14 @@ export function Grid({
   currentId,
   onOpen,
   onSelect,
+  selectedIds = [],
   imageOf = editedUrl,
 }: {
   sections: GridSection[];
   currentId: number | null;
   onOpen: (photo: PhotoView) => void;
-  onSelect: (photo: PhotoView) => void;
+  onSelect: (photo: PhotoView, extend: Extend) => void;
+  selectedIds?: number[];
   imageOf?: (photo: PhotoView) => string;
 }) {
   const selected = useRef<HTMLButtonElement>(null);
@@ -140,7 +144,8 @@ export function Grid({
                         }
                         width={cellWidth}
                         height={row.height}
-                        onClick={() => onSelect(photo)}
+                        isSelected={selectedIds.includes(id)}
+                        onClick={(event) => onSelect(photo, extendOf(event))}
                         onDoubleClick={() => onOpen(photo)}
                       />
                     );
@@ -194,6 +199,7 @@ export function GridCell({
   photo,
   imageUrl,
   isCurrent,
+  isSelected = false,
   pick,
   width,
   height,
@@ -204,10 +210,11 @@ export function GridCell({
   photo: PhotoView;
   imageUrl: string;
   isCurrent: boolean;
+  isSelected?: boolean;
   pick?: PickKind;
   width?: number;
   height?: number;
-  onClick?: () => void;
+  onClick?: (event: MouseEvent) => void;
   onDoubleClick?: () => void;
 }) {
   const shownHeight = height ?? cellHeight;
@@ -218,6 +225,7 @@ export function GridCell({
       type="button"
       className="cell"
       aria-current={isCurrent || undefined}
+      data-selected={isSelected ? "" : undefined}
       data-rating={photo.rating ?? "unrated"}
       data-photo={photo.id}
       style={{ width: shownWidth }}

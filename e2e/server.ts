@@ -85,6 +85,7 @@ await writeSystemSettings(systemSettingsPath(), {
   libraries: [],
   lastLibrary: null,
   keys: {},
+  presets: [],
 });
 
 const secrets = new Map<string, string>();

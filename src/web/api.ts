@@ -1,16 +1,19 @@
 import type {
   EditRequest,
+  EditsRequest,
   LibrariesView,
   LibraryStatus,
   OpenLibraryRequest,
   PhotoDetails,
   PhotoEdit,
   PhotoView,
+  Preset,
   Profile,
   Rating,
   RatingsRequest,
   SecretService,
 } from "../shared/api";
+import type { Edit } from "../shared/edit";
 import type { KeyBindings } from "../shared/keys";
 
 export async function fetchLibraries(): Promise<LibrariesView> {
@@ -98,6 +101,22 @@ export async function saveEdit(
   request: EditRequest,
 ): Promise<PhotoEdit> {
   return (await send(`api/photos/${photoId}/edit`, "PUT", request)).json();
+}
+
+export async function fetchAutomaticEdit(photoId: number): Promise<Edit> {
+  return (await send(`api/photos/${photoId}/automatic`)).json();
+}
+
+export async function saveEdits(request: EditsRequest): Promise<void> {
+  await send("api/edits", "PUT", request);
+}
+
+export async function savePreset(preset: Preset): Promise<void> {
+  await send("api/presets", "PUT", preset);
+}
+
+export async function deletePreset(name: string): Promise<void> {
+  await send(`api/presets/${encodeURIComponent(name)}`, "DELETE");
 }
 
 export async function startImport(card: string): Promise<void> {

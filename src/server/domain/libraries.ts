@@ -2,6 +2,7 @@ import {
   type LibrariesView,
   type LibrarySettings,
   type OpenLibraryRequest,
+  type Preset,
   type Profile,
   type SecretService,
   secretServices,
@@ -15,6 +16,7 @@ import {
 
 export interface SystemSettings {
   profiles: Profile[];
+  presets: Preset[];
   libraries: string[];
   lastLibrary: string | null;
   keys: KeyBindings;
@@ -88,6 +90,7 @@ export class Libraries<S extends Session> {
       current: this.currentFolder,
       libraries,
       profiles: system.profiles,
+      presets: system.presets,
       storedSecrets: await this.storedSecrets(system.profiles),
       keys: system.keys,
     };
@@ -141,6 +144,23 @@ export class Libraries<S extends Session> {
       }
     }
     return stored;
+  }
+
+  async savePreset(preset: Preset): Promise<void> {
+    const system = await this.store.readSystem();
+    const others = system.presets.filter(({ name }) => name !== preset.name);
+    await this.store.writeSystem({
+      ...system,
+      presets: [...others, preset].sort((a, b) => a.name.localeCompare(b.name)),
+    });
+  }
+
+  async deletePreset(name: string): Promise<void> {
+    const system = await this.store.readSystem();
+    await this.store.writeSystem({
+      ...system,
+      presets: system.presets.filter((preset) => preset.name !== name),
+    });
   }
 
   async deleteProfile(name: string): Promise<void> {

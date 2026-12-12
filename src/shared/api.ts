@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type Edit, type EditSource, editSchema } from "./edit.js";
+import { type Edit, type EditSource, editSchema, toneSchema } from "./edit.js";
 import type { KeyBindings } from "./keys.js";
 import type { Measurement } from "./measurements.js";
 import type { ModelAnswer, Suggestion } from "./suggestions.js";
@@ -73,6 +73,14 @@ export const profileSchema = z
   .strict();
 export type Profile = z.infer<typeof profileSchema>;
 
+export const presetSchema = z
+  .object({
+    name: z.string().trim().min(1).max(60),
+    values: toneSchema.partial(),
+  })
+  .strict();
+export type Preset = z.infer<typeof presetSchema>;
+
 export const librarySettingsSchema = z
   .object({
     profile: z.string().min(1).optional(),
@@ -99,6 +107,7 @@ export interface LibrariesView {
   current: string | null;
   libraries: LibrarySummary[];
   profiles: Profile[];
+  presets: Preset[];
   storedSecrets: Record<string, SecretService[]>;
   keys: KeyBindings;
 }
@@ -121,6 +130,14 @@ export const editRequestSchema = z.discriminatedUnion("source", [
   z.object({ source: z.literal("restored") }),
 ]);
 export type EditRequest = z.infer<typeof editRequestSchema>;
+
+export const editsRequestSchema = z.object({
+  photoIds: z.array(z.number().int()).min(1).max(5000),
+  automatic: z.boolean().default(false),
+  changes: editSchema.partial(),
+});
+export type EditsRequest = z.infer<typeof editsRequestSchema>;
+export type EditChanges = z.infer<typeof editsRequestSchema>["changes"];
 
 export interface PhotoView {
   id: number;

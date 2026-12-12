@@ -41,6 +41,7 @@ export const actions = {
     label: "Previous group",
     keys: ["Alt+ArrowLeft", "Alt+h"],
   },
+  selectAll: { label: "Select every photo shown", keys: ["Mod+a"] },
   first: { label: "First photo", keys: ["Home"] },
   last: { label: "Last photo", keys: ["End"] },
   grid: { label: "Grid", keys: ["g"] },

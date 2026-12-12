@@ -5,6 +5,7 @@ import { z } from "zod";
 import {
   type LibrarySettings,
   librarySettingsSchema,
+  presetSchema,
   profileSchema,
 } from "../../shared/api.js";
 import { keyBindingsSchema } from "../../shared/keys.js";
@@ -13,6 +14,7 @@ import { exists } from "./local-files.js";
 const systemSettingsSchema = z
   .object({
     profiles: z.array(profileSchema).default([]),
+    presets: z.array(presetSchema).default([]),
     libraries: z.array(z.string().startsWith("/")).default([]),
     lastLibrary: z.string().nullable().default(null),
     keys: keyBindingsSchema,

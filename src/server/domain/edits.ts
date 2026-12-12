@@ -1,5 +1,5 @@
-import type { EditRequest, PhotoEdit } from "../../shared/api.js";
-import type { Edit, EditSource } from "../../shared/edit.js";
+import type { EditChanges, EditRequest, PhotoEdit } from "../../shared/api.js";
+import type { Edit, EditSource, Tone } from "../../shared/edit.js";
 import { automaticEdit } from "./automatic-edit.js";
 
 export interface EditRecords {
@@ -8,6 +8,10 @@ export interface EditRecords {
   useOriginal(photoId: number): void;
   restoreEdit(photoId: number): void;
   saveAutomaticEdit(photoId: number, edit: Edit): void;
+}
+
+function toneOf({ straighten: _, crop: __, ...tone }: Edit): Tone {
+  return tone;
 }
 
 export class Edits {
@@ -23,6 +27,32 @@ export class Edits {
     const edit = automaticEdit(await this.sample(photoId));
     this.records.saveAutomaticEdit(photoId, edit);
     return { source: "automatic", edit };
+  }
+
+  async automatic(photoId: number): Promise<Edit | null> {
+    if (this.records.edit(photoId) === null) return null;
+    return automaticEdit(await this.sample(photoId));
+  }
+
+  async changeMany(
+    photoIds: number[],
+    { automatic, changes }: { automatic: boolean; changes: EditChanges },
+  ): Promise<void> {
+    const changed = Object.keys(changes).length > 0;
+    for (const photoId of photoIds) {
+      const stored = await this.current(photoId);
+      if (stored === null) continue;
+      const base = automatic
+        ? {
+            ...stored.edit,
+            ...toneOf(automaticEdit(await this.sample(photoId))),
+          }
+        : stored.edit;
+      this.records.saveEdit(photoId, {
+        source: automatic && !changed ? "automatic" : "manual",
+        edit: { ...base, ...changes },
+      });
+    }
   }
 
   async change(

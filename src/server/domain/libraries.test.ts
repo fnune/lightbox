@@ -17,6 +17,7 @@ import type { ResolvedSettings } from "./settings.js";
 class FakeStore implements SettingsStore {
   system: SystemSettings = {
     profiles: [],
+    presets: [],
     libraries: [],
     lastLibrary: null,
     keys: {},

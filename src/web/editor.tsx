@@ -1,57 +1,162 @@
-import { type PointerEvent, useEffect, useRef, useState } from "react";
-import type { EditRequest, PhotoEdit, PhotoView } from "../shared/api";
+import {
+  type FormEvent,
+  type PointerEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import type { EditChanges, PhotoEdit, PhotoView, Preset } from "../shared/api";
 import {
   type Crop,
   type Edit,
+  maxExposure,
   maxStraighten,
   straightenedScale,
   toneTables,
   untouched,
 } from "../shared/edit";
-import { originalUrl } from "./api";
+import { fetchAutomaticEdit, originalUrl } from "./api";
 import { cropBetween, moveCrop, type Point, shapes } from "./cropping";
+import {
+  automaticFrom,
+  changed,
+  changesOf,
+  formatted,
+  isDirty,
+  type Pending,
+  presetValues,
+  type Slider,
+  started,
+} from "./editing";
+import { plural } from "./wording";
+
+export interface EditorSave {
+  automatic: boolean;
+  changes: EditChanges;
+}
 
 interface EditorProps {
   photo: PhotoView;
+  count: number;
   initial: PhotoEdit;
-  onSave: (request: EditRequest) => void;
+  presets: Preset[];
+  onSave: (save: EditorSave) => void;
   onCancel: () => void;
+  onSavePreset: (preset: Preset) => Promise<void>;
+  onDeletePreset: (name: string) => Promise<void>;
 }
 
-type Slider = Exclude<keyof Edit, "crop">;
-
-const sliders: { key: Slider; label: string; range: number; step: number }[] = [
-  { key: "exposure", label: "Exposure", range: 1, step: 0.01 },
-  { key: "highlights", label: "Highlights", range: 1, step: 0.01 },
-  { key: "shadows", label: "Shadows", range: 1, step: 0.01 },
-  { key: "warmth", label: "Warmth", range: 1, step: 0.01 },
-  { key: "tint", label: "Tint", range: 1, step: 0.01 },
-  { key: "straighten", label: "Straighten", range: maxStraighten, step: 0.1 },
+const panels: {
+  title: string;
+  sliders: { key: Slider; label: string; range: number; step: number }[];
+}[] = [
+  {
+    title: "White balance",
+    sliders: [
+      { key: "warmth", label: "Warmth", range: 1, step: 0.01 },
+      { key: "tint", label: "Tint", range: 1, step: 0.01 },
+    ],
+  },
+  {
+    title: "Tone",
+    sliders: [
+      { key: "exposure", label: "Exposure", range: maxExposure, step: 0.01 },
+      { key: "contrast", label: "Contrast", range: 1, step: 0.01 },
+      { key: "highlights", label: "Highlights", range: 1, step: 0.01 },
+      { key: "shadows", label: "Shadows", range: 1, step: 0.01 },
+    ],
+  },
+  {
+    title: "Presence",
+    sliders: [{ key: "saturation", label: "Saturation", range: 1, step: 0.01 }],
+  },
+  {
+    title: "Geometry",
+    sliders: [
+      {
+        key: "straighten",
+        label: "Straighten",
+        range: maxStraighten,
+        step: 0.1,
+      },
+    ],
+  },
 ];
+
+function focusOnce(input: HTMLInputElement | null) {
+  if (input && document.activeElement !== input) input.focus();
+}
 
 interface Drag {
   start: Point;
   moving: Crop | null;
 }
 
-export function Editor({ photo, initial, onSave, onCancel }: EditorProps) {
-  const [edit, setEdit] = useState<Edit>(initial.edit);
+export function Editor({
+  photo,
+  count,
+  initial,
+  presets,
+  onSave,
+  onCancel,
+  onSavePreset,
+  onDeletePreset,
+}: EditorProps) {
+  const [pending, setPending] = useState<Pending>(() => started(initial.edit));
   const [shape, setShape] = useState<(typeof shapes)[number]>(shapes[0]);
   const [size, setSize] = useState({ width: 3, height: 2 });
+  const [showsBefore, setShowsBefore] = useState(false);
+  const [warnsDiscard, setWarnsDiscard] = useState(false);
+  const [naming, setNaming] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
   const frame = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
+  const { edit } = pending;
+  const dirty = isDirty(pending);
+
+  const change = (values: Partial<Edit>) => {
+    setWarnsDiscard(false);
+    setPending((current) => changed(current, values));
+  };
+
+  const save = () => {
+    if (!dirty) return onCancel();
+    onSave({ automatic: pending.automatic, changes: changesOf(pending) });
+  };
+
+  const cancel = () => {
+    if (dirty && !warnsDiscard) return setWarnsDiscard(true);
+    onCancel();
+  };
+
+  const automatic = async () => {
+    try {
+      const values = await fetchAutomaticEdit(photo.id);
+      setWarnsDiscard(false);
+      setPending((current) => automaticFrom(current, values));
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : String(error));
+    }
+  };
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.target instanceof HTMLButtonElement) return;
-      if (event.key === "Enter") onSave({ source: "manual", edit });
-      else if (event.key === "Escape") onCancel();
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey)
+        return;
+      if (
+        event.target instanceof HTMLInputElement &&
+        event.target.type === "text"
+      )
+        return;
+      if (event.key === "Escape") cancel();
+      else if (event.key === "Enter") save();
+      else if (event.key === "b") setShowsBefore((shown) => !shown);
       else return;
       event.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [edit, onSave, onCancel]);
+  });
 
   const tables = toneTables(edit, 64);
   const ratio = size.width / size.height;
@@ -87,7 +192,19 @@ export function Editor({ photo, initial, onSave, onCancel }: EditorProps) {
     const crop = moving
       ? moveCrop(moving, { x: point.x - start.x, y: point.y - start.y })
       : cropBetween(start, point, shape.ratio, ratio);
-    if (crop) setEdit((current) => ({ ...current, crop }));
+    if (crop) change({ crop });
+  };
+
+  const submitPreset = async (event: FormEvent) => {
+    event.preventDefault();
+    const name = naming?.trim();
+    if (!name) return;
+    try {
+      await onSavePreset({ name, values: presetValues(edit) });
+      setNaming(null);
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : String(error));
+    }
   };
 
   return (
@@ -99,6 +216,7 @@ export function Editor({ photo, initial, onSave, onCancel }: EditorProps) {
             <feFuncG type="table" tableValues={tables.green.join(" ")} />
             <feFuncB type="table" tableValues={tables.blue.join(" ")} />
           </feComponentTransfer>
+          <feColorMatrix type="saturate" values={String(1 + edit.saturation)} />
         </filter>
       </svg>
 
@@ -127,11 +245,13 @@ export function Editor({ photo, initial, onSave, onCancel }: EditorProps) {
               })
             }
             style={{
-              filter: "url(#tone)",
-              transform: `rotate(${edit.straighten}deg) scale(${zoom})`,
+              filter: showsBefore ? undefined : "url(#tone)",
+              transform: showsBefore
+                ? undefined
+                : `rotate(${edit.straighten}deg) scale(${zoom})`,
             }}
           />
-          {edit.crop && (
+          {edit.crop && !showsBefore && (
             <div
               className="crop"
               style={{
@@ -143,65 +263,148 @@ export function Editor({ photo, initial, onSave, onCancel }: EditorProps) {
             />
           )}
         </div>
+        {showsBefore && <p className="editor-state">Showing before</p>}
       </div>
 
       <aside>
-        {sliders.map(({ key, label, range, step }) => (
-          <label key={key}>
-            <span>
-              {label} <output>{edit[key]}</output>
-            </span>
-            <input
-              type="range"
-              min={-range}
-              max={range}
-              step={step}
-              value={edit[key]}
-              onChange={(event) =>
-                setEdit({ ...edit, [key]: Number(event.target.value) })
-              }
-              onDoubleClick={() => setEdit({ ...edit, [key]: 0 })}
-            />
-          </label>
+        <header className="editor-heading">
+          <h2>
+            {count > 1 ? `Editing ${plural(count, "photo")}` : photo.name}
+          </h2>
+          {count > 1 && (
+            <p>
+              What you change applies to all of them. What you leave keeps each
+              photo's own value. The sliders show {photo.name}.
+            </p>
+          )}
+        </header>
+
+        {panels.map(({ title, sliders }) => (
+          <section key={title} className="editor-panel">
+            <h3>{title}</h3>
+            {sliders.map(({ key, label, range, step }) => (
+              <label
+                key={key}
+                data-touched={pending.touched.includes(key) || undefined}
+              >
+                <span>
+                  {label} <output>{formatted(key, edit[key])}</output>
+                </span>
+                <input
+                  type="range"
+                  min={-range}
+                  max={range}
+                  step={step}
+                  value={edit[key]}
+                  onChange={(event) =>
+                    change({ [key]: Number(event.target.value) })
+                  }
+                  onDoubleClick={() => change({ [key]: 0 })}
+                />
+              </label>
+            ))}
+          </section>
         ))}
-        <p>Drag on the photo to crop.</p>
-        <div className="buttons">
-          {shapes.map((option) => (
+
+        <section className="editor-panel">
+          <h3>Crop</h3>
+          <p>Drag on the photo to crop, and inside the crop to move it.</p>
+          <div className="buttons">
+            {shapes.map((option) => (
+              <button
+                key={option.name}
+                type="button"
+                aria-pressed={option === shape}
+                onClick={() => setShape(option)}
+              >
+                {option.name}
+              </button>
+            ))}
             <button
-              key={option.name}
               type="button"
-              aria-pressed={option === shape}
-              onClick={() => setShape(option)}
+              disabled={edit.crop === null}
+              onClick={() => change({ crop: null })}
             >
-              {option.name}
+              No crop
             </button>
-          ))}
-          <button
-            type="button"
-            disabled={edit.crop === null}
-            onClick={() => setEdit({ ...edit, crop: null })}
-          >
-            No crop
-          </button>
-        </div>
+          </div>
+        </section>
+
+        <section className="editor-panel">
+          <h3>Presets</h3>
+          {presets.length === 0 && naming === null && (
+            <p>Save these sliders as a preset to use them on other photos.</p>
+          )}
+          <ul className="presets">
+            {presets.map((preset) => (
+              <li key={preset.name}>
+                <button type="button" onClick={() => change(preset.values)}>
+                  {preset.name}
+                </button>
+                <button
+                  type="button"
+                  className="quiet"
+                  aria-label={`Delete preset ${preset.name}`}
+                  onClick={() =>
+                    void onDeletePreset(preset.name).catch((error) =>
+                      setProblem(
+                        error instanceof Error ? error.message : String(error),
+                      ),
+                    )
+                  }
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+          {naming === null ? (
+            <button type="button" onClick={() => setNaming("")}>
+              Save as preset…
+            </button>
+          ) : (
+            <form
+              className="row"
+              onSubmit={(event) => void submitPreset(event)}
+            >
+              <input
+                aria-label="Preset name"
+                placeholder="Name"
+                value={naming}
+                ref={focusOnce}
+                onChange={(event) => setNaming(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") {
+                    event.stopPropagation();
+                    setNaming(null);
+                  }
+                }}
+              />
+              <button type="submit" disabled={!naming.trim()}>
+                Save
+              </button>
+            </form>
+          )}
+        </section>
+
         <div className="buttons">
-          <button type="button" onClick={() => setEdit(untouched)}>
+          <button type="button" onClick={() => change(untouched)}>
             Reset all
           </button>
-          <button type="button" onClick={() => onSave({ source: "automatic" })}>
+          <button type="button" onClick={() => void automatic()}>
             Automatic
           </button>
         </div>
+        {problem && <p role="alert">{problem}</p>}
+        {warnsDiscard && (
+          <p role="alert">Press Escape again to discard your changes.</p>
+        )}
         <div className="buttons">
-          <button type="button" onClick={onCancel}>
+          <button type="button" onClick={cancel}>
             Cancel (Esc)
           </button>
-          <button
-            type="button"
-            className="primary"
-            onClick={() => onSave({ source: "manual", edit })}
-          >
-            Save (Enter)
+          <button type="button" className="primary" onClick={save}>
+            {count > 1 ? `Save ${count} (Enter)` : "Save (Enter)"}
           </button>
         </div>
       </aside>

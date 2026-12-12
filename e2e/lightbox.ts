@@ -4,7 +4,7 @@ import { rm } from "node:fs/promises";
 import { createInterface } from "node:readline";
 import { test as base, expect } from "@playwright/test";
 
-interface Lightbox {
+export interface Lightbox {
   address: string;
   model: string;
   workspace: string;
