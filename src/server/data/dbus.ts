@@ -314,7 +314,7 @@ export function decodeMessage(
 ): { message: Message; size: number } | null {
   if (buffer.length < 16) return null;
   if (buffer[0] !== "l".charCodeAt(0)) {
-    throw new Error("Lightbox only reads little-endian D-Bus messages");
+    throw new Error("Lightbox only reads little-endian D-Bus messages.");
   }
   const bodyLength = buffer.readUInt32LE(4);
   const fieldsLength = buffer.readUInt32LE(12);
@@ -372,7 +372,7 @@ export class SessionBus {
     const bus = new SessionBus(socket);
     socket.on("data", (chunk) => bus.receive(chunk));
     socket.on("error", (error) => bus.failAll(error));
-    socket.on("close", () => bus.failAll(new Error("The session bus closed")));
+    socket.on("close", () => bus.failAll(new Error("The session bus closed.")));
     const [name] = await bus.call({
       destination: "org.freedesktop.DBus",
       path: "/org/freedesktop/DBus",
@@ -470,7 +470,7 @@ function sessionBusPath(): string {
   }
   const runtime = process.env.XDG_RUNTIME_DIR;
   if (runtime) return `${runtime}/bus`;
-  throw new Error("Lightbox cannot find the session bus");
+  throw new Error("Lightbox cannot find the session bus.");
 }
 
 function openSocket(path: string): Promise<Socket> {
@@ -479,7 +479,7 @@ function openSocket(path: string): Promise<Socket> {
     socket.once("connect", () => resolve(socket));
     socket.once("error", (error) =>
       reject(
-        new Error("Lightbox cannot reach the session bus", { cause: error }),
+        new Error("Lightbox cannot reach the session bus.", { cause: error }),
       ),
     );
   });

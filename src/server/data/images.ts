@@ -32,7 +32,8 @@ export async function renderEdit(
     Uint8Array.from(table, (value) => Math.round(value * 255)),
   );
   const [redBytes, greenBytes, blueBytes] = bytes;
-  if (!redBytes || !greenBytes || !blueBytes) throw new Error("No tone tables");
+  if (!redBytes || !greenBytes || !blueBytes)
+    throw new Error("No tone tables.");
   for (let offset = 0; offset < data.length; offset += 3) {
     data[offset] = redBytes[data[offset] ?? 0] ?? 0;
     data[offset + 1] = greenBytes[data[offset + 1] ?? 0] ?? 0;

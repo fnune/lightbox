@@ -138,7 +138,7 @@ async function send(
     headers: body === undefined ? {} : { "content-type": "application/json" },
     body: body === undefined ? null : JSON.stringify(body),
   }).catch(() => {
-    throw new Error("Lightbox is not running. Start it again to go on");
+    throw new Error("Lightbox is not running. Start it again to go on.");
   });
   if (!response.ok) {
     const problem = await response.json().catch(() => null);

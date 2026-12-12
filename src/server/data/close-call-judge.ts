@@ -71,7 +71,7 @@ export function modelJudge(
     async choose(frames) {
       const paths = frames.map(({ photoId }) => {
         const path = jpegPath(photoId);
-        if (path === null) throw new Error(`Photo ${photoId} has no JPEG`);
+        if (path === null) throw new Error(`Photo ${photoId} has no JPEG.`);
         return join(libraryRoot, path);
       });
       return model.ask({

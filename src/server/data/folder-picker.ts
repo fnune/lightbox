@@ -65,7 +65,7 @@ export async function pickFolder(start: string | null): Promise<string | null> {
     });
     return chosenFolder(response.body);
   } catch (error) {
-    throw new Error("The folder dialog of the desktop failed", {
+    throw new Error("The folder dialog of the desktop failed.", {
       cause: error,
     });
   } finally {

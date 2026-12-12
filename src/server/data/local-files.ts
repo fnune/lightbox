@@ -46,7 +46,7 @@ export const localFiles: Files = {
       await pipeline(counted(source, onBytes), createWriteStream(partial));
       await flush(partial);
       if ((await hashFile(partial)) !== sha256) {
-        throw new Error(`The copy of ${source} to ${target} does not match`);
+        throw new Error(`The copy of ${source} to ${target} does not match.`);
       }
       await rename(partial, target);
     } catch (error) {

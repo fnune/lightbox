@@ -35,7 +35,7 @@ async function withKeyring<T>(
   use: (bus: SessionBus, session: string) => Promise<T>,
 ): Promise<T> {
   const bus = await SessionBus.connect().catch((error: unknown) => {
-    throw new Error("The session bus is not reachable", { cause: error });
+    throw new Error("The session bus is not reachable.", { cause: error });
   });
   try {
     const [, session] = await bus.call({
@@ -48,7 +48,7 @@ async function withKeyring<T>(
     });
     return await use(bus, String(session));
   } catch (error) {
-    throw new Error("The desktop keyring did not answer", { cause: error });
+    throw new Error("The desktop keyring did not answer.", { cause: error });
   } finally {
     bus.close();
   }
@@ -85,7 +85,7 @@ async function confirmPrompt(bus: SessionBus, prompt: string): Promise<void> {
     body: [""],
   });
   const [dismissed] = (await completed).body;
-  if (dismissed === true) throw new Error("The keyring stayed locked");
+  if (dismissed === true) throw new Error("The keyring stayed locked.");
 }
 
 async function unlock(bus: SessionBus, paths: string[]): Promise<void> {

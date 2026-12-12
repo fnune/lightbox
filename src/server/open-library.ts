@@ -52,7 +52,7 @@ export async function openLibrary(
 
   async function requiredPreview(photoId: number): Promise<string> {
     const path = await previewPath(photoId);
-    if (path === null) throw new Error(`Photo ${photoId} has no JPEG`);
+    if (path === null) throw new Error(`Photo ${photoId} has no JPEG.`);
     return path;
   }
 
