@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { Hono } from "hono";
 import {
+  askRequestSchema,
   cardRequestSchema,
   type EditRequest,
   editRequestSchema,
@@ -32,6 +33,7 @@ export interface LibraryRoutes {
   openCard(card: string): Promise<boolean>;
   startPublishing(): boolean;
   startRefining(): boolean;
+  startAsking(confirmed: number | null): "started" | "confirm" | "no model";
 }
 
 export interface LibraryManagement {
@@ -232,6 +234,23 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
       ? context.body(null, 202)
       : context.json({ error: "The library's preset has no model" }, 409),
   );
+
+  routes.post("/close-calls/ask", async (context) => {
+    const request = askRequestSchema.safeParse(
+      await context.req.json().catch(() => null),
+    );
+    if (!request.success) {
+      return context.json({ error: "Say how many groups to ask about" }, 400);
+    }
+    const result = context.var.library.startAsking(request.data.confirmed);
+    if (result === "started") return context.body(null, 202);
+    return result === "confirm"
+      ? context.json(
+          { error: "The number of close calls changed. Confirm again" },
+          409,
+        )
+      : context.json({ error: "The library's preset has no model" }, 409);
+  });
 
   app.route("/api", routes);
 

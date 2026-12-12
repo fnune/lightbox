@@ -2,7 +2,7 @@ import { z } from "zod";
 import { type Edit, type EditSource, editSchema } from "./edit.js";
 import type { KeyBindings } from "./keys.js";
 import type { Measurement } from "./measurements.js";
-import type { Suggestion } from "./suggestions.js";
+import type { ModelAnswer, Suggestion } from "./suggestions.js";
 
 export const ratingSchema = z.enum(["yes", "no", "great"]);
 export type Rating = z.infer<typeof ratingSchema>;
@@ -12,6 +12,10 @@ export const ratingRequestSchema = z.object({
 });
 
 export const cardRequestSchema = z.object({ card: z.string() });
+
+export const askRequestSchema = z.object({
+  confirmed: z.number().int().min(0).nullable(),
+});
 
 const command = z.array(z.string().min(1)).nonempty();
 export const providerSchema = z.discriminatedUnion("type", [
@@ -112,11 +116,12 @@ export interface PhotoView {
   group: number;
   measurement: Measurement | null;
   suggested: Omit<Suggestion, "photoId"> | null;
+  modelSuggested: Omit<ModelAnswer, "photoId"> | null;
 }
 
 export type CatalogPhoto = Omit<
   PhotoView,
-  "group" | "measurement" | "suggested"
+  "group" | "measurement" | "suggested" | "modelSuggested"
 >;
 
 export interface PhotoEdit {
@@ -164,4 +169,7 @@ export interface LibraryStatus {
   publishing: (TaskProgress & { waiting: number; album: string }) | null;
   refining: (TaskProgress & { waiting: number; model: string }) | null;
   measuring: TaskProgress & { waiting: number };
+  asking:
+    | (TaskProgress & { waiting: number; model: string; isLocal: boolean })
+    | null;
 }

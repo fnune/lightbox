@@ -25,6 +25,7 @@ function setup() {
     editedPreview: async () => null,
     startPublishing: () => false,
     startRefining: () => false,
+    startAsking: () => "no model",
     status: async () => {
       throw new Error("not used");
     },

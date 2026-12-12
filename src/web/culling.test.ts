@@ -23,6 +23,7 @@ function photo(id: number, rating: Rating | null): PhotoView {
     group: id,
     measurement: null,
     suggested: null,
+    modelSuggested: null,
   };
 }
 

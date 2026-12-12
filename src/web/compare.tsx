@@ -47,6 +47,11 @@ export function Compare({
                 {photo.suggested.closeCall && ", close call"}
               </span>
             )}
+            {photo.modelSuggested && (
+              <span className="suggested">
+                {photo.modelSuggested.model}: {photo.modelSuggested.reason}
+              </span>
+            )}
             {comparison && (
               <span className="measures">
                 {comparison.sharpness !== null && (

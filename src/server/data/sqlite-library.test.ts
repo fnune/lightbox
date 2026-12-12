@@ -37,6 +37,13 @@ describe("SqliteLibrary", () => {
     expect(library.counts()).toEqual({ files: 2, inOnePlace: 2 });
   });
 
+  it("keeps a model's answer for the group it was asked about", () => {
+    const answer = { photoId: 1, reason: "Eyes open", model: "qwen2.5vl:3b" };
+    library.saveModelAnswer("1,2", answer);
+    expect(library.modelAnswers().get("1,2")).toEqual(answer);
+    expect(library.modelAnswers().get("1,2,3")).toBeUndefined();
+  });
+
   it("measures again what an older version measured", () => {
     const measurement = {
       sharpness: 120,

@@ -255,6 +255,7 @@ function Measures({
     return <p className="measures-pending">Not measured yet</p>;
   }
   const suggested = members.find((member) => member.suggested !== null);
+  const answered = members.find((member) => member.modelSuggested !== null);
   return (
     <dl className="facts">
       {comparison.size > 1 && (
@@ -263,6 +264,15 @@ function Measures({
           <dd>
             {comparison.position} of {comparison.size}
           </dd>
+          {answered?.modelSuggested && (
+            <>
+              <dt>{answered.modelSuggested.model}</dt>
+              <dd>
+                {answered.id === photo.id ? "This one" : answered.name}:{" "}
+                {answered.modelSuggested.reason}
+              </dd>
+            </>
+          )}
           <dt>Suggested</dt>
           <dd>
             {suggested?.suggested

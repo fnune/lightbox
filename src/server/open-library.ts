@@ -2,6 +2,7 @@ import { mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { Edit } from "../shared/edit.js";
 import { findCards } from "./data/cards.js";
+import { modelJudge } from "./data/close-call-judge.js";
 import { exiftoolCaptureTimes, exiftoolDetails } from "./data/exiftool.js";
 import type { FaceDetector } from "./data/face-detector.js";
 import { createRenderer, renderEdit, samplePixels } from "./data/images.js";
@@ -15,7 +16,7 @@ import { secretFrom } from "./data/secret.js";
 import { SqliteLibrary } from "./data/sqlite-library.js";
 import { visionModel } from "./data/vision-model.js";
 import { Edits } from "./domain/edits.js";
-import { withGroups } from "./domain/groups.js";
+import { closeCalls, withGroups } from "./domain/groups.js";
 import type { Session } from "./domain/libraries.js";
 import type { ResolvedSettings } from "./domain/settings.js";
 import { Workshop } from "./domain/workshop.js";
@@ -101,6 +102,20 @@ export async function openLibrary(
       records: library,
       measurer: createMeasurer(libraryRoot, faceDetector),
     },
+    closeCalls: model
+      ? {
+          judge: modelJudge(model, libraryRoot, (photoId) =>
+            library.jpegPath(photoId),
+          ),
+          waiting: () =>
+            closeCalls(
+              library.photos(),
+              library.measurements(),
+              library.modelAnswers(),
+            ),
+          save: (key, answer) => library.saveModelAnswer(key, answer),
+        }
+      : null,
     refiner: model
       ? {
           modelName: model.name,
@@ -127,7 +142,12 @@ export async function openLibrary(
       library.close();
     },
     routes: {
-      photos: () => withGroups(library.photos(), library.measurements()),
+      photos: () =>
+        withGroups(
+          library.photos(),
+          library.measurements(),
+          library.modelAnswers(),
+        ),
       rate: (photoId, rating) => library.rate(photoId, rating),
       edit: (photoId) => edits.current(photoId),
       changeEdit: (photoId, request) => edits.change(photoId, request),
@@ -153,6 +173,7 @@ export async function openLibrary(
       openCard: (card) => workshop.openCard(card),
       startPublishing: () => workshop.startPublishing(),
       startRefining: () => workshop.startRefining(),
+      startAsking: (confirmed) => workshop.startAsking(confirmed),
     },
   };
 }

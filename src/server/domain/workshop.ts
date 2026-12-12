@@ -1,5 +1,10 @@
 import type { Card, ImportProgress, LibraryStatus } from "../../shared/api.js";
 import { BackgroundTask, type Report } from "./background-task.js";
+import {
+  askAboutCloseCalls,
+  type CloseCallDependencies,
+  needsConfirmation,
+} from "./close-calls.js";
 import { type ImporterDependencies, importCard } from "./importer.js";
 import { type MeasuringDependencies, measureAll } from "./measuring.js";
 import {
@@ -28,6 +33,7 @@ export interface WorkshopDependencies extends ImporterDependencies {
   publisher: PublisherDependencies | null;
   refiner: RefinerDependencies | null;
   measuring: Omit<MeasuringDependencies, "pause">;
+  closeCalls: CloseCallDependencies | null;
 }
 
 const importCheckInterval = 1_000;
@@ -54,6 +60,12 @@ export class Workshop {
       report,
     ),
   );
+  private readonly askTask = new BackgroundTask((report) => {
+    const { closeCalls } = this.dependencies;
+    return closeCalls
+      ? askAboutCloseCalls(closeCalls, report)
+      : Promise.resolve();
+  });
   private stopped = false;
 
   constructor(private readonly dependencies: WorkshopDependencies) {}
@@ -67,7 +79,7 @@ export class Workshop {
       mirrorRoot,
       isMirrorConnected,
     } = this.dependencies;
-    const { backup, publisher, refiner } = this.dependencies;
+    const { backup, publisher, refiner, closeCalls } = this.dependencies;
     const { files, inOnePlace } = records.counts();
     const mirrorState =
       mirrorRoot === null
@@ -96,6 +108,12 @@ export class Workshop {
       measuring: {
         ...this.measureTask.progress,
         waiting: this.dependencies.measuring.records.unmeasured().length,
+      },
+      asking: closeCalls && {
+        ...this.askTask.progress,
+        waiting: closeCalls.waiting().length,
+        model: closeCalls.judge.model,
+        isLocal: closeCalls.judge.isLocal,
       },
       refining: refiner && {
         ...this.refineTask.progress,
@@ -139,6 +157,7 @@ export class Workshop {
         this.backupTask,
         this.publishTask,
         this.refineTask,
+        this.askTask,
       ].some((task) => task.progress.isRunning)
     );
   }
@@ -148,6 +167,22 @@ export class Workshop {
     this.publishRequested = true;
     void this.publishTask.start();
     return true;
+  }
+
+  startAsking(confirmed: number | null): "started" | "confirm" | "no model" {
+    const { closeCalls } = this.dependencies;
+    if (closeCalls === null) return "no model";
+    if (
+      needsConfirmation(
+        closeCalls.judge,
+        confirmed,
+        closeCalls.waiting().length,
+      )
+    ) {
+      return "confirm";
+    }
+    void this.askTask.start();
+    return "started";
   }
 
   startRefining(): boolean {

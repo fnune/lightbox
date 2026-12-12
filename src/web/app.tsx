@@ -27,6 +27,7 @@ import {
   saveKeys,
   savePreset,
   saveRating,
+  startAsking,
   startImport,
   startPublishing,
   startRefining,
@@ -44,6 +45,7 @@ import {
   suggestedIn,
 } from "./culling";
 import {
+  AskDialog,
   KeysDialog,
   LibraryDialog,
   type LibraryForm,
@@ -298,6 +300,10 @@ function Workspace({
   const [showsActivity, setShowsActivity] = useState(false);
   const [isMenuOpen, setMenuOpen] = useState(false);
   const [editing, setEditing] = useState<Editing | null>(null);
+  const [confirmingAsk, setConfirmingAsk] = useState<{
+    model: string;
+    groups: number;
+  } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [connection, setConnection] = useState<string | null>(null);
   const knownState = useRef("");
@@ -437,7 +443,9 @@ function Workspace({
       }
       if (action === "edit") return void openEditor(current);
       if (action === "acceptSuggestion") {
-        const suggested = suggestedIn(members);
+        const suggested =
+          members.find((member) => member.modelSuggested !== null) ??
+          suggestedIn(members);
         if (suggested) rate(suggested, "yes");
         return;
       }
@@ -453,7 +461,7 @@ function Workspace({
   );
 
   useEffect(() => {
-    if (editing || isDialogOpen) return;
+    if (editing || isDialogOpen || confirmingAsk) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat)
         return;
@@ -465,7 +473,7 @@ function Workspace({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [editing, isDialogOpen, keys, perform]);
+  }, [confirmingAsk, editing, isDialogOpen, keys, perform]);
 
   const showsRawNow = showsRaw && current?.hasRaw === true;
   const imageUrl = current
@@ -642,9 +650,31 @@ function Workspace({
             onOpenCard={(card) => void attempt(() => openCard(card))}
             onPublish={() => void attempt(startPublishing)}
             onRefine={() => void attempt(startRefining)}
+            onAsk={() => {
+              const asking = status.asking;
+              if (!asking) return;
+              if (asking.isLocal) void attempt(() => startAsking(null));
+              else
+                setConfirmingAsk({
+                  model: asking.model,
+                  groups: asking.waiting,
+                });
+            }}
           />
         )}
       </div>
+      {confirmingAsk && (
+        <AskDialog
+          model={confirmingAsk.model}
+          groups={confirmingAsk.groups}
+          onClose={() => setConfirmingAsk(null)}
+          onAsk={() => {
+            const groups = confirmingAsk.groups;
+            setConfirmingAsk(null);
+            void attempt(() => startAsking(groups));
+          }}
+        />
+      )}
       {next && view === "loupe" && (
         <img src={editedUrl(next)} alt="" className="preload" />
       )}
@@ -766,6 +796,11 @@ function Grid({
               data-close={photo.suggested.closeCall || undefined}
             >
               {photo.suggested.closeCall ? "Suggested, close" : "Suggested"}
+            </span>
+          )}
+          {photo.modelSuggested && (
+            <span className="suggested" title={photo.modelSuggested.reason}>
+              {photo.modelSuggested.model}: {photo.modelSuggested.reason}
             </span>
           )}
         </button>

@@ -1,5 +1,10 @@
 import type { Measurement } from "../../shared/measurements.js";
-import { type Suggestion, suggest } from "../../shared/suggestions.js";
+import {
+  type ModelAnswer,
+  type Suggestion,
+  scoreGroup,
+  suggest,
+} from "../../shared/suggestions.js";
 
 export const burstGapSeconds = 3;
 export const similarHashBits = 12;
@@ -60,38 +65,99 @@ export function groupPhotos(photos: Groupable[]): number[][] {
   return groups;
 }
 
-export function withGroups<P extends { id: number; takenAt: string | null }>(
-  photos: P[],
+export const askedFramesPerGroup = 4;
+
+export function groupKey(photoIds: number[]): string {
+  return photoIds.join(",");
+}
+
+export interface CloseCall {
+  key: string;
+  members: { photoId: number; measurement: Measurement }[];
+}
+
+interface Analysis {
+  groupOf: Map<number, number>;
+  suggestions: Map<number, Omit<Suggestion, "photoId">>;
+  answers: Map<number, Omit<ModelAnswer, "photoId">>;
+  closeCalls: CloseCall[];
+}
+
+function analyse(
+  photos: { id: number; takenAt: string | null }[],
   measurements: Map<number, Measurement>,
-): (P & {
-  group: number;
-  measurement: Measurement | null;
-  suggested: Omit<Suggestion, "photoId"> | null;
-})[] {
-  const groupOf = new Map<number, number>();
-  const suggestions = new Map<number, Omit<Suggestion, "photoId">>();
+  answers: Map<string, ModelAnswer>,
+): Analysis {
+  const analysis: Analysis = {
+    groupOf: new Map(),
+    suggestions: new Map(),
+    answers: new Map(),
+    closeCalls: [],
+  };
   const groupable = photos.map(({ id, takenAt }) => ({
     id,
     takenAt,
     dhash: measurements.get(id)?.dhash ?? null,
   }));
   for (const group of groupPhotos(groupable)) {
-    for (const id of group) groupOf.set(id, group[0] ?? id);
-    const suggestion = suggest(
-      group.map((photoId) => ({
-        photoId,
-        measurement: measurements.get(photoId) ?? null,
-      })),
-    );
-    if (suggestion) {
-      const { photoId, ...rest } = suggestion;
-      suggestions.set(photoId, rest);
+    for (const id of group) analysis.groupOf.set(id, group[0] ?? id);
+    const members = group.map((photoId) => ({
+      photoId,
+      measurement: measurements.get(photoId) ?? null,
+    }));
+    const suggestion = suggest(members);
+    if (!suggestion) continue;
+    const { photoId, ...rest } = suggestion;
+    analysis.suggestions.set(photoId, rest);
+    if (!suggestion.closeCall) continue;
+    const key = groupKey(group);
+    const answer = answers.get(key);
+    if (answer) {
+      const { photoId: chosen, ...said } = answer;
+      analysis.answers.set(chosen, said);
+      continue;
     }
+    const measured = members.flatMap(({ photoId, measurement }) =>
+      measurement ? [{ photoId, measurement }] : [],
+    );
+    const ranked = scoreGroup(measured)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, askedFramesPerGroup)
+      .map(({ photoId }) => photoId);
+    analysis.closeCalls.push({
+      key,
+      members: measured
+        .filter(({ photoId }) => ranked.includes(photoId))
+        .sort((a, b) => ranked.indexOf(a.photoId) - ranked.indexOf(b.photoId)),
+    });
   }
+  return analysis;
+}
+
+export function closeCalls(
+  photos: { id: number; takenAt: string | null }[],
+  measurements: Map<number, Measurement>,
+  answers: Map<string, ModelAnswer>,
+): CloseCall[] {
+  return analyse(photos, measurements, answers).closeCalls;
+}
+
+export function withGroups<P extends { id: number; takenAt: string | null }>(
+  photos: P[],
+  measurements: Map<number, Measurement>,
+  answers: Map<string, ModelAnswer>,
+): (P & {
+  group: number;
+  measurement: Measurement | null;
+  suggested: Omit<Suggestion, "photoId"> | null;
+  modelSuggested: Omit<ModelAnswer, "photoId"> | null;
+})[] {
+  const analysis = analyse(photos, measurements, answers);
   return photos.map((photo) => ({
     ...photo,
-    group: groupOf.get(photo.id) ?? photo.id,
+    group: analysis.groupOf.get(photo.id) ?? photo.id,
     measurement: measurements.get(photo.id) ?? null,
-    suggested: suggestions.get(photo.id) ?? null,
+    suggested: analysis.suggestions.get(photo.id) ?? null,
+    modelSuggested: analysis.answers.get(photo.id) ?? null,
   }));
 }

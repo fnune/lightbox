@@ -18,6 +18,7 @@ import {
   measurementSchema,
   measurementVersion,
 } from "../../shared/measurements.js";
+import type { ModelAnswer } from "../../shared/suggestions.js";
 import {
   type PhotoLocation,
   type PlannedFile,
@@ -69,6 +70,12 @@ const schema = `
     contents TEXT NOT NULL,
     is_favorite INTEGER NOT NULL,
     is_ours INTEGER NOT NULL
+  ) STRICT;
+  CREATE TABLE IF NOT EXISTS model_answers (
+    group_key TEXT PRIMARY KEY,
+    photo_id INTEGER NOT NULL REFERENCES photos (id),
+    reason TEXT NOT NULL,
+    model TEXT NOT NULL
   ) STRICT;
   CREATE TABLE IF NOT EXISTS measurements (
     photo_id INTEGER PRIMARY KEY REFERENCES photos (id),
@@ -134,6 +141,12 @@ const toMeasureRow = z.object({
 const measurementRow = z.object({
   photoId: z.number(),
   measurement: z.string(),
+});
+const answerRow = z.object({
+  key: z.string(),
+  photoId: z.number(),
+  reason: z.string(),
+  model: z.string(),
 });
 const countsRow = z.object({ files: z.number(), inOnePlace: z.number() });
 
@@ -429,6 +442,26 @@ export class SqliteLibrary
         measurementSchema.parse(JSON.parse(measurement)),
       ]),
     );
+  }
+
+  saveModelAnswer(key: string, answer: ModelAnswer): void {
+    this.database
+      .prepare(
+        `INSERT OR REPLACE INTO model_answers (group_key, photo_id, reason, model)
+         VALUES (?, ?, ?, ?)`,
+      )
+      .run(key, answer.photoId, answer.reason, answer.model);
+  }
+
+  modelAnswers(): Map<string, ModelAnswer> {
+    const rows = this.database
+      .prepare(
+        `SELECT group_key AS key, photo_id AS photoId, reason, model
+         FROM model_answers`,
+      )
+      .all()
+      .map((row) => answerRow.parse(row));
+    return new Map(rows.map(({ key, ...answer }) => [key, answer]));
   }
 
   counts(): { files: number; inOnePlace: number } {

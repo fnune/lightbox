@@ -13,6 +13,7 @@ interface ActivityProps {
   onOpenCard: (card: string) => void;
   onPublish: () => void;
   onRefine: () => void;
+  onAsk: () => void;
 }
 
 export function isImporting(status: LibraryStatus | null): boolean {
@@ -35,8 +36,9 @@ export function Activity({
   onOpenCard,
   onPublish,
   onRefine,
+  onAsk,
 }: ActivityProps) {
-  const { activeImport, backup, publishing, refining } = status;
+  const { activeImport, asking, backup, publishing, refining } = status;
   const importing = isImporting(status);
 
   return (
@@ -103,6 +105,22 @@ export function Activity({
           idle="Every photo is measured"
         />
       )}
+
+      {asking &&
+        (asking.isRunning || asking.waiting > 0 || asking.done > 0) && (
+          <TaskSection
+            title="Close calls"
+            task={asking}
+            idle={`${asking.model} answered every close call`}
+            action={
+              asking.waiting > 0 && !asking.isRunning ? (
+                <button type="button" onClick={onAsk}>
+                  Ask {asking.model} about {asking.waiting}
+                </button>
+              ) : null
+            }
+          />
+        )}
 
       {backup && (
         <TaskSection
@@ -258,6 +276,7 @@ function problems(status: LibraryStatus): string[] {
     status.backup?.problem,
     status.publishing?.problem,
     status.refining?.problem,
+    status.asking?.problem,
   ].filter((problem): problem is string => typeof problem === "string");
 }
 

@@ -17,7 +17,7 @@ interface ModalProps {
   children: ReactNode;
 }
 
-function Modal({ title, onClose, children }: ModalProps) {
+export function Modal({ title, onClose, children }: ModalProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     dialog.current?.showModal();
@@ -485,4 +485,34 @@ function providerOf(preset: Preset | null): Provider | null {
     };
   }
   return null;
+}
+
+export function AskDialog({
+  model,
+  groups,
+  onAsk,
+  onClose,
+}: {
+  model: string;
+  groups: number;
+  onAsk: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <Modal title={`Ask ${model}`} onClose={onClose}>
+      <p>
+        {groups === 1 ? "One close call goes" : `${groups} close calls go`} to{" "}
+        {model}, one picture of its frames and their measurements per group. The
+        provider bills each request.
+      </p>
+      <div className="actions">
+        <button type="button" onClick={onClose}>
+          Cancel
+        </button>
+        <button type="button" className="primary" onClick={onAsk}>
+          Ask about {groups}
+        </button>
+      </div>
+    </Modal>
+  );
 }

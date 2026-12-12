@@ -105,3 +105,9 @@ export function suggest(
     closeCall: best.score - runnerUp.score < closeCallMargin,
   };
 }
+
+export interface ModelAnswer {
+  photoId: number;
+  reason: string;
+  model: string;
+}

@@ -35,6 +35,8 @@ Consecutive photos taken at most 3 seconds apart whose [difference hashes](https
 
 In each group Lightbox suggests one photo, scored against the others: detail beyond what noise explains, a penalty for shake, for clipping above 2% and for more noise than the quietest frame. The reason names what decided it, such as "Sharpest face of 4". When the best two score within 0.1 of each other, the group is a close call. A suggestion never rates a photo.
 
+With a model in the preset, Activity offers to ask it about the close calls, and only those. Each group sends one picture of its best four frames side by side and their measurements, and the model answers with a frame and a reason, shown next to the local suggestion. `S` then picks the model's frame. A hosted model asks first how many groups to send; a model on this laptop does not. Everything else works without a model and offline.
+
 ## Keys
 
 The defaults follow Lightroom. Change them in Keys, in the library menu.

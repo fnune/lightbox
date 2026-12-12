@@ -84,6 +84,10 @@ export async function startPublishing(): Promise<void> {
   await send("api/publish", "POST");
 }
 
+export async function startAsking(confirmed: number | null): Promise<void> {
+  await send("api/close-calls/ask", "POST", { confirmed });
+}
+
 export async function startRefining(): Promise<void> {
   await send("api/refine", "POST");
 }
