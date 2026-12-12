@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.server.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "noEmit": true
+  },
+  "include": [
+    "src/server",
+    "src/shared",
+    "e2e",
+    "scripts",
+    "playwright.config.ts"
+  ]
+}

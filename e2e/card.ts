@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import sharp from "sharp";
+import sharp, { type Sharp } from "sharp";
 
 const run = promisify(execFile);
 
@@ -51,7 +51,7 @@ function shake(length: number) {
   return { width: length, height: 3, kernel: [...zeros, ...row, ...zeros] };
 }
 
-async function grain(image: sharp.Sharp, amount: number): Promise<Buffer> {
+async function grain(image: Sharp, amount: number): Promise<Buffer> {
   const { data, info } = await image
     .raw()
     .toBuffer({ resolveWithObject: true });
@@ -64,7 +64,7 @@ async function grain(image: sharp.Sharp, amount: number): Promise<Buffer> {
   return sharp(data, { raw: info }).jpeg({ quality: 92 }).toBuffer();
 }
 
-const jpeg = (image: sharp.Sharp) => image.jpeg({ quality: 92 }).toBuffer();
+const jpeg = (image: Sharp) => image.jpeg({ quality: 92 }).toBuffer();
 
 export const frames: {
   name: string;
@@ -129,6 +129,7 @@ export async function writeCard(card: string): Promise<void> {
       "-ExposureTime=1/250",
       "-ISO=400",
       "-FocalLength=23",
+      "-LensModel=TEST 23mm F2",
       path,
     ]);
   }

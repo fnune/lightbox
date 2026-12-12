@@ -72,6 +72,7 @@ export function Dock({
   return (
     <aside className="dock" aria-label="Photo info">
       <HistogramChart pixels={pixels} />
+      {details && <Settings details={details} />}
       <fieldset className="segmented" aria-label="File shown">
         <button
           type="button"
@@ -118,7 +119,6 @@ export function Dock({
             <dd>{details.lens}</dd>
           </>
         )}
-        {details && <Settings details={details} />}
       </dl>
 
       <Measures photo={photo} members={members} />
@@ -138,14 +138,11 @@ function Settings({ details }: { details: PhotoDetails }) {
   ].filter((value) => value !== null);
   if (values.length === 0) return null;
   return (
-    <>
-      <dt>Settings</dt>
-      <dd className="settings">
-        {values.map((value) => (
-          <span key={value}>{value}</span>
-        ))}
-      </dd>
-    </>
+    <p className="settings">
+      {values.map((value) => (
+        <span key={value}>{value}</span>
+      ))}
+    </p>
   );
 }
 

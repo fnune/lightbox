@@ -572,10 +572,11 @@ aside p {
   border-top: 1px solid var(--line);
 }
 
-.facts .settings {
+.dock .settings {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: 16px;
+  margin: 0;
+  white-space: nowrap;
 }
 
 .facts dt {
