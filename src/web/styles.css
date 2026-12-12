@@ -1,6 +1,6 @@
 :root {
   color-scheme: dark;
-  font-family: system-ui, sans-serif;
+  font-family: "Inter Variable", system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   font-size: 14px;
   --background: #161616;

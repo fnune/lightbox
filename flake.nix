@@ -45,7 +45,6 @@
             ];
             PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
             PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
-            LIGHTBOX_SCREENSHOT_FONTS = "${pkgs.inter}/share/fonts";
           };
         }
       );
