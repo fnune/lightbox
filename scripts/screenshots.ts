@@ -290,12 +290,36 @@ async function startApp(workspace: string) {
     () => {},
   );
   catalog.close();
+  const exports = join(workspace, "Exports");
+  await mkdir(join(exports, "Full"), { recursive: true });
+  await mkdir(join(exports, "Web"), { recursive: true });
   await writeSystemSettings(systemSettingsPath(), {
-    profiles: [],
+    profiles: [
+      {
+        name: "Home",
+        exports: [
+          {
+            name: "Full",
+            folder: join(exports, "Full"),
+            longestSide: null,
+            quality: 95,
+          },
+          {
+            name: "Web",
+            folder: join(exports, "Web"),
+            longestSide: 2048,
+            quality: 85,
+          },
+        ],
+      },
+    ],
     libraries: [],
     lastLibrary: null,
     keys: {},
-    presets: [],
+    presets: [
+      { name: "Golden hour", values: { warmth: 0.25, saturation: 0.15 } },
+      { name: "Soft matte", values: { contrast: -0.2, shadows: 0.25 } },
+    ],
   });
   const lightbox = await startLightbox({
     port: 0,
@@ -311,7 +335,7 @@ async function startApp(workspace: string) {
   });
   await lightbox.libraries.open({
     folder: library,
-    profile: null,
+    profile: "Home",
     album: null,
   });
   return lightbox;
@@ -395,6 +419,46 @@ try {
   await page.locator(".dock .settings").waitFor();
   await page.locator(".dock .map-tiles img").first().waitFor();
   await shoot(page, "photo");
+
+  await page.keyboard.press("g");
+  await page.locator(`[data-photo="${named(1).id}"]`).click();
+  for (const index of [2, 4, 6]) {
+    await page
+      .locator(`[data-photo="${named(index).id}"]`)
+      .click({ modifiers: ["ControlOrMeta"] });
+  }
+  await page.keyboard.press("d");
+  await page.locator(".editor-heading").waitFor();
+  await page
+    .locator(".presets")
+    .getByRole("button", { name: "Golden hour", exact: true })
+    .click();
+  const contrast = page
+    .locator(".editor-panel label", { hasText: "Contrast" })
+    .locator("input");
+  await contrast.focus();
+  for (let step = 0; step < 12; step += 1) {
+    await page.keyboard.press("ArrowRight");
+  }
+  await shoot(page, "editing");
+
+  await page.keyboard.press("Enter");
+  await page.locator(".editor").waitFor({ state: "hidden" });
+  await page.keyboard.press("Escape");
+  await fetch(`${lightbox.address}/api/export`, { method: "POST" });
+  for (let attempt = 0; attempt < 240; attempt += 1) {
+    const { exporting } = await (
+      await fetch(`${lightbox.address}/api/status`)
+    ).json();
+    if (!exporting.isRunning && exporting.writes === 0) break;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  await rate(lightbox.address, named(7), "yes");
+  await page.reload();
+  await page.getByRole("button", { name: "Activity" }).click();
+  await page.locator(".exports").waitFor();
+  await page.getByText("1 to export").first().waitFor();
+  await shoot(page, "exports");
   await page.close();
 } finally {
   await browser.close();

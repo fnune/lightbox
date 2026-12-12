@@ -15,6 +15,10 @@ Lightbox imports photos from a camera card, groups the bursts, helps you pick th
 
 ![Compare: the frames of a group side by side, faces enlarged](docs/screenshots/compare.jpg)
 
+![Editing four selected photos at once, with presets](docs/screenshots/editing.jpg)
+
+![Activity with two exports, Full and Web, and edited photos tagged in the grid](docs/screenshots/exports.jpg)
+
 ## Usage
 
 ```sh
