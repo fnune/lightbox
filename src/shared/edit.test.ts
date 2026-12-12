@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { saturate, straightenedScale, toneTables, untouched } from "./edit.js";
+import {
+  neutralBalance,
+  saturate,
+  straightenedScale,
+  toneTables,
+  untouched,
+} from "./edit.js";
 
 describe("toneTables", () => {
   it("changes nothing for an untouched photo", () => {
@@ -69,5 +75,40 @@ describe("saturation", () => {
     const [red, green, blue] = saturate(0.8, 0.2, 0.1, -1);
     expect(red).toBeCloseTo(green, 6);
     expect(green).toBeCloseTo(blue, 6);
+  });
+});
+
+describe("neutralBalance", () => {
+  const level = (value: number) => Math.round(value * 255);
+
+  it("finds the warmth and tint that turn a colour cast grey", () => {
+    for (const [red, green, blue, exposure] of [
+      [135, 128, 120, 0],
+      [118, 124, 135, 0.5],
+      [125, 132, 125, -0.3],
+    ] as const) {
+      const { warmth, tint } = neutralBalance(
+        red / 255,
+        green / 255,
+        blue / 255,
+        exposure,
+      );
+      const tables = toneTables({
+        ...untouched,
+        exposure,
+        warmth,
+        tint,
+      });
+      const shown = [
+        level(tables.red[red] ?? 0),
+        level(tables.green[green] ?? 0),
+        level(tables.blue[blue] ?? 0),
+      ];
+      expect(Math.max(...shown) - Math.min(...shown)).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("stops at the ends of the sliders for a colour no balance can fix", () => {
+    expect(neutralBalance(1, 0.5, 0.01, 0)).toMatchObject({ warmth: -1 });
   });
 });

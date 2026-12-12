@@ -11,12 +11,22 @@ import {
   type Edit,
   maxExposure,
   maxStraighten,
+  neutralBalance,
   straightenedScale,
   toneTables,
   untouched,
 } from "../shared/edit";
 import { fetchAutomaticEdit, originalUrl } from "./api";
-import { cropBetween, moveCrop, type Point, shapes } from "./cropping";
+import {
+  cropBetween,
+  fitShape,
+  type Handle,
+  handles,
+  moveCrop,
+  type Point,
+  resizeCrop,
+  shapes,
+} from "./cropping";
 import {
   automaticFrom,
   changed,
@@ -31,6 +41,7 @@ import {
   type ToneField,
   toneFields,
 } from "./editing";
+import { averageAround, imagePointOf } from "./sampling";
 import { plural } from "./wording";
 
 export interface EditorSave {
@@ -104,6 +115,7 @@ function focusOnce(input: HTMLInputElement | null) {
 interface Drag {
   start: Point;
   moving: Crop | null;
+  resizing: { crop: Crop; handle: Handle } | null;
 }
 
 export function Editor({
@@ -123,7 +135,9 @@ export function Editor({
   const [warnsDiscard, setWarnsDiscard] = useState(false);
   const [naming, setNaming] = useState<Naming | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [picksNeutral, setPicksNeutral] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
+  const image = useRef<HTMLImageElement>(null);
   const drag = useRef<Drag | null>(null);
   const { edit } = pending;
   const dirty = isDirty(pending);
@@ -165,6 +179,7 @@ export function Editor({
       if (event.key === "Escape") cancel();
       else if (event.key === "Enter") save();
       else if (event.key === "b") setShowsBefore((shown) => !shown);
+      else if (event.key === "w") setPicksNeutral((picks) => !picks);
       else return;
       event.preventDefault();
     };
@@ -186,26 +201,54 @@ export function Editor({
     };
   };
 
+  const pickNeutral = (point: Point) => {
+    setPicksNeutral(false);
+    const shown = image.current;
+    if (!shown) return;
+    const sampled = averageAround(
+      shown,
+      imagePointOf(
+        point,
+        { width: shown.naturalWidth, height: shown.naturalHeight },
+        edit.straighten,
+        zoom,
+      ),
+    );
+    if (sampled) change(neutralBalance(...sampled, edit.exposure));
+  };
+
   const startDrag = (event: PointerEvent<HTMLDivElement>) => {
-    event.currentTarget.setPointerCapture(event.pointerId);
     const start = pointAt(event);
+    if (picksNeutral) return pickNeutral(start);
+    event.currentTarget.setPointerCapture(event.pointerId);
     const { crop } = edit;
+    const handle = handles.find(
+      (each) =>
+        event.target instanceof HTMLElement &&
+        event.target.dataset.handle === each,
+    );
+    if (crop && handle) {
+      drag.current = { start, moving: null, resizing: { crop, handle } };
+      return;
+    }
     const isInside =
       crop !== null &&
       start.x > crop.x &&
       start.x < crop.x + crop.width &&
       start.y > crop.y &&
       start.y < crop.y + crop.height;
-    drag.current = { start, moving: isInside ? crop : null };
+    drag.current = { start, moving: isInside ? crop : null, resizing: null };
   };
 
   const continueDrag = (event: PointerEvent) => {
     if (!drag.current) return;
-    const { start, moving } = drag.current;
+    const { start, moving, resizing } = drag.current;
     const point = pointAt(event);
-    const crop = moving
-      ? moveCrop(moving, { x: point.x - start.x, y: point.y - start.y })
-      : cropBetween(start, point, shape.ratio, ratio);
+    const crop = resizing
+      ? resizeCrop(resizing.crop, resizing.handle, point, shape.ratio, ratio)
+      : moving
+        ? moveCrop(moving, { x: point.x - start.x, y: point.y - start.y })
+        : cropBetween(start, point, shape.ratio, ratio);
     if (crop) change({ crop });
   };
 
@@ -239,6 +282,7 @@ export function Editor({
         <div
           ref={frame}
           className="frame"
+          data-picking={picksNeutral || undefined}
           style={{
             aspectRatio: String(ratio),
             width: `min(100cqw, ${ratio * 100}cqh)`,
@@ -250,6 +294,7 @@ export function Editor({
           }}
         >
           <img
+            ref={image}
             src={originalUrl(photo)}
             alt={photo.name}
             draggable={false}
@@ -275,7 +320,15 @@ export function Editor({
                 width: `${edit.crop.width * 100}%`,
                 height: `${edit.crop.height * 100}%`,
               }}
-            />
+            >
+              {handles.map((handle) => (
+                <span
+                  key={handle}
+                  className="crop-handle"
+                  data-handle={handle}
+                />
+              ))}
+            </div>
           )}
         </div>
         {showsBefore && <p className="editor-state">Showing before</p>}
@@ -297,6 +350,18 @@ export function Editor({
         {panels.map(({ title, sliders }) => (
           <section key={title} className="editor-panel">
             <h3>{title}</h3>
+            {title === "White balance" && (
+              <button
+                type="button"
+                aria-pressed={picksNeutral}
+                onClick={() => setPicksNeutral((picks) => !picks)}
+              >
+                {picksNeutral
+                  ? "Click something grey or white"
+                  : "Pick a neutral spot"}
+                <kbd>W</kbd>
+              </button>
+            )}
             {sliders.map(({ key, label, range, step }) => (
               <label
                 key={key}
@@ -323,14 +388,22 @@ export function Editor({
 
         <section className="editor-panel">
           <h3>Crop</h3>
-          <p>Drag on the photo to crop, and inside the crop to move it.</p>
+          <p>
+            Drag on the photo to crop, inside the crop to move it, and its edges
+            or corners to resize it.
+          </p>
           <div className="buttons">
             {shapes.map((option) => (
               <button
                 key={option.name}
                 type="button"
                 aria-pressed={option === shape}
-                onClick={() => setShape(option)}
+                onClick={() => {
+                  setShape(option);
+                  if (edit.crop && option.ratio !== null) {
+                    change({ crop: fitShape(edit.crop, option.ratio, ratio) });
+                  }
+                }}
               >
                 {option.name}
               </button>

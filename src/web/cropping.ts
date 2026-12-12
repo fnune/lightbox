@@ -56,3 +56,79 @@ export function moveCrop(crop: Crop, by: Point): Crop {
     y: within(crop.y + by.y, crop.height),
   };
 }
+
+export const handles = ["nw", "n", "ne", "e", "se", "s", "sw", "w"] as const;
+export type Handle = (typeof handles)[number];
+
+export function resizeCrop(
+  crop: Crop,
+  handle: Handle,
+  point: Point,
+  ratio: number | null,
+  photoRatio: number,
+): Crop | null {
+  const right = crop.x + crop.width;
+  const bottom = crop.y + crop.height;
+  const west = handle.includes("w");
+  const east = handle.includes("e");
+  const north = handle.includes("n");
+  const south = handle.includes("s");
+  if ((west || east) && (north || south)) {
+    return cropBetween(
+      { x: west ? right : crop.x, y: north ? bottom : crop.y },
+      point,
+      ratio,
+      photoRatio,
+    );
+  }
+  if (west || east) {
+    const anchor = west ? right : crop.x;
+    const reach = west ? anchor : 1 - anchor;
+    let width = Math.min(
+      Math.max(0, west ? anchor - point.x : point.x - anchor),
+      reach,
+    );
+    let height = crop.height;
+    let y = crop.y;
+    if (ratio !== null) {
+      const widthPerHeight = ratio / photoRatio;
+      width = Math.min(width, widthPerHeight);
+      height = width / widthPerHeight;
+      y = within(crop.y + (crop.height - height) / 2, height);
+    }
+    if (width < smallest || height < smallest) return null;
+    return { x: west ? anchor - width : anchor, y, width, height };
+  }
+  const anchor = north ? bottom : crop.y;
+  const reach = north ? anchor : 1 - anchor;
+  let height = Math.min(
+    Math.max(0, north ? anchor - point.y : point.y - anchor),
+    reach,
+  );
+  let width = crop.width;
+  let x = crop.x;
+  if (ratio !== null) {
+    const widthPerHeight = ratio / photoRatio;
+    height = Math.min(height, 1 / widthPerHeight);
+    width = height * widthPerHeight;
+    x = within(crop.x + (crop.width - width) / 2, width);
+  }
+  if (width < smallest || height < smallest) return null;
+  return { x, y: north ? anchor - height : anchor, width, height };
+}
+
+export function fitShape(crop: Crop, ratio: number, photoRatio: number): Crop {
+  const widthPerHeight = ratio / photoRatio;
+  const width = Math.min(crop.width, crop.height * widthPerHeight);
+  const height = width / widthPerHeight;
+  return {
+    x: crop.x + (crop.width - width) / 2,
+    y: crop.y + (crop.height - height) / 2,
+    width,
+    height,
+  };
+}
+
+function within(value: number, size: number): number {
+  return Math.min(1 - size, Math.max(0, value));
+}

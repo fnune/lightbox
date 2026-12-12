@@ -1004,6 +1004,88 @@ aside p {
   border: 1px solid #fff;
   box-shadow: 0 0 0 100vmax var(--scrim);
   cursor: move;
+  background-image:
+    linear-gradient(
+      to right,
+      transparent calc(100% / 3 - 0.5px),
+      rgb(255 255 255 / 0.4) calc(100% / 3 - 0.5px),
+      rgb(255 255 255 / 0.4) calc(100% / 3 + 0.5px),
+      transparent calc(100% / 3 + 0.5px),
+      transparent calc(200% / 3 - 0.5px),
+      rgb(255 255 255 / 0.4) calc(200% / 3 - 0.5px),
+      rgb(255 255 255 / 0.4) calc(200% / 3 + 0.5px),
+      transparent calc(200% / 3 + 0.5px)
+    ),
+    linear-gradient(
+      to bottom,
+      transparent calc(100% / 3 - 0.5px),
+      rgb(255 255 255 / 0.4) calc(100% / 3 - 0.5px),
+      rgb(255 255 255 / 0.4) calc(100% / 3 + 0.5px),
+      transparent calc(100% / 3 + 0.5px),
+      transparent calc(200% / 3 - 0.5px),
+      rgb(255 255 255 / 0.4) calc(200% / 3 - 0.5px),
+      rgb(255 255 255 / 0.4) calc(200% / 3 + 0.5px),
+      transparent calc(200% / 3 + 0.5px)
+    );
+}
+
+.crop-handle {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px;
+  background: #fff;
+  border: 1px solid rgb(0 0 0 / 0.5);
+  touch-action: none;
+
+  &[data-handle="nw"] {
+    left: 0;
+    top: 0;
+    cursor: nwse-resize;
+  }
+  &[data-handle="n"] {
+    left: 50%;
+    top: 0;
+    cursor: ns-resize;
+  }
+  &[data-handle="ne"] {
+    left: 100%;
+    top: 0;
+    cursor: nesw-resize;
+  }
+  &[data-handle="e"] {
+    left: 100%;
+    top: 50%;
+    cursor: ew-resize;
+  }
+  &[data-handle="se"] {
+    left: 100%;
+    top: 100%;
+    cursor: nwse-resize;
+  }
+  &[data-handle="s"] {
+    left: 50%;
+    top: 100%;
+    cursor: ns-resize;
+  }
+  &[data-handle="sw"] {
+    left: 0;
+    top: 100%;
+    cursor: nesw-resize;
+  }
+  &[data-handle="w"] {
+    left: 0;
+    top: 50%;
+    cursor: ew-resize;
+  }
+}
+
+.frame[data-picking] {
+  cursor: crosshair;
+
+  .crop {
+    cursor: crosshair;
+  }
 }
 
 .buttons {

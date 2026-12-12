@@ -176,3 +176,47 @@ test("copies one photo's edit and pastes it onto a selection", async ({
     expect((await editOf(lightbox, name)).edit.exposure).toBe(copied.exposure);
   }
 });
+
+test("crops by dragging, resizes by the handles, and balances on a picked spot", async ({
+  page,
+  lightbox,
+}) => {
+  await showAllInGrid(page);
+  await page.locator(".cell", { hasText: "DSCF0001" }).click();
+  const before = await editOf(lightbox, "DSCF0001");
+  await page.keyboard.press("d");
+  const frame = page.locator(".editor .frame");
+  const box = await frame.boundingBox();
+  if (!box) throw new Error("No frame.");
+  const at = (x: number, y: number) =>
+    [box.x + box.width * x, box.y + box.height * y] as const;
+
+  await page.mouse.move(...at(0.2, 0.2));
+  await page.mouse.down();
+  await page.mouse.move(...at(0.6, 0.6), { steps: 4 });
+  await page.mouse.up();
+  const east = page.locator('.crop-handle[data-handle="e"]');
+  const handle = await east.boundingBox();
+  if (!handle) throw new Error("No handle.");
+  await page.mouse.move(
+    handle.x + handle.width / 2,
+    handle.y + handle.height / 2,
+  );
+  await page.mouse.down();
+  await page.mouse.move(...at(0.8, 0.4), { steps: 4 });
+  await page.mouse.up();
+
+  await page.keyboard.press("w");
+  await page.mouse.click(...at(0.5, 0.05));
+  await expect(
+    page.getByRole("button", { name: /Pick a neutral spot/ }),
+  ).toHaveAttribute("aria-pressed", "false");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".editor")).toBeHidden();
+
+  const { edit } = await editOf(lightbox, "DSCF0001");
+  expect(edit.crop.x).toBeCloseTo(0.2, 1);
+  expect(edit.crop.width).toBeCloseTo(0.6, 1);
+  expect(edit.crop.height).toBeCloseTo(0.4, 1);
+  expect(edit.warmth).not.toBe(before.edit.warmth);
+});

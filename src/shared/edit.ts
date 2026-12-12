@@ -74,10 +74,51 @@ export function toneTables(tone: Tone, steps = 256): ToneTables {
       adjust(step / (steps - 1), tone, 2 ** (tone.exposure + balance)),
     );
   return {
-    red: table(0.3 * tone.warmth),
-    green: table(-0.2 * tone.tint),
-    blue: table(-0.3 * tone.warmth),
+    red: table(balances.red * tone.warmth),
+    green: table(balances.green * tone.tint),
+    blue: table(balances.blue * tone.warmth),
   };
+}
+
+const balances = { red: 0.3, green: -0.2, blue: -0.3 };
+
+function exposed(value: number, gain: number): number {
+  return 1 - (1 - toLinear(value)) ** gain;
+}
+
+function solve(rise: (setting: number) => number): number {
+  let low = -1;
+  let high = 1;
+  if (rise(low) > 0) return low;
+  if (rise(high) < 0) return high;
+  for (let step = 0; step < 40; step += 1) {
+    const middle = (low + high) / 2;
+    if (rise(middle) < 0) low = middle;
+    else high = middle;
+  }
+  return (low + high) / 2;
+}
+
+export function neutralBalance(
+  red: number,
+  green: number,
+  blue: number,
+  exposure: number,
+): { warmth: number; tint: number } {
+  const gain = (balance: number) => 2 ** (exposure + balance);
+  const warmth = solve(
+    (setting) =>
+      exposed(red, gain(balances.red * setting)) -
+      exposed(blue, gain(balances.blue * setting)),
+  );
+  const target =
+    (exposed(red, gain(balances.red * warmth)) +
+      exposed(blue, gain(balances.blue * warmth))) /
+    2;
+  const tint = solve(
+    (setting) => target - exposed(green, gain(balances.green * setting)),
+  );
+  return { warmth, tint };
 }
 
 function adjust(value: number, tone: Tone, gain: number): number {
