@@ -21,6 +21,14 @@
 - A feature earns its place or it does not ship.
 - Plain copy, ordinary words, predictable defaults.
 - Failures say what happened and what to do next, and never blame the user.
+- A message written as a sentence ends with a period. Labels, buttons, captions and headings do not.
+
+## Keys
+
+- Each modifier means one thing. A plain key acts on this photo, Shift then moves to the next photo, and Alt acts on the group and only touches frames not yet rated.
+- A second press of a rating key clears that rating, and of a view key returns to the view before.
+- A button with a key shows it after its label with `<Shortcut action="…" />`, so a rebound key shows its new letter.
+- A new action goes in `src/shared/keys.ts`, in the key bar mode it belongs to in `src/web/keybar.ts`, and in a section of `src/web/keys-help.tsx`.
 
 ## Prior art
 
