@@ -1,0 +1,98 @@
+import type { AddressInfo } from "node:net";
+import { serve } from "@hono/node-server";
+import { serveStatic } from "@hono/node-server/serve-static";
+import { loadFaceDetector } from "./data/face-detector.js";
+import { pickFolder } from "./data/folder-picker.js";
+import {
+  readLibrarySettings,
+  readSystemSettings,
+  systemSettingsPath,
+  writeLibrarySettings,
+  writeSystemSettings,
+} from "./data/library-settings.js";
+import { Libraries, type SecretStore } from "./domain/libraries.js";
+import { createApp } from "./http/app.js";
+import { type LibrarySession, openLibrary } from "./open-library.js";
+
+export interface LightboxOptions {
+  port: number;
+  secrets: SecretStore;
+  webRoot: string;
+  faceModel: string;
+  openFolder(path: string): void;
+}
+
+export interface RunningLightbox {
+  address: string;
+  libraries: Libraries<LibrarySession>;
+  close(): Promise<void>;
+}
+
+export async function startLightbox({
+  port,
+  secrets,
+  webRoot,
+  faceModel,
+  openFolder,
+}: LightboxOptions): Promise<RunningLightbox> {
+  const settingsPath = systemSettingsPath();
+  const faceDetector = loadFaceDetector(faceModel);
+  faceDetector.catch((error: unknown) => {
+    console.error("Photos cannot be measured", error);
+  });
+
+  const libraries = new Libraries(
+    {
+      readSystem: () => readSystemSettings(settingsPath),
+      writeSystem: (settings) => writeSystemSettings(settingsPath, settings),
+      readLibrary: readLibrarySettings,
+      writeLibrary: writeLibrarySettings,
+    },
+    (folder, settings) =>
+      openLibrary(folder, settings, openFolder, faceDetector, (service) =>
+        settings.preset === null
+          ? Promise.resolve(null)
+          : secrets.read(settings.preset, service),
+      ),
+    secrets,
+  );
+
+  const app = createApp({
+    libraries: {
+      view: () => libraries.view(),
+      open: (request) => libraries.open(request),
+      pickFolder,
+      savePreset: (preset) => libraries.savePreset(preset),
+      deletePreset: (name) => libraries.deletePreset(name),
+      saveSecret: (preset, service, secret) =>
+        libraries.saveSecret(preset, service, secret),
+      saveKeys: (keys) => libraries.saveKeys(keys),
+    },
+    library: () => libraries.current()?.routes ?? null,
+  });
+  app.use("*", serveStatic({ root: webRoot }));
+
+  await libraries.openLast().catch((error: unknown) => {
+    console.error("Could not reopen the last library", error);
+  });
+
+  const server = await new Promise<ReturnType<typeof serve>>(
+    (resolve, reject) => {
+      const listening = serve(
+        { fetch: app.fetch, hostname: "127.0.0.1", port },
+        () => resolve(listening),
+      );
+      listening.once("error", reject);
+    },
+  );
+  const { port: bound } = server.address() as AddressInfo;
+  return {
+    address: `http://localhost:${bound}`,
+    libraries,
+    close: () =>
+      new Promise((resolve) => {
+        libraries.current()?.stop();
+        server.close(() => resolve());
+      }),
+  };
+}

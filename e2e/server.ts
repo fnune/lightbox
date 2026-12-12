@@ -1,0 +1,120 @@
+import { mkdir, mkdtemp } from "node:fs/promises";
+import { createServer, type IncomingMessage } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import type { SecretService } from "../src/shared/api.js";
+import { writeCard } from "./card.js";
+import { fakeModel, fakeReason } from "./fake-model.js";
+
+const workspace = await mkdtemp(join(tmpdir(), "lightbox-e2e-"));
+process.env.XDG_CONFIG_HOME = join(workspace, "config");
+
+const [
+  { exiftoolCaptureTimes },
+  { localFiles },
+  { writeSystemSettings, systemSettingsPath },
+  { SqliteLibrary },
+  { importCard },
+  { startLightbox },
+] = await Promise.all([
+  import("../src/server/data/exiftool.js"),
+  import("../src/server/data/local-files.js"),
+  import("../src/server/data/library-settings.js"),
+  import("../src/server/data/sqlite-library.js"),
+  import("../src/server/domain/importer.js"),
+  import("../src/server/server.js"),
+]);
+
+const card = join(workspace, "card");
+const library = join(workspace, "Japan");
+await writeCard(card);
+await mkdir(join(library, ".lightbox"), { recursive: true });
+const catalog = new SqliteLibrary(join(library, ".lightbox", "library.sqlite"));
+await importCard(
+  card,
+  {
+    files: localFiles,
+    captureTimes: exiftoolCaptureTimes,
+    catalog,
+    now: () => new Date(),
+    libraryRoot: library,
+  },
+  () => {},
+);
+catalog.close();
+
+const requests: { authorization: string | null }[] = [];
+
+async function body(request: IncomingMessage): Promise<string> {
+  let text = "";
+  for await (const chunk of request) text += chunk;
+  return text;
+}
+
+const model = createServer(async (request, response) => {
+  if (request.url === "/requests") {
+    response.end(JSON.stringify(requests));
+    return;
+  }
+  await body(request);
+  requests.push({ authorization: request.headers.authorization ?? null });
+  const answer = { frame: 2, reason: fakeReason };
+  response.setHeader("content-type", "application/json");
+  response.end(
+    JSON.stringify({
+      choices: [{ message: { content: JSON.stringify(answer) } }],
+    }),
+  );
+});
+await new Promise<void>((resolve) => model.listen(0, "127.0.0.2", resolve));
+const modelAddress = `http://127.0.0.2:${(model.address() as AddressInfo).port}`;
+
+await writeSystemSettings(systemSettingsPath(), {
+  presets: [
+    {
+      name: "Remote",
+      provider: {
+        type: "openai-compatible",
+        baseUrl: `${modelAddress}/v1`,
+        model: fakeModel,
+      },
+    },
+  ],
+  libraries: [],
+  lastLibrary: null,
+  keys: {},
+});
+
+const secrets = new Map<string, string>();
+const key = (preset: string, service: SecretService) => `${preset}/${service}`;
+
+const root = (path: string) =>
+  fileURLToPath(new URL(`../${path}`, import.meta.url));
+
+const lightbox = await startLightbox({
+  port: 0,
+  secrets: {
+    read: async (preset, service) => secrets.get(key(preset, service)) ?? null,
+    has: async (preset, service) => secrets.has(key(preset, service)),
+    save: async (preset, service, secret) => {
+      secrets.set(key(preset, service), secret);
+    },
+    remove: async (preset, service) => {
+      secrets.delete(key(preset, service));
+    },
+  },
+  webRoot: root("dist/web"),
+  faceModel: root("models/yunet/face_detection_yunet_2023mar.onnx"),
+  openFolder: () => {},
+});
+await lightbox.libraries.open({
+  folder: library,
+  preset: "Remote",
+  album: null,
+});
+
+console.log(
+  JSON.stringify({ address: lightbox.address, model: modelAddress, workspace }),
+);
