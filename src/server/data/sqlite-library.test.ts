@@ -81,8 +81,7 @@ describe("SqliteLibrary", () => {
     library.recordCopy(1, "mirror");
     expect(library.counts()).toEqual({ files: 2, inOnePlace: 1 });
     expect(library.filesWithoutCopy("mirror")).toHaveLength(1);
-    expect(library.filesWithoutCopy("backup")).toHaveLength(2);
-    library.recordCopy(2, "backup");
+    library.recordCopy(2, "mirror");
     expect(library.counts()).toEqual({ files: 2, inOnePlace: 0 });
   });
 

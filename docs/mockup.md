@@ -5,13 +5,13 @@
 1. Run `lightbox` with no arguments. It opens the last library, or the library list when there is none.
 2. Insert a card. Activity opens with the card's size, Open and Import.
 3. Import copies into the current library's folder on the laptop. The card is only read.
-4. Sort with y, n, g; check exposure and camera data in the dock; edit; publish. The mirror and the backup run on their own.
+4. Sort with y, n, g; check exposure and camera data in the dock; edit; publish. The mirror runs on its own.
 5. Switch or create libraries from the library menu in the header.
 
 ## Concepts
 
 - Library: a name, a folder and a preset. The list lives in `~/.local/share/lightbox/`, not on the command line.
-- Preset: reusable settings shared by libraries: the mirror disk, the backup remote, the Immich server and Claude. Paths are roots: the library's name is appended, so the Travel preset with library Japan mirrors to `T7/Photos/Japan`.
+- Preset: reusable settings shared by libraries: the mirror disk, the Immich server and Claude. Paths are roots: the library's name is appended, so the Travel preset with library Japan mirrors to `T7/Photos/Japan`.
 
 ## Layout
 
@@ -83,7 +83,6 @@ Edit opens the preset beside the form. The preset menu ends with "New preset".
 ```
 ┌ Preset: Travel ────────────────────────────────────┐
 │ Mirror   [/run/media/fausto/T7/Photos ]  connected  │
-│ Backup   [pcloud:Pictures             ]  1 MB/s     │
 │ Immich   [https://photos.example.com  ]  key: rbw   │
 │ Claude   [on]                            key: rbw   │
 │                                [Delete]   [Save]    │
@@ -97,7 +96,6 @@ Card inserted:
 ┌ Activity ─────────────────────────────────┐
 │ Card X-T5 · 11 GB        [Open] [Import]  │
 │ Mirror T7                 ✓               │
-│ Backup pCloud             ✓               │
 │ Immich                    12  [Publish]   │
 └───────────────────────────────────────────┘
 
@@ -107,7 +105,6 @@ Importing:
 │ ████████████░░░░░░░░░░  4.2 / 11 GB        │
 │ 85 MB/s · 1 min 20 s                       │
 │ Mirror T7                 waiting          │
-│ Backup pCloud             waiting          │
 │ Immich                    12  [Publish]   │
 └───────────────────────────────────────────┘
 
@@ -115,7 +112,6 @@ Done:
 ┌ Activity ─────────────────────────────────┐
 │ Card X-T5 · 340 new       [Open] [Eject]  │
 │ Mirror T7                 ██████░░  60%    │
-│ Backup pCloud             ██░░░░░░  20%    │
 │ Immich                    12  [Publish]   │
 └───────────────────────────────────────────┘
 ```

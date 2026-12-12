@@ -6,15 +6,13 @@ import type {
   PhotoEdit,
   PhotoView,
   Preset,
-  Profile,
   Rating,
-  SecretService,
 } from "../shared/api";
 import { type Action, actionFor, chordOf } from "../shared/keys";
 import { Activity, isImporting, needsAttention } from "./activity";
 import {
+  deleteModel,
   deletePreset,
-  deleteProfile,
   editedUrl,
   fetchEdit,
   fetchLibraries,
@@ -28,14 +26,16 @@ import {
   pickFolder,
   rawUrl,
   revert,
+  saveCopies,
   saveEdit,
   saveEdits,
   saveKeys,
+  saveLibrarySettings,
+  saveModel,
+  saveModelKey,
   savePreset,
-  saveProfile,
   saveRating,
   saveRatings,
-  saveSecret,
   startAsking,
   startExporting,
   startExportingOnce,
@@ -66,14 +66,15 @@ import {
 } from "./culling";
 import {
   AskDialog,
+  CopiesDialog,
   ExportOnceDialog,
   KeysDialog,
   LibraryDialog,
   type LibraryForm,
   LibraryList,
+  ModelDialog,
   messageOf,
   type OneOffChoice,
-  ProfileDialog,
   RefineDialog,
   RemoveExportsDialog,
 } from "./dialogs";
@@ -103,7 +104,8 @@ interface Editing {
 
 type Dialog =
   | { kind: "library"; form: LibraryForm; isNew: boolean }
-  | { kind: "profile"; profile: Profile | null; returnTo: Dialog | null }
+  | { kind: "copies" }
+  | { kind: "model" }
   | { kind: "keys" };
 
 const repeatDelay = 250;
@@ -153,7 +155,7 @@ export function App() {
         setDialog({
           kind: "library",
           isNew: true,
-          form: { folder, profile: null },
+          form: { folder, makesCopies: true },
         });
       }
     } catch (error) {
@@ -169,7 +171,7 @@ export function App() {
       try {
         await openLibrary({
           folder,
-          profile: known?.profile ?? null,
+          makesCopies: known?.makesCopies ?? true,
         });
         await reloadLibraries();
       } catch (error) {
@@ -239,10 +241,12 @@ export function App() {
             isNew: false,
             form: {
               folder: current.folder,
-              profile: current.profile,
+              makesCopies: current.makesCopies,
             },
           })
         }
+        onCopies={() => setDialog({ kind: "copies" })}
+        onModel={() => setDialog({ kind: "model" })}
         onKeys={() => setDialog({ kind: "keys" })}
         isDialogOpen={dialog !== null}
         outerProblem={problem}
@@ -270,56 +274,41 @@ function DialogHost({
         <LibraryDialog
           initial={dialog.form}
           isNew={dialog.isNew}
-          profiles={libraries.profiles}
           onClose={close}
-          onEditProfile={(profile) =>
-            setDialog({ kind: "profile", profile, returnTo: dialog })
-          }
           onSave={async (form) => {
-            await openLibrary(form);
+            if (dialog.isNew) await openLibrary(form);
+            else await saveLibrarySettings(form);
             await reload();
             close();
           }}
         />
       );
-    case "profile":
+    case "copies":
       return (
-        <ProfileDialog
-          initial={dialog.profile}
-          storedSecrets={
-            dialog.profile
-              ? (libraries.storedSecrets[dialog.profile.name] ?? [])
-              : []
-          }
-          onClose={() => setDialog(dialog.returnTo)}
-          onSave={async (profile, secrets) => {
-            await saveProfile(profile);
-            for (const [service, secret] of Object.entries(secrets)) {
-              if (secret !== undefined) {
-                await saveSecret(
-                  profile.name,
-                  service as SecretService,
-                  secret,
-                );
-              }
+        <CopiesDialog
+          initial={libraries.copies}
+          onClose={close}
+          onSave={async (copies) => {
+            await saveCopies(copies);
+            await reload();
+            close();
+          }}
+        />
+      );
+    case "model":
+      return (
+        <ModelDialog
+          initial={libraries.model}
+          keyStored={libraries.modelKeyStored}
+          onClose={close}
+          onSave={async (model, key) => {
+            if (model === null) await deleteModel();
+            else {
+              await saveModel(model);
+              if (key !== undefined) await saveModelKey(key);
             }
             await reload();
-            const back = dialog.returnTo;
-            setDialog(
-              back?.kind === "library"
-                ? { ...back, form: { ...back.form, profile: profile.name } }
-                : back,
-            );
-          }}
-          onDelete={async (name) => {
-            await deleteProfile(name);
-            await reload();
-            const back = dialog.returnTo;
-            setDialog(
-              back?.kind === "library"
-                ? { ...back, form: { ...back.form, profile: null } }
-                : back,
-            );
+            close();
           }}
         />
       );
@@ -345,6 +334,8 @@ interface WorkspaceProps {
   onSwitch: (folder: string) => void;
   onNewLibrary: () => void;
   onLibrarySettings: () => void;
+  onCopies: () => void;
+  onModel: () => void;
   onKeys: () => void;
   isDialogOpen: boolean;
   outerProblem: string | null;
@@ -357,11 +348,16 @@ function Workspace({
   onSwitch,
   onNewLibrary,
   onLibrarySettings,
+  onCopies,
+  onModel,
   onKeys,
   isDialogOpen,
   outerProblem,
 }: WorkspaceProps) {
   const keys = libraries.keys;
+  const makesCopies =
+    libraries.libraries.find((library) => library.folder === libraries.current)
+      ?.makesCopies ?? true;
   const [photos, setPhotos] = useState<PhotoView[]>([]);
   const [status, setStatus] = useState<LibraryStatus | null>(null);
   const [initial] = useState(() => placeFrom(location.search));
@@ -942,6 +938,12 @@ function Workspace({
                 >
                   Library settings…
                 </button>
+                <button type="button" onClick={() => closeMenuAnd(onCopies)}>
+                  Copies…
+                </button>
+                <button type="button" onClick={() => closeMenuAnd(onModel)}>
+                  Model…
+                </button>
                 <button type="button" onClick={() => closeMenuAnd(onKeys)}>
                   Keys…
                 </button>
@@ -1153,7 +1155,7 @@ function Workspace({
               }}
               onOpenExport={(name) => void attempt(() => openExport(name))}
               onOpenOneOff={() => void attempt(openOneOffExport)}
-              onSetUp={onLibrarySettings}
+              onSetUp={makesCopies ? onCopies : onLibrarySettings}
               onRefine={() => {
                 const refining = status.refining;
                 if (!refining) return;

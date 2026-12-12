@@ -2,21 +2,26 @@
 
 Settings are edited in the app and kept in two places:
 
-- `~/.config/lightbox/settings.json`: the profiles, the edit presets, the keys and the libraries Lightbox knows.
-- `lightbox.json` in each library folder: its profile, so the folder carries it when it moves.
+- `~/.config/lightbox/settings.json`: the copies, the model, the edit presets, the keys and the libraries Lightbox knows.
+- `lightbox.json` in each library folder: whether it makes copies, so the folder carries it when it moves.
 
-## Profiles
+## Copies
 
-A profile holds what libraries share:
+Copies are set once, in Copies in the library menu, and shared by every library that makes copies:
 
 - Second disk: a folder on another disk. Each library is copied into its own folder inside it.
 - Exports: folders that get the picked photos with their edits. See [exports](#exports).
-- Backup: an rclone remote, which also gets a folder per library, and an optional `--bwlimit` such as `1M`.
-- Model: the model Lightbox may ask, used only when you start it.
-  - Anthropic: a model such as `claude-haiku-5-5` and its API key. The API is billed apart from a Claude subscription.
-  - OpenAI-compatible: the address of any server with a `/chat/completions` endpoint, such as `http://localhost:11434/v1` for Ollama, a vision model, and a key if the server needs one.
 
-A key typed into a profile goes to the desktop keyring (KWallet, GNOME Keyring or any other Secret Service), never into Lightbox's files. A profile can name a command that prints the key instead, such as `rbw get anthropic`, and then the command wins.
+Each library has a Make copies switch, on by default, in its settings and when it is opened for the first time. A library with it off is copied and exported nowhere.
+
+## Model
+
+The model is set once, in Model in the library menu, and every library uses it. Lightbox asks it only when you start it.
+
+- Anthropic: a model such as `claude-haiku-5-5` and its API key. The API is billed apart from a Claude subscription.
+- OpenAI-compatible: the address of any server with a `/chat/completions` endpoint, such as `http://localhost:11434/v1` for Ollama, a vision model, and a key if the server needs one.
+
+A key typed into Model goes to the desktop keyring (KWallet, GNOME Keyring or any other Secret Service), never into Lightbox's files. Model can name a command that prints the key instead, such as `rbw get anthropic`, and then the command wins.
 
 ## Exports
 
@@ -41,4 +46,4 @@ A preset is a named set of tone values: white balance, exposure, contrast, highl
 
 ## Library files
 
-`.lightbox/` inside the library holds `library.sqlite`, with the ratings, edits, undo history and records of copies, and `previews/` and `edited/`, which can be deleted at any time. The database is not part of the mirror or the backup.
+`.lightbox/` inside the library holds `library.sqlite`, with the ratings, edits, undo history and records of copies, and `previews/` and `edited/`, which can be deleted at any time. The database is not part of the mirror.

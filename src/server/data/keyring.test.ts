@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { attributesFor, secretValue } from "./keyring.js";
+import { modelKeyAttributes, secretValue } from "./keyring.js";
 
-describe("attributesFor", () => {
-  it("finds a key by profile and service, under the attribute keys were first stored with", () => {
-    expect(attributesFor("Travel", "model")).toEqual([
+describe("modelKeyAttributes", () => {
+  it("finds the one model key, under the attribute keys it was first stored with", () => {
+    expect(modelKeyAttributes).toEqual([
       ["application", "lightbox"],
-      ["preset", "Travel"],
       ["service", "model"],
     ]);
   });

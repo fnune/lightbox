@@ -40,7 +40,7 @@ export function Activity({
   onAsk,
   onSetUp,
 }: ActivityProps) {
-  const { activeImport, asking, backup, exporting, refining } = status;
+  const { activeImport, asking, exporting, refining } = status;
   const importing = isImporting(status);
   const setUp = (
     <button type="button" className="quiet" onClick={onSetUp}>
@@ -100,26 +100,6 @@ export function Activity({
       >
         {describeMirror(status)}
       </Place>
-
-      {backup ? (
-        <Place title="Backup">
-          {backup.isRunning && backup.total > 0 ? (
-            <Meter
-              done={backup.done}
-              total={backup.total}
-              label={`${backup.done} of ${plural(backup.total, "file")}`}
-            />
-          ) : backup.waiting > 0 ? (
-            `${plural(backup.waiting, "file")} to back up`
-          ) : (
-            "Up to date"
-          )}
-        </Place>
-      ) : (
-        <Place title="Backup" action={setUp}>
-          Not set up
-        </Place>
-      )}
 
       {exporting ? (
         <ExportSection
@@ -462,7 +442,6 @@ function Meter({
 function problems(status: LibraryStatus): string[] {
   return [
     status.mirrorProblem,
-    status.backup?.problem,
     status.exporting?.problem,
     status.exportingOnce?.problem,
     status.refining?.problem,

@@ -30,9 +30,6 @@ export const askRequestSchema = z.object({
 
 const command = z.array(z.string().min(1)).nonempty();
 
-export const secretServices = ["model"] as const;
-export type SecretService = (typeof secretServices)[number];
-export const secretServiceSchema = z.enum(secretServices);
 export const secretRequestSchema = z.object({
   secret: z.string().trim().min(1),
 });
@@ -75,9 +72,8 @@ export const oneOffExportSchema = z
   .strict();
 export type OneOffExportRequest = z.infer<typeof oneOffExportSchema>;
 
-export const profileSchema = z
+export const copiesSchema = z
   .object({
-    name: z.string().trim().min(1),
     mirror: z.string().startsWith("/").optional(),
     exports: z
       .array(exportTargetSchema)
@@ -91,16 +87,10 @@ export const profileSchema = z
           new Set(targets.map(({ folder }) => folder)).size === targets.length,
         "Give each export its own folder",
       )
-      .optional(),
-    backup: z
-      .object({ remote: z.string().min(1), bandwidth: z.string().optional() })
-      .strict()
-      .optional(),
-    provider: providerSchema.optional(),
-    claude: z.object({ keyCommand: command }).strict().optional(),
+      .default([]),
   })
   .strict();
-export type Profile = z.infer<typeof profileSchema>;
+export type Copies = z.infer<typeof copiesSchema>;
 
 export const presetSchema = z
   .object({
@@ -112,29 +102,38 @@ export type Preset = z.infer<typeof presetSchema>;
 
 export const librarySettingsSchema = z
   .object({
-    profile: z.string().min(1).optional(),
+    makesCopies: z.boolean().default(true),
   })
   .strict();
 export type LibrarySettings = z.infer<typeof librarySettingsSchema>;
 
+export const librarySettingsRequestSchema = z.object({
+  folder: z.string().startsWith("/"),
+  makesCopies: z.boolean(),
+});
+export type LibrarySettingsRequest = z.infer<
+  typeof librarySettingsRequestSchema
+>;
+
 export const openLibraryRequestSchema = z.object({
   folder: z.string().startsWith("/"),
-  profile: z.string().min(1).nullable(),
+  makesCopies: z.boolean(),
 });
 export type OpenLibraryRequest = z.infer<typeof openLibraryRequestSchema>;
 
 export interface LibrarySummary {
   folder: string;
   name: string;
-  profile: string | null;
+  makesCopies: boolean;
 }
 
 export interface LibrariesView {
   current: string | null;
   libraries: LibrarySummary[];
-  profiles: Profile[];
+  copies: Copies;
+  model: Provider | null;
+  modelKeyStored: boolean;
   presets: Preset[];
-  storedSecrets: Record<string, SecretService[]>;
   keys: KeyBindings;
 }
 
@@ -252,7 +251,6 @@ export interface LibraryStatus {
   mirrorProblem: string | null;
   mirrorWaiting: number;
   activeImport: ImportProgress | null;
-  backup: (TaskProgress & { waiting: number }) | null;
   exporting:
     | (TaskProgress & {
         writes: number;

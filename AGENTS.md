@@ -6,7 +6,7 @@ Lightbox is a local web app that imports, sorts and backs up camera photos. Read
 
 - `src/shared`: the types of the HTTP API and the maths of an edit, so that the editor shows what the server renders.
 - `src/server/domain`: importing, copies, automatic edits, libraries and their settings, and exporting, with the interfaces they need.
-- `src/server/data`: the file system, SQLite, exiftool, sharp, LibRaw, rclone, Claude, the settings files and the desktop portal over D-Bus.
+- `src/server/data`: the file system, SQLite, exiftool, sharp, LibRaw, Claude, the settings files and the desktop portal over D-Bus.
 - `src/server/http`: the routes.
 - `src/server/main.ts`: the composition root, where the real implementations are wired. `src/server/open-library.ts` wires one library.
 - `src/web`: the React app. `culling.ts`, `exposure.ts` and `progress.ts` hold its decisions as pure functions.

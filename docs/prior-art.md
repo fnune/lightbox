@@ -13,7 +13,7 @@ How Lightbox compares with the software a photographer could combine on Linux in
 | Stage     | Now                                                                                                                                                                                                                                                                      | Planned (`docs/mockup.md`)      |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------- |
 | Import    | Every file on a mounted card, into day folders, each copy verified by SHA-256, safe to repeat                                                                                                                                                                            | Several libraries with profiles |
-| Copies    | Mirror to a second disk, rclone backup while running                                                                                                                                                                                                                     |                                 |
+| Copies    | Mirror to a second disk                                                                                                                                                                                                                                                  |                                 |
 | Sorting   | Pick, great, reject with Lightroom keys, JPEG and RAW of a shot rated together. Local measurements of sharpness (faces, focus point or frame), shake, noise and clipping. Bursts grouped, one photo suggested per group with its reason, compare view, accept with a key |                                 |
 | Editing   | Local automatic edit of the JPEG (exposure, contrast, highlights, shadows, warmth, tint, saturation), straighten, crop, compare with original; edit a selection at once, copy and paste, presets                                                                         |                                 |
 | AI        | Optional, with a model of my choice (Anthropic or any OpenAI-compatible server): breaks close calls in culling, refines automatic edits                                                                                                                                  |                                 |
@@ -70,14 +70,14 @@ Selecta and Picturesque write XMP sidecars that darktable and digiKam read.
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
 | Cullimingo → Selecta → darktable → digiKam or `immich-cli` | Verified two-destination import, BYO-AI culling, full RAW editing              | Four apps, no automatic consistent edit across an album, no great-to-favourite, no re-publish on re-edit, no cloud backup |
 | digiKam 9.2 (+ darktable for RAW)                          | Import, labels, aesthetic picks, GPX geotagging, Immich export, in one library | AI is bundled not BYO, import verification unverified, heavy                                                              |
-| Picturesque → RapidRAW → `immich-cli`                      | Culling with sharpness and closed eyes, modern editor, own ComfyUI             | Second destination and backup, places, publishing                                                                         |
+| Picturesque → RapidRAW → `immich-cli`                      | Culling with sharpness and closed eyes, modern editor, own ComfyUI             | Second destination, places, publishing                                                                                    |
 | Rapid Photo Downloader → RAWmakase → `immich-cli`          | Mature import with backups, auto tone, Lightroom-style library                 | AI is barely BYO, no AI culling                                                                                           |
 
 Excluded for lacking Linux: Lightroom, Photo Mechanic, Aftershoot, Narrative Select, Excire Foto, FrameCull, and FilterPixel (also vendor-hosted AI). DaVinci Resolve runs on Linux but has no BYO AI.
 
 ## Unique to Lightbox
 
-- One step from card to finished files, with verified copies, mirror and cloud backup running on their own.
+- One step from card to finished files, with verified copies and a mirror running on their own.
 - Three ratings, and exports that replace a photo when its edit changes.
 - An album-wide consistent edit, refined by a model I choose.
 

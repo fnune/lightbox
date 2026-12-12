@@ -49,7 +49,6 @@ function setUp(overrides: Partial<WorkshopDependencies> = {}) {
     findCards: async () => [],
     openFolder: () => {},
     isMirrorConnected: async () => connected,
-    backup: null,
     exporter: {
       targets: [],
       records: library,
@@ -132,12 +131,11 @@ describe("workshop", () => {
     });
   });
 
-  it("has nothing to say about exports or a second disk the profile does not have", async () => {
+  it("has nothing to say about exports or a second disk it does not have", async () => {
     const { workshop } = setUp({ mirrorRoot: null });
     expect(await workshop.status()).toMatchObject({
       mirror: "not configured",
       exporting: null,
-      backup: null,
     });
     expect(workshop.startExporting()).toBe(false);
   });

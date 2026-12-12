@@ -3,17 +3,19 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { z } from "zod";
 import {
+  copiesSchema,
   type LibrarySettings,
   librarySettingsSchema,
   presetSchema,
-  profileSchema,
+  providerSchema,
 } from "../../shared/api.js";
 import { keyBindingsSchema } from "../../shared/keys.js";
 import { exists } from "./local-files.js";
 
 const systemSettingsSchema = z
   .object({
-    profiles: z.array(profileSchema).default([]),
+    copies: copiesSchema.default({}),
+    model: providerSchema.optional(),
     presets: z.array(presetSchema).default([]),
     libraries: z.array(z.string().startsWith("/")).default([]),
     lastLibrary: z.string().nullable().default(null),
@@ -30,11 +32,7 @@ export function systemSettingsPath(): string {
 export async function readSystemSettings(
   path: string,
 ): Promise<SystemSettings> {
-  return readJson(
-    path,
-    renamed(withoutImmich(systemSettingsSchema), "presets", "profiles"),
-    {},
-  );
+  return readJson(path, systemSettingsSchema, {});
 }
 
 export async function writeSystemSettings(
@@ -51,11 +49,7 @@ function librarySettingsPath(folder: string): string {
 export async function readLibrarySettings(
   folder: string,
 ): Promise<LibrarySettings> {
-  return readJson(
-    librarySettingsPath(folder),
-    renamed(without(librarySettingsSchema, "album"), "preset", "profile"),
-    {},
-  );
+  return readJson(librarySettingsPath(folder), librarySettingsSchema, {});
 }
 
 export async function writeLibrarySettings(
@@ -63,46 +57,6 @@ export async function writeLibrarySettings(
   settings: LibrarySettings,
 ): Promise<void> {
   await writeJson(librarySettingsPath(folder), settings);
-}
-
-function withoutKey(contents: unknown, key: string): unknown {
-  if (typeof contents !== "object" || contents === null) return contents;
-  const { [key]: _, ...rest } = contents as Record<string, unknown>;
-  return rest;
-}
-
-export function without<T>(
-  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
-  key: string,
-): z.ZodType<T, z.ZodTypeDef, unknown> {
-  return z.preprocess((contents) => withoutKey(contents, key), schema);
-}
-
-function withoutImmich<T>(
-  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
-): z.ZodType<T, z.ZodTypeDef, unknown> {
-  return z.preprocess((contents) => {
-    if (typeof contents !== "object" || contents === null) return contents;
-    const { profiles } = contents as { profiles?: unknown };
-    if (!Array.isArray(profiles)) return contents;
-    return {
-      ...contents,
-      profiles: profiles.map((profile) => withoutKey(profile, "immich")),
-    };
-  }, schema);
-}
-
-export function renamed<T>(
-  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
-  before: string,
-  after: string,
-): z.ZodType<T, z.ZodTypeDef, unknown> {
-  return z.preprocess((contents) => {
-    if (typeof contents !== "object" || contents === null) return contents;
-    if (!(before in contents) || after in contents) return contents;
-    const { [before]: value, ...rest } = contents as Record<string, unknown>;
-    return { ...rest, [after]: value };
-  }, schema);
 }
 
 async function readJson<T>(

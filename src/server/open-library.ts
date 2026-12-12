@@ -1,6 +1,5 @@
 import { mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import type { SecretService } from "../shared/api.js";
 import { type Edit, untouched } from "../shared/edit.js";
 import { findCards } from "./data/cards.js";
 import { modelJudge } from "./data/close-call-judge.js";
@@ -17,7 +16,6 @@ import { exists, localFiles } from "./data/local-files.js";
 import { createMeasurer } from "./data/measurer.js";
 import { modelRetoucher } from "./data/model-retoucher.js";
 import { Previews } from "./data/previews.js";
-import { rcloneBackup } from "./data/rclone.js";
 import { SqliteLibrary } from "./data/sqlite-library.js";
 import { visionModel } from "./data/vision-model.js";
 import { Edits } from "./domain/edits.js";
@@ -39,7 +37,7 @@ export async function openLibrary(
   settings: ResolvedSettings,
   openFolder: (path: string) => void,
   faceDetector: Promise<FaceDetector>,
-  storedSecret: (service: SecretService) => Promise<string | null>,
+  storedSecret: () => Promise<string | null>,
 ): Promise<LibrarySession> {
   const stateDirectory = join(libraryRoot, ".lightbox");
   await mkdir(stateDirectory, { recursive: true });
@@ -88,7 +86,7 @@ export async function openLibrary(
   }
 
   const model = settings.provider
-    ? visionModel(settings.provider, () => storedSecret("model"))
+    ? visionModel(settings.provider, () => storedSecret())
     : null;
   const retoucher = model ? modelRetoucher(model, requiredPreview) : null;
 
@@ -105,13 +103,6 @@ export async function openLibrary(
     openFolder,
     isMirrorConnected: async () =>
       mirrorRoot !== null && (await exists(dirname(mirrorRoot))),
-    backup: settings.backup
-      ? rcloneBackup(
-          libraryRoot,
-          settings.backup.remote,
-          settings.backup.bandwidth,
-        )
-      : null,
     exporter: {
       targets: settings.exports,
       records: library,

@@ -16,14 +16,7 @@ import {
 } from "./exporter.js";
 import { type ImporterDependencies, importCard } from "./importer.js";
 import { type MeasuringDependencies, measureAll } from "./measuring.js";
-import {
-  type Backup,
-  backupDestination,
-  type CopyRecords,
-  fillBackup,
-  fillMirror,
-  mirrorDestination,
-} from "./mirror.js";
+import { type CopyRecords, fillMirror, mirrorDestination } from "./mirror.js";
 import { type RefinerDependencies, refine } from "./refiner.js";
 
 export interface WorkshopDependencies extends ImporterDependencies {
@@ -33,7 +26,6 @@ export interface WorkshopDependencies extends ImporterDependencies {
   openFolder(path: string): void;
   mirrorRoot: string | null;
   isMirrorConnected(): Promise<boolean>;
-  backup: Backup | null;
   exporter: ExporterDependencies;
   refiner: RefinerDependencies | null;
   measuring: Omit<MeasuringDependencies, "pause">;
@@ -49,9 +41,6 @@ export class Workshop {
   private importProgress: ImportProgress | null = null;
   private importing = false;
   private readonly mirrorTask = new BackgroundTask(() => this.mirror());
-  private readonly backupTask = new BackgroundTask((report) =>
-    this.backUp(report),
-  );
   private readonly exportTask = new BackgroundTask((report) =>
     exportAll(this.dependencies.exporter, report),
   );
@@ -95,7 +84,7 @@ export class Workshop {
       mirrorRoot,
       isMirrorConnected,
     } = this.dependencies;
-    const { backup, refiner, closeCalls } = this.dependencies;
+    const { refiner, closeCalls } = this.dependencies;
     const { files, inOnePlace } = records.counts();
     const mirrorState =
       mirrorRoot === null
@@ -116,10 +105,6 @@ export class Workshop {
           ? 0
           : records.filesWithoutCopy(mirrorDestination).length,
       activeImport: this.importProgress,
-      backup: backup && {
-        ...this.backupTask.progress,
-        waiting: records.filesWithoutCopy(backupDestination).length,
-      },
       exporting:
         this.dependencies.exporter.targets.length === 0
           ? null
@@ -182,7 +167,6 @@ export class Workshop {
       this.importing ||
       [
         this.mirrorTask,
-        this.backupTask,
         this.exportTask,
         this.oneOffTask,
         this.refineTask,
@@ -289,7 +273,6 @@ export class Workshop {
     void this.detailsTask.start();
     void this.measureTask.start();
     void this.mirrorTask.start();
-    void this.backupTask.start();
   }
 
   private async mirror(): Promise<void> {
@@ -297,11 +280,6 @@ export class Workshop {
       this.dependencies;
     if (mirrorRoot === null || !(await isMirrorConnected())) return;
     await fillMirror(libraryRoot, mirrorRoot, files, records);
-  }
-
-  private async backUp(report: Report): Promise<void> {
-    const { backup, records } = this.dependencies;
-    if (backup !== null) await fillBackup(backup, records, report);
   }
 
   private async refineKept(report: Report): Promise<void> {

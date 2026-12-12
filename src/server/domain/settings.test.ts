@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { Profile } from "../../shared/api.js";
+import type { Copies, Provider } from "../../shared/api.js";
 import { resolveSettings } from "./settings.js";
 
-const travel: Profile = {
-  name: "Travel",
+const copies: Copies = {
   mirror: "/run/media/fausto/T7/Photos",
-  backup: { remote: "pcloud:Pictures/", bandwidth: "1M" },
   exports: [
     {
       name: "Full",
@@ -14,60 +12,56 @@ const travel: Profile = {
       quality: 95,
     },
   ],
-  claude: { keyCommand: ["rbw", "get", "anthropic"] },
+};
+
+const ollama: Provider = {
+  type: "openai-compatible",
+  baseUrl: "http://localhost:11434/v1",
+  model: "qwen2.5vl:3b",
 };
 
 describe("resolveSettings", () => {
-  it("reads the old claude setting as Anthropic with the model it used", () => {
-    expect(
-      resolveSettings("/tmp/Japan", { profile: "Travel" }, [travel]).provider,
-    ).toEqual({
-      type: "anthropic",
-      model: "claude-opus-5-5",
-      keyCommand: ["rbw", "get", "anthropic"],
-    });
-  });
-
-  it("takes the provider over the old claude setting", () => {
-    const ollama = {
-      type: "openai-compatible" as const,
-      baseUrl: "http://localhost:11434/v1",
-      model: "qwen2.5vl:3b",
-    };
-    expect(
-      resolveSettings("/tmp/Japan", { profile: "Travel" }, [
-        { ...travel, provider: ollama },
-      ]).provider,
-    ).toEqual(ollama);
-  });
-
-  it("puts each library in its own folder of the profile's destinations", () => {
+  it("puts each library in its own folder of the global copies", () => {
     const settings = resolveSettings(
       "/home/fausto/Pictures/Japan",
-      { profile: "Travel" },
-      [travel],
+      { makesCopies: true },
+      { copies },
     );
     expect(settings.mirror).toBe("/run/media/fausto/T7/Photos/Japan");
     expect(settings.exports[0]?.folder).toBe("/home/fausto/Exports/Japan");
-    expect(settings.backup).toEqual({
-      remote: "pcloud:Pictures/Japan",
-      bandwidth: "1M",
-    });
+    expect(settings.exports[0]?.root).toBe("/home/fausto/Exports");
   });
 
-  it("copies and publishes nothing without a profile", () => {
-    const settings = resolveSettings("/tmp/test", {}, [travel]);
-    expect(settings).toMatchObject({
-      mirror: null,
-      backup: null,
-      exports: [],
-      provider: null,
-    });
+  it("copies and exports nothing for a library that does not make copies", () => {
+    const settings = resolveSettings(
+      "/tmp/test",
+      { makesCopies: false },
+      { copies, model: ollama },
+    );
+    expect(settings).toMatchObject({ mirror: null, exports: [] });
   });
 
-  it("treats a profile that was deleted as no profile", () => {
+  it("copies only to the places that are set", () => {
+    const settings = resolveSettings(
+      "/tmp/test",
+      { makesCopies: true },
+      { copies: { exports: [] } },
+    );
+    expect(settings).toMatchObject({ mirror: null, exports: [] });
+  });
+
+  it("uses the global model whether or not the library makes copies", () => {
+    for (const makesCopies of [true, false]) {
+      expect(
+        resolveSettings("/tmp/test", { makesCopies }, { copies, model: ollama })
+          .provider,
+      ).toEqual(ollama);
+    }
+  });
+
+  it("has no model until one is set", () => {
     expect(
-      resolveSettings("/tmp/test", { profile: "Gone" }, [travel]).mirror,
+      resolveSettings("/tmp/test", { makesCopies: true }, { copies }).provider,
     ).toBeNull();
   });
 });

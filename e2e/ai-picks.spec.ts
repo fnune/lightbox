@@ -7,17 +7,11 @@ test("asks the model for a pick after confirming, with the stored key", async ({
   lightbox,
 }) => {
   await page.getByRole("button", { name: /^Japan/ }).click();
-  await page.getByRole("button", { name: "Library settings…" }).click();
-  const library = page.getByRole("dialog", { name: "Japan settings" });
-  await library.getByRole("button", { name: "Edit" }).click();
-  const profile = page.getByRole("dialog", { name: "Profile Remote" });
-  await profile
-    .getByRole("group", { name: "Model" })
-    .getByPlaceholder("Paste the key")
-    .fill(testKey);
-  await profile.getByRole("button", { name: "Save" }).click();
-  await library.getByRole("button", { name: "Save" }).click();
-  await expect(library).toBeHidden();
+  await page.getByRole("button", { name: "Model…" }).click();
+  const model = page.getByRole("dialog", { name: "Model" });
+  await model.getByPlaceholder("Paste the key").fill(testKey);
+  await model.getByRole("button", { name: "Save" }).click();
+  await expect(model).toBeHidden();
 
   await page.getByRole("button", { name: "Files" }).click();
   await page.getByRole("button", { name: "Ask AI" }).click();

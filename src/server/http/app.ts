@@ -4,7 +4,9 @@ import { Readable } from "node:stream";
 import { Hono } from "hono";
 import {
   askRequestSchema,
+  type Copies,
   cardRequestSchema,
+  copiesSchema,
   type EditChat,
   type EditChatAnswer,
   type EditRequest,
@@ -13,7 +15,9 @@ import {
   editRequestSchema,
   editsRequestSchema,
   type LibrariesView,
+  type LibrarySettingsRequest,
   type LibraryStatus,
+  librarySettingsRequestSchema,
   type OneOffExportRequest,
   type OpenLibraryRequest,
   oneOffExportSchema,
@@ -22,16 +26,14 @@ import {
   type PhotoEdit,
   type PhotoView,
   type Preset,
-  type Profile,
+  type Provider,
   presetSchema,
-  profileSchema,
+  providerSchema,
   type Rating,
   type RatingsRequest,
   ratingRequestSchema,
   ratingsRequestSchema,
-  type SecretService,
   secretRequestSchema,
-  secretServiceSchema,
 } from "../../shared/api.js";
 import type { Edit } from "../../shared/edit.js";
 import { type KeyBindings, keyBindingsSchema } from "../../shared/keys.js";
@@ -76,15 +78,13 @@ export interface LibraryManagement {
   view(): Promise<LibrariesView>;
   open(request: OpenLibraryRequest): Promise<void>;
   pickFolder(start: string | null): Promise<string | null>;
-  saveProfile(profile: Profile): Promise<void>;
+  saveLibrarySettings(request: LibrarySettingsRequest): Promise<void>;
+  saveCopies(copies: Copies): Promise<void>;
+  saveModel(model: Provider): Promise<void>;
+  deleteModel(): Promise<void>;
+  saveModelKey(secret: string | null): Promise<void>;
   savePreset(preset: Preset): Promise<void>;
   deletePreset(name: string): Promise<void>;
-  deleteProfile(name: string): Promise<void>;
-  saveSecret(
-    profile: string,
-    service: SecretService,
-    secret: string | null,
-  ): Promise<void>;
   saveKeys(keys: KeyBindings): Promise<void>;
 }
 
@@ -136,14 +136,41 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
     return context.json({ folder: await libraries.pickFolder(start) });
   });
 
-  app.put("/api/profiles", async (context) => {
-    const profile = profileSchema.safeParse(
+  app.put("/api/libraries/settings", async (context) => {
+    const request = librarySettingsRequestSchema.safeParse(
       await context.req.json().catch(() => null),
     );
-    if (!profile.success) {
-      return context.json({ error: describeProblem(profile.error) }, 400);
+    if (!request.success) {
+      return context.json({ error: describeProblem(request.error) }, 400);
     }
-    await libraries.saveProfile(profile.data);
+    await libraries.saveLibrarySettings(request.data);
+    return context.body(null, 204);
+  });
+
+  app.put("/api/copies", async (context) => {
+    const copies = copiesSchema.safeParse(
+      await context.req.json().catch(() => null),
+    );
+    if (!copies.success) {
+      return context.json({ error: describeProblem(copies.error) }, 400);
+    }
+    await libraries.saveCopies(copies.data);
+    return context.body(null, 204);
+  });
+
+  app.put("/api/model", async (context) => {
+    const model = providerSchema.safeParse(
+      await context.req.json().catch(() => null),
+    );
+    if (!model.success) {
+      return context.json({ error: describeProblem(model.error) }, 400);
+    }
+    await libraries.saveModel(model.data);
+    return context.body(null, 204);
+  });
+
+  app.delete("/api/model", async (context) => {
+    await libraries.deleteModel();
     return context.body(null, 204);
   });
 
@@ -172,31 +199,17 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
     return context.body(null, 204);
   });
 
-  app.put("/api/profiles/:name/secrets/:service", async (context) => {
-    const service = secretServiceSchema.safeParse(context.req.param("service"));
+  app.put("/api/model/key", async (context) => {
     const request = secretRequestSchema.safeParse(
       await context.req.json().catch(() => null),
     );
-    if (!service.success || !request.success) {
-      return context.json({ error: "No key given." }, 400);
-    }
-    await libraries.saveSecret(
-      context.req.param("name"),
-      service.data,
-      request.data.secret,
-    );
+    if (!request.success) return context.json({ error: "No key given." }, 400);
+    await libraries.saveModelKey(request.data.secret);
     return context.body(null, 204);
   });
 
-  app.delete("/api/profiles/:name/secrets/:service", async (context) => {
-    const service = secretServiceSchema.safeParse(context.req.param("service"));
-    if (!service.success) return context.json({ error: "Unknown key." }, 400);
-    await libraries.saveSecret(context.req.param("name"), service.data, null);
-    return context.body(null, 204);
-  });
-
-  app.delete("/api/profiles/:name", async (context) => {
-    await libraries.deleteProfile(context.req.param("name"));
+  app.delete("/api/model/key", async (context) => {
+    await libraries.saveModelKey(null);
     return context.body(null, 204);
   });
 
@@ -290,7 +303,7 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
     );
     if (answer === "no model") {
       return context.json(
-        { error: "The library's profile has no model." },
+        { error: "There is no model. Set one up in Model settings." },
         409,
       );
     }
@@ -386,7 +399,7 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
   routes.post("/export", (context) =>
     context.var.library.startExporting()
       ? context.body(null, 202)
-      : context.json({ error: "The library's profile has no exports." }, 409),
+      : context.json({ error: "This library has no exports to make." }, 409),
   );
 
   routes.post("/export-once", async (context) => {
@@ -427,7 +440,10 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
   routes.post("/refine", (context) =>
     context.var.library.startRefining()
       ? context.body(null, 202)
-      : context.json({ error: "The library's profile has no model." }, 409),
+      : context.json(
+          { error: "There is no model. Set one up in Model settings." },
+          409,
+        ),
   );
 
   routes.post("/close-calls/ask", async (context) => {
@@ -446,7 +462,10 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
           },
           409,
         )
-      : context.json({ error: "The library's profile has no model." }, 409);
+      : context.json(
+          { error: "There is no model. Set one up in Model settings." },
+          409,
+        );
   });
 
   app.route("/api", routes);
@@ -458,7 +477,7 @@ function describeProblem(error: {
   issues: { path: (string | number)[]; message: string }[];
 }): string {
   return error.issues
-    .map((issue) => `${issue.path.join(".") || "profile"}: ${issue.message}`)
+    .map((issue) => `${issue.path.join(".") || "settings"}: ${issue.message}`)
     .join("; ");
 }
 

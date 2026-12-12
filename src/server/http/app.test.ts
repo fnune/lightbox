@@ -9,18 +9,21 @@ const libraries: AppDependencies["libraries"] = {
   view: async () => ({
     current: null,
     libraries: [],
-    profiles: [],
+    copies: { exports: [] },
+    model: null,
+    modelKeyStored: false,
     presets: [],
-    storedSecrets: {},
     keys: {},
   }),
   open: async () => {},
   pickFolder: async () => null,
-  saveProfile: async () => {},
-  deleteProfile: async () => {},
+  saveLibrarySettings: async () => {},
+  saveCopies: async () => {},
+  saveModel: async () => {},
+  deleteModel: async () => {},
   savePreset: async () => {},
   deletePreset: async () => {},
-  saveSecret: async () => {},
+  saveModelKey: async () => {},
   saveKeys: async () => {},
 };
 
@@ -127,5 +130,26 @@ describe("the HTTP API", () => {
     const { app } = setup();
     const request = rate(1, { rating: "no" }, { host: "example.com" });
     expect((await app.request(request)).status).toBe(403);
+  });
+
+  it("refuses copies that give two exports one name", async () => {
+    const { app } = setup();
+    const target = { longestSide: null, quality: 90 };
+    const response = await app.request(
+      new Request("http://localhost:4747/api/copies", {
+        method: "PUT",
+        headers: { host: "localhost:4747" },
+        body: JSON.stringify({
+          exports: [
+            { name: "Web", folder: "/a", ...target },
+            { name: "Web", folder: "/b", ...target },
+          ],
+        }),
+      }),
+    );
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      error: expect.stringContaining("Give each export its own name"),
+    });
   });
 });

@@ -1,10 +1,9 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type {
+  Copies,
   ExportTarget,
   LibrarySummary,
-  Profile,
   Provider,
-  SecretService,
 } from "../shared/api";
 import {
   type Action,
@@ -46,30 +45,25 @@ export function Modal({ title, onClose, children }: ModalProps) {
 
 export interface LibraryForm {
   folder: string;
-  profile: string | null;
+  makesCopies: boolean;
 }
 
 interface LibraryDialogProps {
   initial: LibraryForm;
   isNew: boolean;
-  profiles: Profile[];
   onSave: (form: LibraryForm) => Promise<void>;
-  onEditProfile: (profile: Profile | null) => void;
   onClose: () => void;
 }
 
 export function LibraryDialog({
   initial,
   isNew,
-  profiles,
   onSave,
-  onEditProfile,
   onClose,
 }: LibraryDialogProps) {
   const [form, setForm] = useState(initial);
   const [problem, setProblem] = useState<string | null>(null);
   const name = form.folder.split("/").filter(Boolean).at(-1) ?? "";
-  const profile = profiles.find(({ name }) => name === form.profile) ?? null;
 
   const choose = async () => {
     try {
@@ -105,27 +99,20 @@ export function LibraryDialog({
             )}
           </span>
         </label>
-        <label>
-          <span>Profile</span>
-          <span className="row">
-            <select
-              value={form.profile ?? ""}
-              onChange={(event) =>
-                setForm({ ...form, profile: event.target.value || null })
-              }
-            >
-              <option value="">No profile: nothing leaves this computer</option>
-              {profiles.map((option) => (
-                <option key={option.name} value={option.name}>
-                  {option.name}
-                </option>
-              ))}
-            </select>
-            <button type="button" onClick={() => onEditProfile(profile)}>
-              {profile ? "Edit" : "New"}
-            </button>
-          </span>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={form.makesCopies}
+            onChange={(event) =>
+              setForm({ ...form, makesCopies: event.target.checked })
+            }
+          />
+          <span>Make copies</span>
         </label>
+        <small>
+          Copies go to the second disk and the exports set up in Copies
+          settings.
+        </small>
         {problem && <p role="alert">{problem}</p>}
         <div className="actions">
           <button type="button" onClick={onClose}>
@@ -140,13 +127,19 @@ export function LibraryDialog({
   );
 }
 
-export type SecretChanges = Partial<Record<SecretService, string | null>>;
+interface CopiesDialogProps {
+  initial: Copies;
+  onSave: (copies: Copies) => Promise<void>;
+  onClose: () => void;
+}
 
-interface ProfileDialogProps {
-  initial: Profile | null;
-  storedSecrets: SecretService[];
-  onSave: (profile: Profile, secrets: SecretChanges) => Promise<void>;
-  onDelete: (name: string) => Promise<void>;
+interface ModelDialogProps {
+  initial: Provider | null;
+  keyStored: boolean;
+  onSave: (
+    model: Provider | null,
+    key: string | null | undefined,
+  ) => Promise<void>;
   onClose: () => void;
 }
 
@@ -264,48 +257,17 @@ function ExportTargetsField({
       <small>
         Picked photos are rendered with their edits into a folder per library
         inside each export's folder, named by capture time. Export in Files
-        keeps them up to date. Point an export at a synced folder or an rclone
-        mount to send it on.
+        keeps them up to date. Point an export at a folder that Syncthing or
+        rclone keeps in step to send it on.
       </small>
     </fieldset>
   );
 }
 
-export function ProfileDialog({
-  initial,
-  storedSecrets,
-  onSave,
-  onDelete,
-  onClose,
-}: ProfileDialogProps) {
-  const [name, setName] = useState(initial?.name ?? "");
-  const [mirror, setMirror] = useState(initial?.mirror ?? "");
-  const [exports, setExports] = useState<ExportTarget[]>(
-    initial?.exports ?? [],
-  );
-  const [remote, setRemote] = useState(initial?.backup?.remote ?? "");
-  const [bandwidth, setBandwidth] = useState(initial?.backup?.bandwidth ?? "");
-  const initialProvider = providerOf(initial);
-  const [providerType, setProviderType] = useState<ProviderType>(
-    initialProvider?.type ?? "none",
-  );
-  const [model, setModel] = useState(initialProvider?.model ?? "");
-  const [baseUrl, setBaseUrl] = useState(
-    initialProvider?.type === "openai-compatible"
-      ? initialProvider.baseUrl
-      : "",
-  );
-  const [modelKey, setModelKey] = useState(
-    initialProvider?.keyCommand?.join(" ") ?? "",
-  );
-  const [secrets, setSecrets] = useState<SecretChanges>({});
+export function CopiesDialog({ initial, onSave, onClose }: CopiesDialogProps) {
+  const [mirror, setMirror] = useState(initial.mirror ?? "");
+  const [exports, setExports] = useState<ExportTarget[]>(initial.exports);
   const [problem, setProblem] = useState<string | null>(null);
-  const secretField = (service: SecretService) => ({
-    stored: storedSecrets.includes(service),
-    value: secrets[service],
-    onChange: (value: string | null | undefined) =>
-      setSecrets((changes) => ({ ...changes, [service]: value })),
-  });
 
   const chooseMirror = async () => {
     try {
@@ -321,46 +283,17 @@ export function ProfileDialog({
       setProblem("Choose a folder for each export.");
       return;
     }
-    const modelCommand = words(modelKey);
-    const provider: Provider | null =
-      providerType === "anthropic"
-        ? {
-            type: "anthropic",
-            model: model.trim(),
-            ...(modelCommand ? { keyCommand: modelCommand } : {}),
-          }
-        : providerType === "openai-compatible"
-          ? {
-              type: "openai-compatible",
-              baseUrl: baseUrl.trim(),
-              model: model.trim(),
-              ...(modelCommand ? { keyCommand: modelCommand } : {}),
-            }
-          : null;
-    const profile: Profile = {
-      name: name.trim(),
+    onSave({
       ...(mirror ? { mirror } : {}),
-      ...(exports.length > 0
-        ? {
-            exports: exports.map((target) => ({
-              ...target,
-              name: target.name.trim(),
-            })),
-          }
-        : {}),
-      ...(remote
-        ? { backup: { remote, ...(bandwidth ? { bandwidth } : {}) } }
-        : {}),
-      ...(provider ? { provider } : {}),
-    };
-    onSave(profile, secrets).catch((error) => setProblem(messageOf(error)));
+      exports: exports.map((target) => ({
+        ...target,
+        name: target.name.trim(),
+      })),
+    }).catch((error) => setProblem(messageOf(error)));
   };
 
   return (
-    <Modal
-      title={initial ? `Profile ${initial.name}` : "New profile"}
-      onClose={onClose}
-    >
+    <Modal title="Copies" onClose={onClose}>
       <form
         className="fields"
         onSubmit={(event) => {
@@ -368,15 +301,6 @@ export function ProfileDialog({
           save();
         }}
       >
-        <label>
-          <span>Name</span>
-          <input
-            value={name}
-            disabled={initial !== null}
-            onChange={(event) => setName(event.target.value)}
-            placeholder="Travel"
-          />
-        </label>
         <fieldset>
           <legend>Second disk</legend>
           <span className="row">
@@ -399,98 +323,132 @@ export function ProfileDialog({
           onChange={setExports}
           onProblem={setProblem}
         />
-        <fieldset>
-          <legend>Backup</legend>
-          <label>
-            <span>rclone remote</span>
-            <input
-              value={remote}
-              onChange={(event) => setRemote(event.target.value)}
-              placeholder="pcloud:Pictures"
-            />
-          </label>
-          <label>
-            <span>Bandwidth</span>
-            <input
-              value={bandwidth}
-              onChange={(event) => setBandwidth(event.target.value)}
-              placeholder="1M"
-            />
-          </label>
-        </fieldset>
-        <fieldset>
-          <legend>Model</legend>
-          <label>
-            <span>Provider</span>
-            <select
-              value={providerType}
-              onChange={(event) =>
-                setProviderType(event.target.value as ProviderType)
-              }
-            >
-              <option value="none">None</option>
-              <option value="anthropic">Anthropic</option>
-              <option value="openai-compatible">OpenAI-compatible</option>
-            </select>
-          </label>
-          {providerType === "openai-compatible" && (
-            <label>
-              <span>Address</span>
-              <input
-                value={baseUrl}
-                onChange={(event) => setBaseUrl(event.target.value)}
-                placeholder="http://localhost:11434/v1"
-              />
-            </label>
-          )}
-          {providerType !== "none" && (
-            <>
-              <label>
-                <span>Model</span>
-                <input
-                  value={model}
-                  onChange={(event) => setModel(event.target.value)}
-                  placeholder={
-                    providerType === "anthropic"
-                      ? "claude-haiku-5-5"
-                      : "qwen2.5vl:3b"
-                  }
-                />
-              </label>
-              <SecretField {...secretField("model")} />
-              <label>
-                <span>
-                  Or a command that prints the key
-                  {providerType === "openai-compatible" && ", if it needs one"}
-                </span>
-                <input
-                  value={modelKey}
-                  onChange={(event) => setModelKey(event.target.value)}
-                  placeholder="rbw get anthropic"
-                />
-              </label>
-            </>
-          )}
-        </fieldset>
+        <small>
+          Libraries that make copies use these. Turn that off for a library in
+          its settings.
+        </small>
         {problem && <p role="alert">{problem}</p>}
         <div className="actions">
-          {initial && (
-            <button
-              type="button"
-              className="danger"
-              onClick={() =>
-                onDelete(initial.name).catch((error) =>
-                  setProblem(messageOf(error)),
-                )
-              }
-            >
-              Delete
-            </button>
-          )}
           <button type="button" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className="primary" disabled={!name.trim()}>
+          <button type="submit" className="primary">
+            Save
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+export function ModelDialog({
+  initial,
+  keyStored,
+  onSave,
+  onClose,
+}: ModelDialogProps) {
+  const [providerType, setProviderType] = useState<ProviderType>(
+    initial?.type ?? "none",
+  );
+  const [model, setModel] = useState(initial?.model ?? "");
+  const [baseUrl, setBaseUrl] = useState(
+    initial?.type === "openai-compatible" ? initial.baseUrl : "",
+  );
+  const [keyCommand, setKeyCommand] = useState(
+    initial?.keyCommand?.join(" ") ?? "",
+  );
+  const [key, setKey] = useState<string | null | undefined>(undefined);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const save = () => {
+    const command = words(keyCommand);
+    const provider: Provider | null =
+      providerType === "anthropic"
+        ? {
+            type: "anthropic",
+            model: model.trim(),
+            ...(command ? { keyCommand: command } : {}),
+          }
+        : providerType === "openai-compatible"
+          ? {
+              type: "openai-compatible",
+              baseUrl: baseUrl.trim(),
+              model: model.trim(),
+              ...(command ? { keyCommand: command } : {}),
+            }
+          : null;
+    onSave(provider, key).catch((error) => setProblem(messageOf(error)));
+  };
+
+  return (
+    <Modal title="Model" onClose={onClose}>
+      <form
+        className="fields"
+        onSubmit={(event) => {
+          event.preventDefault();
+          save();
+        }}
+      >
+        <label>
+          <span>Provider</span>
+          <select
+            value={providerType}
+            onChange={(event) =>
+              setProviderType(event.target.value as ProviderType)
+            }
+          >
+            <option value="none">None</option>
+            <option value="anthropic">Anthropic</option>
+            <option value="openai-compatible">OpenAI-compatible</option>
+          </select>
+        </label>
+        {providerType === "openai-compatible" && (
+          <label>
+            <span>Address</span>
+            <input
+              value={baseUrl}
+              onChange={(event) => setBaseUrl(event.target.value)}
+              placeholder="http://localhost:11434/v1"
+            />
+          </label>
+        )}
+        {providerType !== "none" && (
+          <>
+            <label>
+              <span>Model</span>
+              <input
+                value={model}
+                onChange={(event) => setModel(event.target.value)}
+                placeholder={
+                  providerType === "anthropic"
+                    ? "claude-haiku-5-5"
+                    : "qwen2.5vl:3b"
+                }
+              />
+            </label>
+            <SecretField stored={keyStored} value={key} onChange={setKey} />
+            <label>
+              <span>
+                Or a command that prints the key
+                {providerType === "openai-compatible" && ", if it needs one"}
+              </span>
+              <input
+                value={keyCommand}
+                onChange={(event) => setKeyCommand(event.target.value)}
+                placeholder="rbw get anthropic"
+              />
+            </label>
+          </>
+        )}
+        <small>
+          Every library uses this model. It is asked only when you start it.
+        </small>
+        {problem && <p role="alert">{problem}</p>}
+        <div className="actions">
+          <button type="button" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className="primary">
             Save
           </button>
         </div>
@@ -594,7 +552,9 @@ export function LibraryList({
           >
             <strong>{library.name}</strong>
             <small className="mono">{library.folder}</small>
-            <small>{library.profile ?? "No profile"}</small>
+            <small>
+              {library.makesCopies ? "Makes copies" : "Makes no copies"}
+            </small>
           </button>
         </li>
       ))}
@@ -613,18 +573,6 @@ export function messageOf(error: unknown): string {
 }
 
 type ProviderType = Provider["type"] | "none";
-
-function providerOf(profile: Profile | null): Provider | null {
-  if (profile?.provider) return profile.provider;
-  if (profile?.claude) {
-    return {
-      type: "anthropic",
-      model: "claude-opus-5-5",
-      keyCommand: profile.claude.keyCommand,
-    };
-  }
-  return null;
-}
 
 export function AskDialog({
   model,

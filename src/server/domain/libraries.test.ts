@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type {
-  LibrarySettings,
-  Profile,
-  SecretService,
-} from "../../shared/api.js";
+import type { LibrarySettings } from "../../shared/api.js";
 import {
   Libraries,
   LibraryBusy,
@@ -16,7 +12,7 @@ import type { ResolvedSettings } from "./settings.js";
 
 class FakeStore implements SettingsStore {
   system: SystemSettings = {
-    profiles: [],
+    copies: { exports: [] },
     presets: [],
     libraries: [],
     lastLibrary: null,
@@ -33,7 +29,7 @@ class FakeStore implements SettingsStore {
   }
 
   async readLibrary(folder: string) {
-    return this.libraries.get(folder) ?? {};
+    return this.libraries.get(folder) ?? { makesCopies: true };
   }
 
   async writeLibrary(folder: string, settings: LibrarySettings) {
@@ -42,18 +38,18 @@ class FakeStore implements SettingsStore {
 }
 
 class FakeSecrets implements SecretStore {
-  readonly stored = new Map<string, string>();
-  async read(profile: string, service: SecretService) {
-    return this.stored.get(`${profile}/${service}`) ?? null;
+  stored: string | null = null;
+  async read() {
+    return this.stored;
   }
-  async has(profile: string, service: SecretService) {
-    return this.stored.has(`${profile}/${service}`);
+  async has() {
+    return this.stored !== null;
   }
-  async save(profile: string, service: SecretService, secret: string) {
-    this.stored.set(`${profile}/${service}`, secret);
+  async save(secret: string) {
+    this.stored = secret;
   }
-  async remove(profile: string, service: SecretService) {
-    this.stored.delete(`${profile}/${service}`);
+  async remove() {
+    this.stored = null;
   }
 }
 
@@ -75,8 +71,6 @@ class FakeSession implements Session {
   }
 }
 
-const travel: Profile = { name: "Travel", mirror: "/media/T7" };
-
 function setup() {
   const store = new FakeStore();
   const secrets = new FakeSecrets();
@@ -93,18 +87,24 @@ function setup() {
   return { store, secrets, opened, libraries };
 }
 
-const japan = { folder: "/photos/Japan", profile: null };
+const japan = { folder: "/photos/Japan", makesCopies: false };
 
 describe("Libraries", () => {
-  it("lists which keys of a profile are in the keyring and forgets them with it", async () => {
+  it("keeps one model and one key for every library, and forgets the key with the model", async () => {
     const { secrets, libraries } = setup();
-    await libraries.saveProfile(travel);
-    await libraries.saveSecret("Travel", "model", "sk-test");
-    expect((await libraries.view()).storedSecrets).toEqual({
-      Travel: ["model"],
+    const model = { type: "anthropic" as const, model: "claude-haiku-5-5" };
+    await libraries.saveModel(model);
+    await libraries.saveModelKey("sk-test");
+    expect(await libraries.view()).toMatchObject({
+      model,
+      modelKeyStored: true,
     });
-    await libraries.deleteProfile("Travel");
-    expect(secrets.stored.size).toBe(0);
+    await libraries.deleteModel();
+    expect(secrets.stored).toBeNull();
+    expect(await libraries.view()).toMatchObject({
+      model: null,
+      modelKeyStored: false,
+    });
   });
 
   it("remembers opened libraries and reopens the last one", async () => {
@@ -136,27 +136,41 @@ describe("Libraries", () => {
 
   it("restarts a library whose settings changed", async () => {
     const { store, opened, libraries } = setup();
-    store.system.profiles = [travel];
+    store.system.copies = { mirror: "/media/T7", exports: [] };
     await libraries.open(japan);
-    await libraries.open({ ...japan, profile: "Travel" });
+    await libraries.saveLibrarySettings({ ...japan, makesCopies: true });
     expect(opened[0]?.stopped).toBe(true);
     expect(libraries.current()?.settings.mirror).toBe("/media/T7/Japan");
   });
 
+  it("restarts the open library when the copies or the model change", async () => {
+    const { opened, libraries } = setup();
+    await libraries.open({ ...japan, makesCopies: true });
+    await libraries.saveCopies({ mirror: "/media/T7", exports: [] });
+    expect(libraries.current()?.settings.mirror).toBe("/media/T7/Japan");
+    const model = { type: "anthropic" as const, model: "claude-haiku-5-5" };
+    await libraries.saveModel(model);
+    expect(libraries.current()?.settings.provider).toEqual(model);
+    expect(opened).toHaveLength(3);
+  });
+
+  it("lists whether each library makes copies", async () => {
+    const { libraries } = setup();
+    await libraries.open(japan);
+    await libraries.open({ folder: "/photos/India", makesCopies: true });
+    expect((await libraries.view()).libraries).toMatchObject([
+      { name: "Japan", makesCopies: false },
+      { name: "India", makesCopies: true },
+    ]);
+  });
+
   it("refuses to change the settings of a library that is copying", async () => {
     const { store, opened, libraries } = setup();
-    store.system.profiles = [travel];
+    store.system.copies = { mirror: "/media/T7", exports: [] };
     await libraries.open(japan);
     if (opened[0]) opened[0].busy = true;
     await expect(
-      libraries.open({ ...japan, profile: "Travel" }),
+      libraries.saveLibrarySettings({ ...japan, makesCopies: true }),
     ).rejects.toBeInstanceOf(LibraryBusy);
-  });
-
-  it("refuses a profile that does not exist", async () => {
-    const { libraries } = setup();
-    await expect(
-      libraries.open({ ...japan, profile: "Travel" }),
-    ).rejects.toThrow("no profile named Travel");
   });
 });

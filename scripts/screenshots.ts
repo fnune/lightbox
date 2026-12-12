@@ -294,25 +294,22 @@ async function startApp(workspace: string) {
   await mkdir(join(exports, "Full"), { recursive: true });
   await mkdir(join(exports, "Web"), { recursive: true });
   await writeSystemSettings(systemSettingsPath(), {
-    profiles: [
-      {
-        name: "Home",
-        exports: [
-          {
-            name: "Full",
-            folder: join(exports, "Full"),
-            longestSide: null,
-            quality: 95,
-          },
-          {
-            name: "Web",
-            folder: join(exports, "Web"),
-            longestSide: 2048,
-            quality: 85,
-          },
-        ],
-      },
-    ],
+    copies: {
+      exports: [
+        {
+          name: "Full",
+          folder: join(exports, "Full"),
+          longestSide: null,
+          quality: 95,
+        },
+        {
+          name: "Web",
+          folder: join(exports, "Web"),
+          longestSide: 2048,
+          quality: 85,
+        },
+      ],
+    },
     libraries: [],
     lastLibrary: null,
     keys: {},
@@ -335,7 +332,7 @@ async function startApp(workspace: string) {
   });
   await lightbox.libraries.open({
     folder: library,
-    profile: "Home",
+    makesCopies: true,
   });
   return lightbox;
 }

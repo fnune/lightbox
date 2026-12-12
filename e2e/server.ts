@@ -4,7 +4,6 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { SecretService } from "../src/shared/api.js";
 import { writeCard } from "./card.js";
 import {
   fakeEdit,
@@ -80,33 +79,28 @@ await new Promise<void>((resolve) => model.listen(0, "127.0.0.2", resolve));
 const modelAddress = `http://127.0.0.2:${(model.address() as AddressInfo).port}`;
 
 await writeSystemSettings(systemSettingsPath(), {
-  profiles: [
-    {
-      name: "Remote",
-      provider: {
-        type: "openai-compatible",
-        baseUrl: `${modelAddress}/v1`,
-        model: fakeModel,
+  copies: {
+    exports: [
+      {
+        name: "Web",
+        folder: join(workspace, "exports"),
+        longestSide: 1600,
+        quality: 85,
       },
-      exports: [
-        {
-          name: "Web",
-          folder: join(workspace, "exports"),
-          longestSide: 1600,
-          quality: 85,
-        },
-      ],
-    },
-  ],
+    ],
+  },
+  model: {
+    type: "openai-compatible",
+    baseUrl: `${modelAddress}/v1`,
+    model: fakeModel,
+  },
   libraries: [],
   lastLibrary: null,
   keys: {},
   presets: [],
 });
 
-const secrets = new Map<string, string>();
-const key = (profile: string, service: SecretService) =>
-  `${profile}/${service}`;
+let storedKey: string | null = null;
 
 const root = (path: string) =>
   fileURLToPath(new URL(`../${path}`, import.meta.url));
@@ -114,14 +108,13 @@ const root = (path: string) =>
 const lightbox = await startLightbox({
   port: 0,
   secrets: {
-    read: async (profile, service) =>
-      secrets.get(key(profile, service)) ?? null,
-    has: async (profile, service) => secrets.has(key(profile, service)),
-    save: async (profile, service, secret) => {
-      secrets.set(key(profile, service), secret);
+    read: async () => storedKey,
+    has: async () => storedKey !== null,
+    save: async (secret) => {
+      storedKey = secret;
     },
-    remove: async (profile, service) => {
-      secrets.delete(key(profile, service));
+    remove: async () => {
+      storedKey = null;
     },
   },
   webRoot: root("dist/web"),
@@ -130,7 +123,7 @@ const lightbox = await startLightbox({
 });
 await lightbox.libraries.open({
   folder: library,
-  profile: "Remote",
+  makesCopies: true,
 });
 
 console.log(

@@ -1,6 +1,6 @@
 # Lightbox
 
-Lightbox imports photos from a camera card, groups the bursts, helps you pick the keepers with the keyboard, edits them lightly, backs them up and exports them to folders, ready for a synced folder, a photo server or the web. It runs on your computer, and everything but backup works offline.
+Lightbox imports photos from a camera card, groups the bursts, helps you pick the keepers with the keyboard, edits them lightly, copies them to a second disk and exports them to folders, ready for a synced folder, a photo server or the web. It runs on your computer, and everything but a hosted model works offline.
 
 ![The grid: bursts sit in one box with the auto-pick first](docs/screenshots/grid.jpg)
 
@@ -9,8 +9,8 @@ Lightbox imports photos from a camera card, groups the bursts, helps you pick th
 - Imports every file on a card into a folder per day, reads each copy back and compares it by SHA-256. A card can be imported again at any time; files already imported are skipped. Lightbox never writes to or deletes from the card.
 - Measures faces, sharpness, shake, noise and clipping on this computer, groups bursts, and suggests the best frame of each group. See [measurements](docs/measurements.md).
 - Compares a group side by side, each frame with its largest face enlarged.
-- Gives every photo a light automatic edit that you can change, straighten and crop, one photo at a time or a selection at once, with presets. Edits never change the imported files. Videos and photos with only a RAW are shown, rated and backed up, but not edited or exported.
-- Copies the library to a second disk and an rclone remote, and exports the picks with their edits to folders at the sizes you choose.
+- Gives every photo a light automatic edit that you can change, straighten and crop, one photo at a time or a selection at once, with presets. Edits never change the imported files. Videos and photos with only a RAW are shown, rated and copied, but not edited or exported.
+- Copies the library to a second disk, and exports the picks with their edits to folders at the sizes you choose.
 - Optionally asks a model, on this computer or hosted, to choose between frames that are hard to tell apart, and lets you talk an edit over with it in the editor: it moves the sliders, and nothing is kept until you save.
 
 ![Compare: the frames of a group side by side, faces enlarged](docs/screenshots/compare.jpg)
@@ -48,7 +48,7 @@ Change them in Keys, in the library menu.
 
 ## Settings
 
-Profiles hold what libraries share: a second disk, exports, an rclone remote and a model. Keys go to the desktop keyring. See [settings](docs/settings.md).
+Copies (a second disk and exports) and the model are set once for every library, and each library has a Make copies switch. The model key goes to the desktop keyring. See [settings](docs/settings.md).
 
 ## Development
 

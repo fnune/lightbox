@@ -195,7 +195,6 @@ const baseStatus: LibraryStatus = {
   mirrorProblem: null,
   mirrorWaiting: 0,
   activeImport: null,
-  backup: null,
   exporting: null,
   exportingOnce: null,
   refining: null,
@@ -879,7 +878,7 @@ export function Showcase() {
                 done: 0,
                 total: 7,
                 problem:
-                  "claude-haiku-5-5 did not answer for 7 of 7 groups: The profile has no Anthropic key. Enter it in the profile",
+                  "claude-haiku-5-5 did not answer for 7 of 7 groups: There is no Anthropic key. Enter it in Model settings",
                 waiting: 7,
                 model: "claude-haiku-5-5",
                 isLocal: false,

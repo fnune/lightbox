@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Files } from "./importer.js";
 import {
-  type Backup,
-  backupDestination,
   type CopyRecords,
-  fillBackup,
   fillMirror,
   mirrorDestination,
   type StoredFile,
@@ -78,50 +75,5 @@ describe("second disk", () => {
     await fillMirror("/library", "/disk/library", files, records);
     await fillMirror("/library", "/disk/library", files, records);
     expect(copied).toHaveLength(1);
-  });
-});
-
-describe("backup", () => {
-  it("sends files in batches and counts each batch once rclone finished it", async () => {
-    const records = new FakeRecords(
-      Array.from({ length: 12 }, (_, index) => stored(index + 1)),
-    );
-    const batches: string[][] = [];
-    const backup: Backup = {
-      copy: async (paths) => {
-        batches.push(paths);
-      },
-    };
-    const reports: [number, number][] = [];
-    await fillBackup(backup, records, (done, total) =>
-      reports.push([done, total]),
-    );
-    expect(batches.map((batch) => batch.length)).toEqual([10, 2]);
-    expect(records.filesWithoutCopy(backupDestination)).toEqual([]);
-    expect(reports.at(-1)).toEqual([12, 12]);
-  });
-
-  it("leaves a failed batch to send again", async () => {
-    const records = new FakeRecords(
-      Array.from({ length: 12 }, (_, index) => stored(index + 1)),
-    );
-    let calls = 0;
-    const backup: Backup = {
-      copy: async () => {
-        calls += 1;
-        if (calls === 2) throw new Error("pCloud is unreachable");
-      },
-    };
-    await expect(fillBackup(backup, records, () => {})).rejects.toThrow(
-      "unreachable",
-    );
-    expect(records.filesWithoutCopy(backupDestination)).toHaveLength(2);
-  });
-
-  it("keeps the second disk and the backup apart", async () => {
-    const records = new FakeRecords([stored(1)]);
-    const { files } = copier();
-    await fillMirror("/library", "/disk/library", files, records);
-    expect(records.filesWithoutCopy(backupDestination)).toEqual([stored(1)]);
   });
 });

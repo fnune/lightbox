@@ -35,7 +35,7 @@ export function visionModel(
         ? secretFrom(provider.keyCommand)
         : storedSecret(
             storedKey,
-            "The profile has no Anthropic key. Enter it in the profile",
+            "There is no Anthropic key. Enter it in Model settings",
           ),
     );
   }

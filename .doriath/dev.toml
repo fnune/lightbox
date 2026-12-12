@@ -1,4 +1,4 @@
-description = "lightbox: pnpm, Node server, Vite and React frontend, exiftool and rclone"
+description = "lightbox: pnpm, Node server, Vite and React frontend and exiftool"
 modules = ["vcs-readwrite", "docs", "nix", "nix-daemon", "node"]
 
 [[caches]]

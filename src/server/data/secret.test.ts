@@ -22,8 +22,8 @@ describe("secretFrom", () => {
 describe("storedSecret", () => {
   it("says what is missing when nothing is stored", async () => {
     await expect(
-      storedSecret(async () => null, "Enter the key in the profile")(),
-    ).rejects.toThrow("Enter the key in the profile");
+      storedSecret(async () => null, "Enter the key in Model settings")(),
+    ).rejects.toThrow("Enter the key in Model settings");
     expect(await storedSecret(async () => "key", "missing")()).toBe("key");
   });
 });

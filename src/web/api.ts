@@ -1,9 +1,11 @@
 import type {
+  Copies,
   EditChat,
   EditChatAnswer,
   EditRequest,
   EditsRequest,
   LibrariesView,
+  LibrarySettingsRequest,
   LibraryStatus,
   OneOffExportRequest,
   OpenLibraryRequest,
@@ -11,10 +13,9 @@ import type {
   PhotoEdit,
   PhotoView,
   Preset,
-  Profile,
+  Provider,
   Rating,
   RatingsRequest,
-  SecretService,
 } from "../shared/api";
 import type { Edit } from "../shared/edit";
 import type { KeyBindings } from "../shared/keys";
@@ -34,22 +35,27 @@ export async function pickFolder(start: string | null): Promise<string | null> {
   return folder;
 }
 
-export async function saveProfile(profile: Profile): Promise<void> {
-  await send("api/profiles", "PUT", profile);
-}
-
-export async function saveSecret(
-  profile: string,
-  service: SecretService,
-  secret: string | null,
+export async function saveLibrarySettings(
+  request: LibrarySettingsRequest,
 ): Promise<void> {
-  const url = `api/profiles/${encodeURIComponent(profile)}/secrets/${service}`;
-  if (secret === null) await send(url, "DELETE");
-  else await send(url, "PUT", { secret });
+  await send("api/libraries/settings", "PUT", request);
 }
 
-export async function deleteProfile(name: string): Promise<void> {
-  await send(`api/profiles/${encodeURIComponent(name)}`, "DELETE");
+export async function saveCopies(copies: Copies): Promise<void> {
+  await send("api/copies", "PUT", copies);
+}
+
+export async function saveModel(model: Provider): Promise<void> {
+  await send("api/model", "PUT", model);
+}
+
+export async function deleteModel(): Promise<void> {
+  await send("api/model", "DELETE");
+}
+
+export async function saveModelKey(secret: string | null): Promise<void> {
+  if (secret === null) await send("api/model/key", "DELETE");
+  else await send("api/model/key", "PUT", { secret });
 }
 
 export async function saveKeys(keys: KeyBindings): Promise<void> {

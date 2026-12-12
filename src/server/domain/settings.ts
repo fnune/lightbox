@@ -1,11 +1,8 @@
 import { basename, join } from "node:path";
-import type { LibrarySettings, Profile, Provider } from "../../shared/api.js";
-
-export const legacyClaudeModel = "claude-opus-5-5";
+import type { Copies, LibrarySettings, Provider } from "../../shared/api.js";
 
 export interface ResolvedSettings {
   name: string;
-  profile: string | null;
   mirror: string | null;
   exports: {
     name: string;
@@ -14,8 +11,12 @@ export interface ResolvedSettings {
     longestSide: number | null;
     quality: number;
   }[];
-  backup: { remote: string; bandwidth: string | undefined } | null;
   provider: Provider | null;
+}
+
+export interface GlobalSettings {
+  copies: Copies;
+  model?: Provider | undefined;
 }
 
 export function libraryName(folder: string): string {
@@ -25,40 +26,21 @@ export function libraryName(folder: string): string {
 export function resolveSettings(
   folder: string,
   library: LibrarySettings,
-  profiles: Profile[],
+  { copies, model }: GlobalSettings,
 ): ResolvedSettings {
   const name = libraryName(folder);
-  const profile = profiles.find(({ name }) => name === library.profile) ?? null;
-  const backup = profile?.backup;
+  const target = library.makesCopies ? copies : { exports: [] };
+  const mirror = "mirror" in target ? target.mirror : undefined;
   return {
     name,
-    profile: profile?.name ?? null,
-    mirror: profile?.mirror ? join(profile.mirror, name) : null,
-    exports: (profile?.exports ?? []).map((target) => ({
-      name: target.name,
-      root: target.folder,
-      folder: join(target.folder, name),
-      longestSide: target.longestSide,
-      quality: target.quality,
+    mirror: mirror ? join(mirror, name) : null,
+    exports: target.exports.map((exportTarget) => ({
+      name: exportTarget.name,
+      root: exportTarget.folder,
+      folder: join(exportTarget.folder, name),
+      longestSide: exportTarget.longestSide,
+      quality: exportTarget.quality,
     })),
-    backup: backup
-      ? {
-          remote: `${backup.remote.replace(/\/+$/, "")}/${name}`,
-          bandwidth: backup.bandwidth,
-        }
-      : null,
-    provider: providerOf(profile),
+    provider: model ?? null,
   };
-}
-
-function providerOf(profile: Profile | null): Provider | null {
-  if (profile?.provider) return profile.provider;
-  if (profile?.claude) {
-    return {
-      type: "anthropic",
-      model: legacyClaudeModel,
-      keyCommand: profile.claude.keyCommand,
-    };
-  }
-  return null;
 }
