@@ -75,7 +75,7 @@ Selecta and Picturesque write XMP sidecars that darktable and digiKam read.
 
 Excluded for lacking Linux: Lightroom, Photo Mechanic, Aftershoot, Narrative Select, Excire Foto, FrameCull, and FilterPixel (also vendor-hosted AI). DaVinci Resolve runs on Linux but has no BYO AI.
 
-## Where Lightbox stands alone
+## Unique to Lightbox
 
 - One step from card to Immich, with verified copies, mirror and cloud backup running on their own.
 - Three ratings that map onto Immich, and re-publishing that replaces the old version.

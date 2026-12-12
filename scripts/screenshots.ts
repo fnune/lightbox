@@ -334,12 +334,30 @@ async function shoot(page: Page, name: string) {
   });
 }
 
+async function interFonts(workspace: string): Promise<string> {
+  const fonts = process.env.LIGHTBOX_SCREENSHOT_FONTS;
+  if (!fonts) throw new Error("Run this in nix develop, which provides Inter.");
+  const path = join(workspace, "fonts.conf");
+  await writeFile(
+    path,
+    `<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<fontconfig>
+  <dir>${fonts}</dir>
+  <include ignore_missing="yes">/etc/fonts/fonts.conf</include>
+</fontconfig>
+`,
+  );
+  return path;
+}
+
 const workspace = await mkdtemp(join(tmpdir(), "lightbox-screenshots-"));
 await mkdir(join(homedir(), ".cache", "lightbox-screenshots"), {
   recursive: true,
 });
 await mkdir(root("docs/screenshots"), { recursive: true });
 const lightbox = await startApp(workspace);
+process.env.FONTCONFIG_FILE = await interFonts(workspace);
 const browser = await chromium.launch();
 try {
   const photos = await measured(lightbox.address);
@@ -361,6 +379,9 @@ try {
     viewport: { width: 1440, height: 900 },
   });
   await page.goto(lightbox.address);
+  await page.addStyleTag({
+    content: ":root { font-family: Inter, system-ui, sans-serif; }",
+  });
   await page.getByRole("button", { name: "All", exact: false }).last().click();
   await page.keyboard.press("g");
   await page.locator(`[data-photo="${named(8).id}"]`).click();

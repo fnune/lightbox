@@ -4,7 +4,7 @@ Lightbox imports photos from a camera card, groups the bursts, helps you pick th
 
 ![The grid: bursts sit in one box with the auto-pick first](docs/screenshots/grid.jpg)
 
-## What it does
+## Features
 
 - Imports every file on a card into a folder per day, reads each copy back and compares it by SHA-256. A card can be imported again at any time; files already imported are skipped. Lightbox never writes to or deletes from the card.
 - Measures faces, sharpness, shake, noise and clipping on this computer, groups bursts, and suggests the best frame of each group. See [measurements](docs/measurements.md).
