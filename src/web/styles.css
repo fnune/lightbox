@@ -2098,3 +2098,8 @@ kbd.shortcut {
     border-style: dashed;
   }
 }
+
+.editor > aside {
+  background: var(--background);
+  border-left: var(--border);
+}
