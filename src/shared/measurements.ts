@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const measurementVersion = 3;
+export const measurementVersion = 4;
 
 const point = z.tuple([z.number(), z.number()]);
 

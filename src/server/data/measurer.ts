@@ -77,7 +77,7 @@ function largest(faces: Face[]): Face | undefined {
 
 export function createMeasurer(
   libraryRoot: string,
-  faceDetector: Promise<FaceDetector | null>,
+  faceDetector: Promise<FaceDetector>,
 ): Measurer {
   return {
     async measure(jpegPath): Promise<Measurement> {
@@ -87,9 +87,11 @@ export function createMeasurer(
         exiftoolFocusPoint(path).catch(() => null),
         faceDetector,
       ]);
-      const detected = detector
-        ? await detector.detect(rgb, luminance.width, luminance.height)
-        : [];
+      const detected = await detector.detect(
+        rgb,
+        luminance.width,
+        luminance.height,
+      );
       const faces = detected.map((face) => ({
         ...face,
         sharpness: laplacianVariance(luminance, faceRegion(luminance, face)),

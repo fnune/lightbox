@@ -61,9 +61,9 @@ const faceModel = fileURLToPath(
     import.meta.url,
   ),
 );
-const faceDetector = loadFaceDetector(faceModel).catch((error: unknown) => {
-  console.error("Photos are measured without faces", error);
-  return null;
+const faceDetector = loadFaceDetector(faceModel);
+faceDetector.catch((error: unknown) => {
+  console.error("Photos cannot be measured", error);
 });
 
 const app = createApp({

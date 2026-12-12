@@ -72,7 +72,6 @@ stdenv.mkDerivation (finalAttrs: {
     mkdir -p $app
     rm -rf node_modules
     pnpm install --prod --offline --frozen-lockfile --ignore-scripts
-    cp -r models dist/
     cp -r package.json dist node_modules $app/
     makeWrapper ${lib.getExe nodejs_22} $out/bin/lightbox \
       --prefix PATH : ${

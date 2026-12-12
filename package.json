@@ -10,7 +10,7 @@
   "scripts": {
     "dev:server": "NODE_OPTIONS=--disable-warning=ExperimentalWarning tsx watch src/server/main.ts",
     "dev:web": "vite",
-    "build": "tsc --project tsconfig.build.json && vite build",
+    "build": "tsc --project tsconfig.build.json && vite build && cp --recursive models dist/",
     "typecheck": "tsc --project tsconfig.server.json --noEmit && tsc --project tsconfig.web.json --noEmit",
     "lint": "biome check .",
     "test": "vitest run"

@@ -33,7 +33,7 @@ export async function openLibrary(
   libraryRoot: string,
   settings: ResolvedSettings,
   openFolder: (path: string) => void,
-  faceDetector: Promise<FaceDetector | null>,
+  faceDetector: Promise<FaceDetector>,
   storedSecret: (service: SecretService) => Promise<string | null>,
 ): Promise<LibrarySession> {
   const stateDirectory = join(libraryRoot, ".lightbox");
