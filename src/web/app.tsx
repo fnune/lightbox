@@ -84,6 +84,13 @@ import { Editor, type EditorSave } from "./editor";
 import { type Facets, isFiltered, matchesFacets } from "./facets";
 import { FilterBar } from "./filter-bar";
 import { Grid, verticalNeighbour } from "./grid";
+import {
+  gridSizeLabels,
+  gridSizes,
+  rowHeights,
+  stepSize,
+  useStoredGridSize,
+} from "./grid-size";
 import { type Held, keyInMode, modeFor } from "./keybar";
 import { KeysHelp } from "./keys-help";
 import { placeFrom, searchOf } from "./place";
@@ -376,6 +383,7 @@ function Workspace({
   const [held, setHeld] = useState<Held>({ alt: false, shift: false });
   const [zooming, setZooming] = useState<Zooming>(null);
   const [zoomResets, setZoomResets] = useState(0);
+  const [gridSize, setGridSize] = useStoredGridSize();
   const zoomKey = useRef<string | null>(null);
   const [showsHelp, setShowsHelp] = useState(false);
   const mode = modeFor(held);
@@ -712,6 +720,9 @@ function Workspace({
       if (action === "info") return setShowsInfo((shown) => !shown);
       if (action === "clipping") return setShowsClipping((shown) => !shown);
       if (action === "play") return playOrPause();
+      if (action === "largerPhotos") return setGridSize(stepSize(gridSize, 1));
+      if (action === "smallerPhotos")
+        return setGridSize(stepSize(gridSize, -1));
       if (action === "zoomReset") return setZoomResets((count) => count + 1);
       if (!current) return;
       if (action === "exportOnce") {
@@ -796,6 +807,8 @@ function Workspace({
       shown,
       selection,
       copyEdit,
+      gridSize,
+      setGridSize,
     ],
   );
 
@@ -1007,6 +1020,22 @@ function Workspace({
               {workCaption(work)}
             </span>
           )}
+          {view === "grid" && editing === null && (
+            <fieldset className="segmented grid-sizes" aria-label="Photo size">
+              {gridSizes.map((size) => (
+                <button
+                  key={size}
+                  type="button"
+                  aria-pressed={size === gridSize}
+                  aria-label={gridSizeLabels[size]}
+                  title={gridSizeLabels[size]}
+                  onClick={() => setGridSize(size)}
+                >
+                  <span className={`size-mark ${size}`} />
+                </button>
+              ))}
+            </fieldset>
+          )}
           <fieldset className="segmented" aria-label="View">
             <button
               type="button"
@@ -1096,6 +1125,7 @@ function Workspace({
             empty
           ) : view === "grid" ? (
             <Grid
+              rowHeight={rowHeights[gridSize]}
               sections={sections}
               showsClipping={showsClipping}
               currentId={current?.id ?? null}

@@ -8,6 +8,7 @@ import { Measures } from "./dock";
 import type { Facets } from "./facets";
 import { FilterBar } from "./filter-bar";
 import { Grid, GridCell } from "./grid";
+import { rowHeights } from "./grid-size";
 
 interface Look {
   sky: string;
@@ -430,6 +431,7 @@ function Photos({
   const ordered = orderForGrid(photos);
   return (
     <Grid
+      rowHeight={rowHeights.medium}
       sections={gridSections(ordered, ordered)}
       currentId={currentId}
       onOpen={ignore}

@@ -388,6 +388,41 @@ aside p {
   position: relative;
 }
 
+.grid-sizes {
+  margin-left: auto;
+
+  & + .segmented {
+    margin-left: 0;
+  }
+
+  & button {
+    display: grid;
+    place-items: center;
+    width: 30px;
+  }
+}
+
+.size-mark {
+  display: block;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+
+  &.small {
+    width: 7px;
+    height: 7px;
+  }
+
+  &.medium {
+    width: 10px;
+    height: 10px;
+  }
+
+  &.large {
+    width: 13px;
+    height: 13px;
+  }
+}
+
 .work-caption {
   margin-left: auto;
   color: var(--quiet);
@@ -397,6 +432,10 @@ aside p {
   & + .segmented {
     margin-left: 0;
   }
+}
+
+.work-caption + .grid-sizes {
+  margin-left: 0;
 }
 
 .work-progress {

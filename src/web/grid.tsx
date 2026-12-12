@@ -23,7 +23,6 @@ import {
 } from "./wording";
 
 const spacing = { cellGap: 4, boxGap: 10, boxPadding: 6 };
-const targetHeight = 150;
 const cellHeight = 133;
 const gridPadding = 12;
 
@@ -53,7 +52,9 @@ export function Grid({
   selectedIds = [],
   imageOf = thumbnailUrl,
   showsClipping = false,
+  rowHeight,
 }: {
+  rowHeight: number;
   sections: GridSection[];
   showsClipping?: boolean;
   currentId: number | null;
@@ -84,7 +85,7 @@ export function Grid({
       return { id: member.id, aspect: aspectOf(member), group: key };
     });
   });
-  const rows = width > 0 ? justify(items, width, targetHeight, spacing) : [];
+  const rows = width > 0 ? justify(items, width, rowHeight, spacing) : [];
 
   const shown = new Map<number | null, number>();
 

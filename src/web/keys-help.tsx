@@ -35,7 +35,16 @@ const sections: { title: string; note?: string; actions: Action[] }[] = [
   {
     title: "Views",
     note: "Pressed again, a view key returns to the view before. Enter goes from the grid to compare, when the photo has a group, and to the photo; Escape goes back.",
-    actions: ["grid", "compare", "loupe", "deeper", "back", "info"],
+    actions: [
+      "grid",
+      "compare",
+      "loupe",
+      "deeper",
+      "back",
+      "info",
+      "largerPhotos",
+      "smallerPhotos",
+    ],
   },
   {
     title: "Looking",

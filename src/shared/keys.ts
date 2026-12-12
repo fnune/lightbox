@@ -46,6 +46,8 @@ export const actions = {
   last: { label: "Last photo", keys: ["End"] },
   filterBar: { label: "Filters", keys: ["f", "\\"] },
   grid: { label: "Grid", keys: ["g"] },
+  largerPhotos: { label: "Larger photos in the grid", keys: ["="] },
+  smallerPhotos: { label: "Smaller photos in the grid", keys: ["-"] },
   loupe: { label: "Single photo", keys: ["e"] },
   compare: { label: "Compare the group", keys: ["c"] },
   edit: { label: "Edit", keys: ["d"] },
