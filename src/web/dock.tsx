@@ -3,6 +3,7 @@ import type { PhotoDetails, PhotoView } from "../shared/api";
 import { histogram } from "../shared/exposure";
 import { fetchDetails } from "./api";
 import { compareInGroup, pickOf, ratingLabel } from "./culling";
+import { tilesAround } from "./map-tiles";
 import { Issue } from "./marks";
 import { Shortcut } from "./shortcut";
 import { aperture, modelName, percent, rankLabel, shutter } from "./wording";
@@ -101,30 +102,36 @@ export function Dock({
         <Shortcut action="clipping" />
       </button>
 
-      <dl className="facts">
-        <dt>Name</dt>
-        <dd className="mono">{photo.name}</dd>
-        <dt>Taken</dt>
-        <dd>{photo.takenAt ? formatTime(photo.takenAt) : "Unknown"}</dd>
-        <dt>Rating</dt>
-        <dd>{ratingLabel(photo.rating)}</dd>
-        <dt>Edit</dt>
-        <dd>{describeEdit(photo)}</dd>
-        {details?.camera && (
-          <>
-            <dt>Camera</dt>
-            <dd>{details.camera}</dd>
-          </>
-        )}
-        {details?.lens && (
-          <>
-            <dt>Lens</dt>
-            <dd>{details.lens}</dd>
-          </>
-        )}
-      </dl>
+      <section className="dock-section">
+        <h3>Photo</h3>
+        <dl className="facts">
+          <dt>Name</dt>
+          <dd className="mono">{photo.name}</dd>
+          <dt>Taken</dt>
+          <dd>{photo.takenAt ? formatTime(photo.takenAt) : "Unknown"}</dd>
+          <dt>Rating</dt>
+          <dd>{ratingLabel(photo.rating)}</dd>
+          <dt>Edit</dt>
+          <dd>{describeEdit(photo)}</dd>
+          {details?.camera && (
+            <>
+              <dt>Camera</dt>
+              <dd>{details.camera}</dd>
+            </>
+          )}
+          {details?.lens && (
+            <>
+              <dt>Lens</dt>
+              <dd>{details.lens}</dd>
+            </>
+          )}
+        </dl>
+      </section>
 
-      <Measures photo={photo} members={members} />
+      <section className="dock-section">
+        <h3>Measurements</h3>
+        <Measures photo={photo} members={members} />
+      </section>
       {details && <Location details={details} />}
     </aside>
   );
@@ -152,25 +159,38 @@ function Settings({ details }: { details: PhotoDetails }) {
 function Location({ details }: { details: PhotoDetails }) {
   const { latitude, longitude } = details;
   if (latitude === null || longitude === null) return null;
-  const box = [
-    longitude - 0.02,
-    latitude - 0.01,
-    longitude + 0.02,
-    latitude + 0.01,
-  ];
+  const zoom = 11;
+  const tiles = tilesAround(latitude, longitude, zoom, { x: 256, y: 128 });
+  const link = `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=${zoom}/${latitude}/${longitude}`;
   return (
-    <figure className="map">
-      {navigator.onLine && (
-        <iframe
-          title="Map"
-          loading="lazy"
-          src={`https://www.openstreetmap.org/export/embed.html?bbox=${box.join(",")}&layer=mapnik&marker=${latitude},${longitude}`}
-        />
-      )}
-      <figcaption>
-        {latitude.toFixed(4)}, {longitude.toFixed(4)}
-      </figcaption>
-    </figure>
+    <section className="dock-section">
+      <h3>Location</h3>
+      <figure className="map">
+        {navigator.onLine && (
+          <a className="map-tiles" href={link} target="_blank" rel="noreferrer">
+            {tiles.map((tile) => (
+              <img
+                key={tile.url}
+                src={tile.url}
+                alt=""
+                loading="lazy"
+                style={{
+                  left: `calc(50% + ${tile.left}px)`,
+                  top: `calc(50% + ${tile.top}px)`,
+                }}
+              />
+            ))}
+            <span className="map-marker" />
+          </a>
+        )}
+        <figcaption>
+          <span>
+            {latitude.toFixed(4)}, {longitude.toFixed(4)}
+          </span>
+          <span>© OpenStreetMap</span>
+        </figcaption>
+      </figure>
+    </section>
   );
 }
 

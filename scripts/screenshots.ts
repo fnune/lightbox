@@ -59,6 +59,7 @@ interface Frame {
   look: Look;
   shift: number;
   settings: [aperture: string, shutter: string, iso: number, focal: number];
+  place?: [latitude: number, longitude: number];
 }
 
 const frames: Frame[] = [
@@ -75,6 +76,7 @@ const frames: Frame[] = [
     look: "sharp",
     shift: 0,
     settings: ["8", "1/500", 160, 18],
+    place: [40.3436, -105.6536],
   },
   {
     source: "hike",
@@ -239,6 +241,14 @@ async function writeCard(card: string, cache: string): Promise<void> {
       `-ISO=${iso}`,
       `-FocalLength=${focal}`,
       `-LensModel=${focal}mm`,
+      ...(frame.place
+        ? [
+            `-GPSLatitude=${Math.abs(frame.place[0])}`,
+            `-GPSLatitudeRef=${frame.place[0] < 0 ? "S" : "N"}`,
+            `-GPSLongitude=${Math.abs(frame.place[1])}`,
+            `-GPSLongitudeRef=${frame.place[1] < 0 ? "W" : "E"}`,
+          ]
+        : []),
       path,
     ]);
   }
@@ -326,6 +336,11 @@ async function rate(address: string, photo: PhotoView, rating: Rating) {
 
 async function shoot(page: Page, name: string) {
   await page.waitForLoadState("networkidle");
+  await page.waitForFunction(() =>
+    [...document.images].every(
+      (image) => image.complete && image.naturalWidth > 0,
+    ),
+  );
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({
     path: root(`docs/screenshots/${name}.jpg`),
@@ -391,9 +406,10 @@ try {
   await shoot(page, "compare");
 
   await page.keyboard.press("c");
-  await page.locator(`[data-photo="${named(11).id}"]`).click();
+  await page.locator(`[data-photo="${named(2).id}"]`).click();
   await page.keyboard.press("e");
   await page.locator(".dock .settings").waitFor();
+  await page.locator(".dock .map-tiles img").first().waitFor();
   await shoot(page, "photo");
   await page.close();
 } finally {

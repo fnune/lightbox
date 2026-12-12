@@ -624,9 +624,10 @@ aside p {
   margin: 0;
 }
 
-.facts + .facts {
-  padding-top: var(--space-5);
-  border-top: var(--border);
+.dock-section {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
 }
 
 .dock .settings {
@@ -652,15 +653,39 @@ aside p {
   margin: 0;
 }
 
-.map iframe {
-  width: 100%;
+.map-tiles {
+  position: relative;
+  display: block;
   height: var(--map-height);
-  border: none;
+  overflow: hidden;
   border-radius: var(--radius);
+  background: var(--raised);
+
+  img {
+    position: absolute;
+    width: 256px;
+    height: 256px;
+    filter: brightness(0.85);
+  }
+}
+
+.map-marker {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  translate: -50% -50%;
+  border: 2px solid var(--background);
+  border-radius: 50%;
+  background: var(--alert);
 }
 
 .map figcaption {
+  display: flex;
+  justify-content: space-between;
   color: var(--quiet);
+  font-size: var(--text-small);
 }
 
 .activity section {
