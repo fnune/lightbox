@@ -31,13 +31,17 @@ import {
   startPublishing,
   startRefining,
 } from "./api";
+import { Compare } from "./compare";
 import {
   count,
   type Filter,
   filters,
+  groupMembers,
   matches,
   neighbour,
   ratingActions,
+  stepInGroup,
+  suggestedIn,
 } from "./culling";
 import {
   KeysDialog,
@@ -286,7 +290,7 @@ function Workspace({
   const [status, setStatus] = useState<LibraryStatus | null>(null);
   const [filter, setFilter] = useState<Filter>("unrated");
   const [currentId, setCurrentId] = useState<number | null>(null);
-  const [view, setView] = useState<"loupe" | "grid">("loupe");
+  const [view, setView] = useState<"loupe" | "grid" | "compare">("loupe");
   const [showsBefore, setShowsBefore] = useState(false);
   const [showsRaw, setShowsRaw] = useState(false);
   const [showsClipping, setShowsClipping] = useState(false);
@@ -353,12 +357,20 @@ function Workspace({
     setShowsBefore(false);
   }, []);
 
+  const members = useMemo(
+    () => (current ? groupMembers(photos, current) : []),
+    [photos, current],
+  );
+
   const move = useCallback(
-    (step: 1 | -1) => {
-      const next = neighbour(photos, current?.id ?? null, step, filter);
+    (step: 1 | -1, from: PhotoView | undefined = current) => {
+      const next =
+        view === "compare" && from
+          ? stepInGroup(members, from.id, step)
+          : neighbour(photos, from?.id ?? null, step, filter);
       if (next !== null) show(next);
     },
-    [photos, current, filter, show],
+    [photos, current, members, filter, show, view],
   );
 
   const change = useCallback(
@@ -375,7 +387,7 @@ function Workspace({
     (photo: PhotoView, rating: Rating | null) => {
       change(photo.id, { rating });
       show(photo.id);
-      if (rating !== null) move(1);
+      if (rating !== null) move(1, photo);
       void saveRating(photo.id, rating).catch((error) => {
         change(photo.id, { rating: photo.rating });
         show(photo.id);
@@ -414,6 +426,7 @@ function Workspace({
       if (action === "previous") return move(-1);
       if (action === "grid") return setView("grid");
       if (action === "loupe") return setView("loupe");
+      if (action === "compare") return setView("compare");
       if (action === "info") return setShowsInfo((shown) => !shown);
       if (action === "clipping") return setShowsClipping((shown) => !shown);
       if (!current) return;
@@ -423,6 +436,11 @@ function Workspace({
         return;
       }
       if (action === "edit") return void openEditor(current);
+      if (action === "acceptSuggestion") {
+        const suggested = suggestedIn(members);
+        if (suggested) rate(suggested, "yes");
+        return;
+      }
       if (action === "editOnOff") {
         return void applyEdit(current, {
           source: current.editSource === "original" ? "restored" : "original",
@@ -431,7 +449,7 @@ function Workspace({
       const rating = ratingActions[action];
       if (rating !== undefined) rate(current, rating);
     },
-    [applyEdit, current, move, openEditor, rate],
+    [applyEdit, current, members, move, openEditor, rate],
   );
 
   useEffect(() => {
@@ -542,6 +560,14 @@ function Workspace({
           >
             Photo
           </button>
+          <button
+            type="button"
+            aria-pressed={view === "compare"}
+            disabled={editing !== null}
+            onClick={() => setView("compare")}
+          >
+            Compare
+          </button>
         </fieldset>
 
         <button
@@ -579,6 +605,12 @@ function Workspace({
             }}
             onSelect={(photo) => show(photo.id)}
           />
+        ) : view === "compare" && current ? (
+          <Compare
+            members={members}
+            currentId={current.id}
+            onSelect={(photo) => show(photo.id)}
+          />
         ) : current && imageUrl ? (
           <Stage
             photo={current}
@@ -594,6 +626,7 @@ function Workspace({
         {showsInfo && view === "loupe" && !editing && current && (
           <Dock
             photo={current}
+            members={members}
             pixels={pixels}
             showsRaw={showsRawNow}
             showsClipping={showsClipping}
@@ -623,6 +656,8 @@ function Workspace({
             "great",
             "reject",
             "clear",
+            "compare",
+            "acceptSuggestion",
             "beforeAfter",
             "raw",
             "clipping",
@@ -648,6 +683,8 @@ const hints: Partial<Record<Action, string>> = {
   great: "Great",
   reject: "Reject",
   clear: "Clear",
+  compare: "Compare",
+  acceptSuggestion: "Pick suggested",
   beforeAfter: "Before",
   raw: "RAW",
   clipping: "Clipping",
@@ -707,9 +744,12 @@ function Grid({
   if (photos.length === 0) return <p className="empty">Nothing here.</p>;
   return (
     <div className="grid">
-      {photos.map((photo) => (
+      {photos.map((photo, index) => (
         <button
           key={photo.id}
+          data-group-start={
+            photos[index - 1]?.group !== photo.group || undefined
+          }
           ref={photo.id === currentId ? selected : undefined}
           type="button"
           className="cell"
@@ -720,6 +760,14 @@ function Grid({
         >
           <img src={editedUrl(photo)} alt={photo.name} loading="lazy" />
           <span>{photo.name}</span>
+          {photo.suggested && (
+            <span
+              className="suggested"
+              data-close={photo.suggested.closeCall || undefined}
+            >
+              {photo.suggested.closeCall ? "Suggested, close" : "Suggested"}
+            </span>
+          )}
         </button>
       ))}
     </div>

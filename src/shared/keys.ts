@@ -9,6 +9,8 @@ export const actions = {
   previous: { label: "Previous photo", key: "ArrowLeft" },
   grid: { label: "Grid", key: "g" },
   loupe: { label: "Single photo", key: "e" },
+  compare: { label: "Compare the group", key: "c" },
+  acceptSuggestion: { label: "Pick the suggested photo", key: "s" },
   edit: { label: "Edit", key: "d" },
   beforeAfter: { label: "Before and after", key: "\\" },
   editOnOff: { label: "Turn the edit off or on", key: "o" },

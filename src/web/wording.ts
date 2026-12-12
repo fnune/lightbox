@@ -30,3 +30,10 @@ export function duration(seconds: number): string {
   if (minutes < 60) return `${minutes} min ${Math.round(seconds % 60)} s`;
   return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 }
+
+export function percent(share: number): string {
+  if (share === 0) return "0%";
+  if (share < 0.001) return "<0.1%";
+  if (share >= 0.1) return `${Math.round(share * 100)}%`;
+  return `${(share * 100).toFixed(1)}%`;
+}

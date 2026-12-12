@@ -359,6 +359,88 @@ aside p {
   color: var(--quiet);
 }
 
+.cell[data-group-start] {
+  box-shadow: inset 3px 0 0 var(--quiet);
+}
+
+.cell .suggested,
+.candidate .suggested {
+  justify-self: start;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--raised);
+  color: var(--text);
+}
+
+.suggested[data-close] {
+  color: var(--great);
+}
+
+.compare {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  align-content: start;
+  gap: 12px;
+  padding: 12px;
+  overflow-y: auto;
+}
+
+.candidate {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  text-align: left;
+  background: var(--surface);
+  border: 2px solid transparent;
+  border-bottom-width: 4px;
+}
+
+.candidate[aria-current] {
+  outline: 2px solid var(--text);
+}
+
+.candidate > img {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: contain;
+}
+
+.candidate .face {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--background);
+  border-radius: 4px;
+}
+
+.face > img {
+  position: absolute;
+  max-width: none;
+}
+
+.candidate-name {
+  font-size: 0.9rem;
+}
+
+.measures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 0.85rem;
+  color: var(--quiet);
+}
+
+.measures [data-warn],
+.facts [data-warn] {
+  color: var(--alert);
+}
+
+.measures-pending {
+  color: var(--quiet);
+}
+
 .dock .histogram {
   margin: 0;
 }

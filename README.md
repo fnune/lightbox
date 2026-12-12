@@ -39,21 +39,25 @@ In each group Lightbox suggests one photo, scored against the others: detail bey
 
 The defaults follow Lightroom. Change them in Keys, in the library menu.
 
-| Key     | Action                  |
-| ------- | ----------------------- |
-| `P`     | Pick                    |
-| `5`     | Great                   |
-| `X`     | Reject                  |
-| `U`     | Clear the rating        |
-| `←` `→` | Previous and next photo |
-| `G`     | Grid                    |
-| `E`     | Single photo            |
-| `D`     | Edit                    |
-| `\`     | Before and after        |
-| `O`     | Turn the edit off or on |
-| `R`     | JPEG or RAW             |
-| `J`     | Clipping, red and blue  |
-| `I`     | Info                    |
+| Key     | Action                   |
+| ------- | ------------------------ |
+| `P`     | Pick                     |
+| `5`     | Great                    |
+| `X`     | Reject                   |
+| `U`     | Clear the rating         |
+| `←` `→` | Previous and next photo  |
+| `G`     | Grid                     |
+| `E`     | Single photo             |
+| `C`     | Compare the group        |
+| `S`     | Pick the suggested photo |
+| `D`     | Edit                     |
+| `\`     | Before and after         |
+| `O`     | Turn the edit off or on  |
+| `R`     | JPEG or RAW              |
+| `J`     | Clipping, red and blue   |
+| `I`     | Info                     |
+
+Compare shows the current photo's group side by side, each frame with its largest face enlarged. There `←` `→` move within the group and the rating keys rate the selected frame.
 
 A rating applies to the JPEG and RAW of a shot together, and no file is deleted because of it. The RAW is developed with LibRaw.
 

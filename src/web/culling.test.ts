@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { PhotoView, Rating } from "../shared/api.js";
-import { neighbour } from "./culling.js";
+import type { Measurement } from "../shared/measurements.js";
+import {
+  compareInGroup,
+  groupMembers,
+  neighbour,
+  stepInGroup,
+  suggestedIn,
+} from "./culling.js";
 
 function photo(id: number, rating: Rating | null): PhotoView {
   return {
@@ -43,5 +50,57 @@ describe("neighbour", () => {
 
   it("starts at the first match when nothing is selected", () => {
     expect(neighbour(photos, null, 1, "yes")).toBe(4);
+  });
+});
+
+function measured(changes: Partial<Measurement>): Measurement {
+  return {
+    sharpness: 1000,
+    region: "frame",
+    anisotropy: 1,
+    blurAngle: 0,
+    noise: 2,
+    highlights: 0,
+    shadows: 0,
+    faces: [],
+    dhash: "0000000000000000",
+    ...changes,
+  };
+}
+
+describe("groups", () => {
+  const burst = [
+    { ...photo(1, null), group: 1, measurement: measured({ sharpness: 580 }) },
+    {
+      ...photo(2, null),
+      group: 1,
+      measurement: measured({ noise: 4, anisotropy: 9 }),
+      suggested: { reason: "Sharpest of 2", closeCall: false },
+    },
+    { ...photo(3, null), group: 3, measurement: measured({}) },
+  ];
+
+  it("finds the frames of a burst and the one suggested", () => {
+    const members = groupMembers(burst, burst[0] as PhotoView);
+    expect(members.map(({ id }) => id)).toEqual([1, 2]);
+    expect(suggestedIn(members)?.id).toBe(2);
+    expect(stepInGroup(members, 2, 1)).toBeNull();
+    expect(stepInGroup(members, 2, -1)).toBe(1);
+  });
+
+  it("compares a frame with the rest of its burst", () => {
+    const members = groupMembers(burst, burst[0] as PhotoView);
+    expect(compareInGroup(burst[0] as PhotoView, members)).toMatchObject({
+      position: 1,
+      size: 2,
+      sharpness: 500 / 680,
+      noise: 1,
+      shaken: false,
+    });
+    expect(compareInGroup(burst[1] as PhotoView, members)).toMatchObject({
+      sharpness: 1,
+      noise: 2,
+      shaken: true,
+    });
   });
 });

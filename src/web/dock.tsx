@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { PhotoDetails, PhotoView } from "../shared/api";
 import { histogram } from "../shared/exposure";
 import { fetchDetails } from "./api";
-import { ratingLabel } from "./culling";
-import { aperture, shutter } from "./wording";
+import { compareInGroup, ratingLabel } from "./culling";
+import { aperture, percent, shutter } from "./wording";
 
 const sampleSide = 640;
 
@@ -38,6 +38,7 @@ export function usePixels(url: string | null): ImageData | null {
 
 interface DockProps {
   photo: PhotoView;
+  members: PhotoView[];
   pixels: ImageData | null;
   showsRaw: boolean;
   showsClipping: boolean;
@@ -47,6 +48,7 @@ interface DockProps {
 
 export function Dock({
   photo,
+  members,
   pixels,
   showsRaw,
   showsClipping,
@@ -117,6 +119,7 @@ export function Dock({
         )}
       </dl>
 
+      <Measures photo={photo} members={members} />
       {details && <Exposure details={details} />}
       {details && <Location details={details} />}
     </aside>
@@ -223,12 +226,6 @@ function HistogramChart({ pixels }: { pixels: ImageData | null }) {
   );
 }
 
-function percent(share: number): string {
-  if (share === 0) return "0%";
-  if (share < 0.001) return "<0.1%";
-  return `${(share * 100).toFixed(1)}%`;
-}
-
 function formatTime(takenAt: string): string {
   return new Date(takenAt).toLocaleString(undefined, {
     dateStyle: "medium",
@@ -244,4 +241,66 @@ function describeEdit(photo: PhotoView): string {
     original: "Off",
   }[photo.editSource];
   return photo.published ? `${source}, published` : source;
+}
+
+function Measures({
+  photo,
+  members,
+}: {
+  photo: PhotoView;
+  members: PhotoView[];
+}) {
+  const comparison = compareInGroup(photo, members);
+  if (comparison === null) {
+    return <p className="measures-pending">Not measured yet</p>;
+  }
+  const suggested = members.find((member) => member.suggested !== null);
+  return (
+    <dl className="facts">
+      {comparison.size > 1 && (
+        <>
+          <dt>Group</dt>
+          <dd>
+            {comparison.position} of {comparison.size}
+          </dd>
+          <dt>Suggested</dt>
+          <dd>
+            {suggested?.suggested
+              ? `${suggested.id === photo.id ? "This one" : suggested.name}: ${suggested.suggested.reason}${suggested.suggested.closeCall ? ", close call" : ""}`
+              : "None yet"}
+          </dd>
+        </>
+      )}
+      <dt>Sharpness</dt>
+      <dd>
+        {comparison.sharpness === null
+          ? `${photo.measurement?.region === "faces" ? "On faces" : "Measured"}`
+          : `${percent(comparison.sharpness)} of the sharpest${photo.measurement?.region === "faces" ? ", on faces" : ""}`}
+      </dd>
+      <dt>Shake</dt>
+      <dd data-warn={comparison.shaken || undefined}>
+        {comparison.shaken ? "Shaken" : "Steady"}
+      </dd>
+      {comparison.noise !== null && (
+        <>
+          <dt>Noise</dt>
+          <dd>
+            {comparison.noise < 1.1
+              ? "Quietest"
+              : `${comparison.noise.toFixed(1)}× the quietest`}
+          </dd>
+        </>
+      )}
+      <dt>Faces</dt>
+      <dd>{comparison.faces}</dd>
+      <dt>Clipping</dt>
+      <dd
+        data-warn={
+          comparison.blown > 0.02 || comparison.black > 0.02 || undefined
+        }
+      >
+        {percent(comparison.blown)} blown, {percent(comparison.black)} black
+      </dd>
+    </dl>
+  );
 }

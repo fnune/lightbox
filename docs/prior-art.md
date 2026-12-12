@@ -10,17 +10,17 @@ How Lightbox compares with the software a photographer could combine on Linux in
 
 ## Lightbox
 
-| Stage      | Now                                                                                                                     | Planned (`docs/mockup.md`)                                             |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Import     | Every file on a mounted card, into day folders, each copy verified by SHA-256, safe to repeat                           | Several libraries with presets                                         |
-| Copies     | Mirror to a second disk, rclone backup while running                                                                    |                                                                        |
-| Sorting    | No, yes, great with `n` `y` `g`, JPEG and RAW of a shot rated together                                                  | Dock with camera data, map, histogram, JPEG/RAF swap, clipping overlay |
-| Editing    | Local automatic edit of the JPEG (exposure, highlights, shadows, warmth, tint), straighten, crop, compare with original |                                                                        |
-| AI         | Optional refinement of automatic edits by Claude, with my own key                                                       |                                                                        |
-| Places     | From the photo's GPS                                                                                                    |                                                                        |
-| Publishing | Renders kept photos to an Immich album, great ones as favourites, replaces on re-edit                                   |                                                                        |
+| Stage      | Now                                                                                                                                                                                                                                                                      | Planned (`docs/mockup.md`)                      |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| Import     | Every file on a mounted card, into day folders, each copy verified by SHA-256, safe to repeat                                                                                                                                                                            | Several libraries with presets                  |
+| Copies     | Mirror to a second disk, rclone backup while running                                                                                                                                                                                                                     |                                                 |
+| Sorting    | Pick, great, reject with Lightroom keys, JPEG and RAW of a shot rated together. Local measurements of sharpness (faces, focus point or frame), shake, noise and clipping. Bursts grouped, one photo suggested per group with its reason, compare view, accept with a key | Ask a model of my choice about close calls only |
+| Editing    | Local automatic edit of the JPEG (exposure, highlights, shadows, warmth, tint), straighten, crop, compare with original                                                                                                                                                  |                                                 |
+| AI         | Optional refinement of automatic edits by Claude, with my own key                                                                                                                                                                                                        |                                                 |
+| Places     | From the photo's GPS                                                                                                                                                                                                                                                     |                                                 |
+| Publishing | Renders kept photos to an Immich album, great ones as favourites, replaces on re-edit                                                                                                                                                                                    |                                                 |
 
-Gaps against the criteria: the AI is bring-your-own-key but not bring-your-own-model, since provider, model and instructions are fixed in `src/server/data/claude.ts`. RAW files are copied but never shown or developed.
+Gaps against the criteria: the AI is bring-your-own-key but not bring-your-own-model, since provider, model and instructions are fixed in `src/server/data/claude.ts`. Closed eyes are not detected: YuNet's five landmarks cannot tell them. RAW files are developed with LibRaw on demand and never measured.
 
 ## Linux software by stage
 
@@ -81,11 +81,16 @@ Excluded for lacking Linux: Lightroom, Photo Mechanic, Aftershoot, Narrative Sel
 - Three ratings that map onto Immich, and re-publishing that replaces the old version.
 - An album-wide consistent edit, refined by a model I choose.
 
+## Borrowed for culling
+
+- Selecta: measure locally first (sharpness, motion blur, clipping, near-duplicates) and suggest a frame per group, so culling works offline. Left out: a model ranking every group; Lightbox asks a model only about close calls.
+- Picturesque and OpenCull: sharpness on faces and a one-line reason for each suggestion. Left out: closed eyes, looking away and aesthetic scores, which need models larger than a 230 KB face detector.
+- Cullimingo: grouping bursts by capture time and perceptual hash, and a compare view of the group. Left out: exposure brackets.
+- Lightroom and Photo Mechanic: `C` for compare, `P` `X` `U` for ratings, the same keys working in compare. Left out: Lightroom's survey view and Photo Mechanic's colour classes.
+
 ## Ideas to borrow
 
-- Selecta: local measurements first (sharpness, blur, clipping, near-duplicates), then my own model ranks each group of similar frames. This fits Lightbox's offline rule: sorting works without the model.
-- Picturesque and OpenCull: closed eyes and a one-line reason for each suggestion ("show why").
-- Cullimingo: compare view for 2 or more frames, exposure-bracket grouping.
 - Selecta, LightPhotos, Picturesque: provider, model and endpoint as settings, with an OpenAI-compatible endpoint covering Ollama. Lightbox's `Retoucher` interface is the place for it.
+- Immich: CLIP image embeddings for grouping, if bursts are missed by difference hashes.
 - RapidRAW: an explicit AI-free mode, and automatic-edit strength levels.
-- darktable and RapidRAW: Fujifilm RAF development, once RAW is shown.
+- darktable and RapidRAW: Fujifilm RAF development beyond LibRaw's defaults.
