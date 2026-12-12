@@ -69,6 +69,7 @@ import { Grid, verticalNeighbour } from "./grid";
 import { type Held, keyInMode, modeFor } from "./keybar";
 import { KeysHelp } from "./keys-help";
 import { KeysContext, Shortcut } from "./shortcut";
+import { deeperFrom, upFrom, type View } from "./views";
 import { plural } from "./wording";
 
 const statusInterval = 2_000;
@@ -82,8 +83,6 @@ type Dialog =
   | { kind: "library"; form: LibraryForm; isNew: boolean }
   | { kind: "preset"; preset: Preset | null; returnTo: Dialog | null }
   | { kind: "keys" };
-
-type View = "loupe" | "grid" | "compare";
 
 export function App() {
   const [libraries, setLibraries] = useState<LibrariesView | null>(null);
@@ -550,11 +549,21 @@ function Workspace({
         loupe: "loupe",
         compare: "compare",
       };
-      const wanted = views[action];
-      if (wanted) {
-        const next = wanted === view ? previousView.current : wanted;
+      const goTo = (next: View) => {
         if (next !== view) previousView.current = view;
-        return setView(next);
+        setView(next);
+      };
+      const wanted = views[action];
+      if (wanted) return goTo(wanted === view ? previousView.current : wanted);
+      if (action === "back") {
+        if (isMenuOpen) return setMenuOpen(false);
+        if (showsActivity) return setShowsActivity(false);
+        const up = upFrom(view, members.length > 1);
+        return up === null ? undefined : goTo(up);
+      }
+      if (action === "deeper") {
+        const down = deeperFrom(view, members.length > 1);
+        return down === null ? undefined : goTo(down);
       }
       if (action === "info") return setShowsInfo((shown) => !shown);
       if (action === "clipping") return setShowsClipping((shown) => !shown);
@@ -591,6 +600,8 @@ function Workspace({
     [
       applyEdit,
       current,
+      isMenuOpen,
+      showsActivity,
       filter,
       members,
       move,
@@ -713,21 +724,21 @@ function Workspace({
             </button>
             <button
               type="button"
-              aria-pressed={view === "loupe"}
-              disabled={editing !== null}
-              onClick={() => setView("loupe")}
-            >
-              Photo
-              <Shortcut action="loupe" />
-            </button>
-            <button
-              type="button"
               aria-pressed={view === "compare"}
               disabled={editing !== null}
               onClick={() => setView("compare")}
             >
               Compare
               <Shortcut action="compare" />
+            </button>
+            <button
+              type="button"
+              aria-pressed={view === "loupe"}
+              disabled={editing !== null}
+              onClick={() => setView("loupe")}
+            >
+              Photo
+              <Shortcut action="loupe" />
             </button>
           </fieldset>
 

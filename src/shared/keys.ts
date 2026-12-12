@@ -51,6 +51,8 @@ export const actions = {
   editOnOff: { label: "Turn the edit off or on", keys: ["o"] },
   raw: { label: "JPEG or RAW", keys: ["r"] },
   clipping: { label: "Clipping", keys: ["w"] },
+  deeper: { label: "Go deeper", keys: ["Enter"] },
+  back: { label: "Go back", keys: ["Escape"] },
   info: { label: "Info", keys: ["i"] },
   help: { label: "All keys", keys: ["?"] },
   undo: { label: "Undo", keys: ["Mod+z"] },
