@@ -667,7 +667,8 @@ aside p {
 .keybar {
   grid-row: 4;
   display: flex;
-  flex-wrap: wrap;
+  overflow: hidden;
+  white-space: nowrap;
   align-items: center;
   gap: 16px;
   padding: 6px 12px;
