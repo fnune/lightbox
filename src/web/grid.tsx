@@ -168,11 +168,12 @@ export function Grid({
 }
 
 export function verticalNeighbour(
+  container: ".grid" | ".candidates",
   photoId: number,
   step: 1 | -1,
 ): number | null {
   const cells = [
-    ...document.querySelectorAll<HTMLElement>(".grid [data-photo]"),
+    ...document.querySelectorAll<HTMLElement>(`${container} [data-photo]`),
   ];
   const here = cells.find((cell) => Number(cell.dataset.photo) === photoId);
   if (!here) return null;

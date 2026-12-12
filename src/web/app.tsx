@@ -650,9 +650,15 @@ function Workspace({
       if (action === "previous") return move(-1);
       if (action === "down" || action === "up") {
         const step = action === "down" ? 1 : -1;
+        if (view === "compare" && current) {
+          const below =
+            verticalNeighbour(".candidates", current.id, step) ??
+            groupNeighbour(photos, current.id, step, filter);
+          return void (below !== null && show(below));
+        }
         const below =
           view === "grid" && current
-            ? verticalNeighbour(current.id, step)
+            ? verticalNeighbour(".grid", current.id, step)
             : undefined;
         return below === undefined ? move(step) : below !== null && show(below);
       }

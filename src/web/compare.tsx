@@ -1,7 +1,13 @@
-import { type CSSProperties, useState } from "react";
+import { type CSSProperties, useCallback, useState } from "react";
 import type { PhotoView } from "../shared/api";
 import type { Face } from "../shared/measurements";
 import { editedUrl } from "./api";
+import {
+  arrange,
+  type CompareLayout,
+  compareLayouts,
+  type Space,
+} from "./compare-layout";
 import { compareInGroup, pickOf } from "./culling";
 import { aspectOf } from "./grid";
 import { Issue, RatingIcon } from "./marks";
@@ -23,77 +29,162 @@ export function Compare({
   const pick = pickOf(members);
   const shown = members.filter(isShown);
   const hidden = members.length - shown.length;
+  const [layout, setLayout] = useStoredLayout();
+  const [measure, space] = useSpace();
+  const arrangement = arrange(shown, aspectOf, space, layout);
   return (
     <div className="compare">
-      <p className="compare-caption">
-        {groupCaption(members.length, pick)}
-        <span className="quiet">
-          , {plural(members.length, "frame")}
-          {hidden > 0 && `, ${hidden} hidden by the filter`}
-        </span>
-      </p>
-      <div className="candidates">
-        {shown.map((photo) => {
-          const comparison = compareInGroup(photo, members);
-          const face = largestFace(photo.measurement?.faces ?? []);
-          const aspect = aspectOf(photo);
-          return (
+      <header className="compare-header">
+        <p className="compare-caption">
+          {groupCaption(members.length, pick)}
+          <span className="quiet">
+            , {plural(members.length, "frame")}
+            {hidden > 0 && `, ${hidden} hidden by the filter`}
+          </span>
+        </p>
+        <fieldset className="segmented compare-layouts" aria-label="Layout">
+          {compareLayouts.map((option) => (
             <button
-              key={photo.id}
+              key={option}
               type="button"
-              className="candidate"
-              aria-current={photo.id === currentId || undefined}
-              data-rating={photo.rating ?? "unrated"}
-              style={{ "--aspect": aspect } as CSSProperties}
-              onClick={() => onSelect(photo)}
+              aria-pressed={option === layout}
+              onClick={() => setLayout(option)}
             >
-              <span className="candidate-photo">
-                <img src={imageOf(photo)} alt={photo.name} />
-                {face && <FaceCrop url={imageOf(photo)} face={face} />}
-              </span>
-              <span className="measures candidate-measures">
-                <span className="candidate-name">
-                  <RatingIcon rating={photo.rating} />
-                  <span className="mono">{photo.name}</span>
-                  {pick?.photo.id === photo.id && (
-                    <span className="tags">
-                      <span className="pick-tag">{pickLabel(pick.kind)}</span>
-                    </span>
-                  )}
-                </span>
-                {comparison?.softFace && !comparison.shaken && (
-                  <Issue kind="soft" title="Soft face">
-                    Soft face
-                  </Issue>
-                )}
-                {comparison?.shaken && (
-                  <Issue kind="shake" title="Shaken">
-                    Shaken
-                  </Issue>
-                )}
-                {comparison && comparison.blown > 0.02 && (
-                  <Issue
-                    kind="blown"
-                    title={`${percent(comparison.blown)} blown`}
-                  >
-                    {percent(comparison.blown)} blown
-                  </Issue>
-                )}
-                {comparison && comparison.black > 0.02 && (
-                  <Issue
-                    kind="black"
-                    title={`${percent(comparison.black)} black`}
-                  >
-                    {percent(comparison.black)} black
-                  </Issue>
-                )}
-              </span>
+              {layoutLabels[option]}
             </button>
-          );
-        })}
+          ))}
+        </fieldset>
+      </header>
+      <div className="candidates" ref={measure}>
+        {space.width > 0 &&
+          arrangement.rows.map((row) => (
+            <div
+              className="candidate-row"
+              key={row.map((photo) => photo.id).join()}
+            >
+              {row.map((photo) => {
+                const comparison = compareInGroup(photo, members);
+                const face = largestFace(photo.measurement?.faces ?? []);
+                const aspect = aspectOf(photo);
+                return (
+                  <button
+                    key={photo.id}
+                    type="button"
+                    className="candidate"
+                    aria-current={photo.id === currentId || undefined}
+                    ref={photo.id === currentId ? showCurrent : undefined}
+                    data-photo={photo.id}
+                    data-rating={photo.rating ?? "unrated"}
+                    style={
+                      {
+                        "--aspect": aspect,
+                        width: `${aspect * arrangement.height}px`,
+                      } as CSSProperties
+                    }
+                    onClick={() => onSelect(photo)}
+                  >
+                    <span className="candidate-photo">
+                      <img src={imageOf(photo)} alt={photo.name} />
+                      {face && <FaceCrop url={imageOf(photo)} face={face} />}
+                    </span>
+                    <span className="measures candidate-measures">
+                      <span className="candidate-name">
+                        <RatingIcon rating={photo.rating} />
+                        <span className="mono">{photo.name}</span>
+                        {pick?.photo.id === photo.id && (
+                          <span className="tags">
+                            <span className="pick-tag">
+                              {pickLabel(pick.kind)}
+                            </span>
+                          </span>
+                        )}
+                      </span>
+                      {comparison?.softFace && !comparison.shaken && (
+                        <Issue kind="soft" title="Soft face">
+                          Soft face
+                        </Issue>
+                      )}
+                      {comparison?.shaken && (
+                        <Issue kind="shake" title="Shaken">
+                          Shaken
+                        </Issue>
+                      )}
+                      {comparison && comparison.blown > 0.02 && (
+                        <Issue
+                          kind="blown"
+                          title={`${percent(comparison.blown)} blown`}
+                        >
+                          {percent(comparison.blown)} blown
+                        </Issue>
+                      )}
+                      {comparison && comparison.black > 0.02 && (
+                        <Issue
+                          kind="black"
+                          title={`${percent(comparison.black)} black`}
+                        >
+                          {percent(comparison.black)} black
+                        </Issue>
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ))}
       </div>
     </div>
   );
+}
+
+const layoutLabels: Record<CompareLayout, string> = {
+  auto: "Fit",
+  row: "Row",
+  column: "Column",
+};
+
+const layoutKey = "lightbox.compareLayout";
+
+function useStoredLayout(): [CompareLayout, (layout: CompareLayout) => void] {
+  const [layout, setLayout] = useState<CompareLayout>(() => {
+    const stored = localStorage.getItem(layoutKey);
+    return compareLayouts.find((option) => option === stored) ?? "auto";
+  });
+  const choose = (next: CompareLayout) => {
+    localStorage.setItem(layoutKey, next);
+    setLayout(next);
+  };
+  return [layout, choose];
+}
+
+const candidateGap = 8;
+const candidateStrip = 33;
+const candidatesPadding = 2;
+
+function useSpace(): [(target: HTMLDivElement | null) => void, Space] {
+  const [space, setSpace] = useState<Space>({
+    width: 0,
+    height: 0,
+    gap: candidateGap,
+    strip: candidateStrip,
+  });
+  const measure = useCallback((target: HTMLDivElement | null) => {
+    if (!target) return;
+    const observer = new ResizeObserver(() =>
+      setSpace({
+        width: target.clientWidth - candidatesPadding * 2,
+        height: target.clientHeight - candidatesPadding * 2,
+        gap: candidateGap,
+        strip: candidateStrip,
+      }),
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, []);
+  return [measure, space];
+}
+
+function showCurrent(candidate: HTMLButtonElement | null) {
+  candidate?.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
 function largestFace(faces: Face[]): Face | undefined {

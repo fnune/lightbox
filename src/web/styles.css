@@ -656,26 +656,42 @@ aside p {
   text-overflow: ellipsis;
 }
 
+.compare-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.compare-layouts {
+  margin-left: auto;
+  font-size: var(--text-tiny);
+}
+
 .candidates {
   display: flex;
   flex: 1;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
+  align-items: safe center;
+  justify-content: safe center;
   gap: var(--space-4);
   min-height: 0;
   padding: var(--space-1);
-  overflow-x: auto;
-  container-type: size;
+  overflow: auto;
+}
+
+.candidate-row {
+  display: flex;
+  flex: none;
+  gap: var(--space-4);
 }
 
 .candidate {
   position: relative;
   display: flex;
-  flex: var(--aspect) 1 0;
+  flex: none;
   flex-direction: column;
   gap: var(--space-2);
-  min-width: 96px;
-  max-width: calc((100cqh - 6px - 29px) * var(--aspect));
   container-type: inline-size;
   padding: 0;
   text-align: left;
