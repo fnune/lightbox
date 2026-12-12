@@ -100,7 +100,7 @@ import { currentWork, workCaption } from "./progress";
 import { select } from "./selection";
 import { KeysContext, Shortcut } from "./shortcut";
 import { deeperFrom, upFrom, type View } from "./views";
-import { cardName, plural } from "./wording";
+import { cardName, editLabel, plural } from "./wording";
 import { requestZoom, Zoomable } from "./zoomable";
 
 const statusInterval = 2_000;
@@ -1157,6 +1157,7 @@ function Workspace({
               photo={current}
               imageUrl={imageUrl}
               pixels={showsClipping ? pixels : null}
+              showsBefore={showsBefore}
             />
           ) : (
             empty
@@ -1334,11 +1335,14 @@ function Stage({
   photo,
   imageUrl,
   pixels,
+  showsBefore,
 }: {
   photo: PhotoView;
   imageUrl: string;
   pixels: ImageData | null;
+  showsBefore: boolean;
 }) {
+  const edit = editLabel(photo.editSource);
   return (
     <figure className="stage-photo" data-rating={photo.rating ?? "unrated"}>
       {photo.kind === "video" ? (
@@ -1368,6 +1372,21 @@ function Stage({
           <img src={imageUrl} alt={photo.name} />
           {pixels && <ClippingMask pixels={pixels} />}
         </Zoomable>
+      )}
+      {photo.kind === "jpeg" && edit && (
+        <p className="edit-state">
+          {showsBefore ? (
+            "Showing before"
+          ) : photo.editSource === "original" ? (
+            <>
+              Edit off, turn it on <Shortcut action="editOnOff" />
+            </>
+          ) : (
+            <>
+              {edit}, hold for before <Shortcut action="beforeAfter" />
+            </>
+          )}
+        </p>
       )}
     </figure>
   );
