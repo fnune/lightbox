@@ -84,7 +84,7 @@ import { copiedTone } from "./editing";
 import { Editor, type EditorSave } from "./editor";
 import { type Facets, isFiltered, matchesFacets } from "./facets";
 import { FilterBar } from "./filter-bar";
-import { Grid, verticalNeighbour } from "./grid";
+import { aspectOf, Grid, verticalNeighbour } from "./grid";
 import {
   gridSizeLabels,
   gridSizes,
@@ -101,6 +101,7 @@ import { select } from "./selection";
 import { KeysContext, Shortcut } from "./shortcut";
 import { deeperFrom, upFrom, type View } from "./views";
 import { cardName, plural } from "./wording";
+import { requestZoom, Zoomable } from "./zoomable";
 
 const statusInterval = 2_000;
 const manyRemovals = 10;
@@ -729,6 +730,8 @@ function Workspace({
       if (action === "info") return setShowsInfo((shown) => !shown);
       if (action === "clipping") return setShowsClipping((shown) => !shown);
       if (action === "play") return playOrPause();
+      if (action === "zoomFit") return requestZoom("fit");
+      if (action === "zoomActual") return requestZoom("actual");
       if (action === "largerPhotos") return setGridSize(stepSize(gridSize, 1));
       if (action === "smallerPhotos")
         return setGridSize(stepSize(gridSize, -1));
@@ -1351,9 +1354,21 @@ function Stage({
           <track kind="captions" />
         </video>
       ) : (
-        <img src={imageUrl} alt={photo.name} />
+        <Zoomable
+          aspect={aspectOf(photo)}
+          natural={
+            photo.measurement && {
+              width: photo.measurement.width,
+              height: photo.measurement.height,
+            }
+          }
+          preview={imageUrl}
+          resetKey={photo.id}
+        >
+          <img src={imageUrl} alt={photo.name} />
+          {pixels && <ClippingMask pixels={pixels} />}
+        </Zoomable>
       )}
-      {pixels && <ClippingMask pixels={pixels} />}
     </figure>
   );
 }

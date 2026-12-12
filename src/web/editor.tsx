@@ -48,6 +48,7 @@ import {
 import { averageAround, imagePointOf } from "./sampling";
 import { KeysContext } from "./shortcut";
 import { plural } from "./wording";
+import { requestZoom, Zoomable } from "./zoomable";
 
 export interface EditorSave {
   automatic: boolean;
@@ -206,6 +207,10 @@ export function Editor({
         setWarnsDiscard(false);
         return setHistory(action === "undo" ? undo : redo);
       }
+      if (!typing && (action === "zoomFit" || action === "zoomActual")) {
+        event.preventDefault();
+        return requestZoom(action === "zoomFit" ? "fit" : "actual");
+      }
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey)
         return;
       if (typing) return;
@@ -312,58 +317,66 @@ export function Editor({
       </svg>
 
       <div className="stage">
-        <div
-          ref={frame}
-          className="frame"
-          data-picking={picksNeutral || undefined}
-          style={{
-            aspectRatio: String(ratio),
-            width: `min(100cqw, ${ratio * 100}cqh)`,
-          }}
-          onPointerDown={startDrag}
-          onPointerMove={continueDrag}
-          onPointerUp={() => {
-            drag.current = null;
-          }}
+        <Zoomable
+          aspect={ratio}
+          natural={size}
+          preview={originalUrl(photo)}
+          resetKey={photo.id}
+          pans={false}
         >
-          <img
-            ref={image}
-            src={originalUrl(photo)}
-            alt={photo.name}
-            draggable={false}
-            onLoad={({ currentTarget }) =>
-              setSize({
-                width: currentTarget.naturalWidth,
-                height: currentTarget.naturalHeight,
-              })
-            }
+          <div
+            ref={frame}
+            className="frame"
+            data-picking={picksNeutral || undefined}
             style={{
-              filter: showsBefore ? undefined : "url(#tone)",
-              transform: showsBefore
-                ? undefined
-                : `rotate(${edit.straighten}deg) scale(${zoom})`,
+              aspectRatio: String(ratio),
+              width: `min(100cqw, ${ratio * 100}cqh)`,
             }}
-          />
-          {edit.crop && !showsBefore && (
-            <div
-              className="crop"
+            onPointerDown={startDrag}
+            onPointerMove={continueDrag}
+            onPointerUp={() => {
+              drag.current = null;
+            }}
+          >
+            <img
+              ref={image}
+              src={originalUrl(photo)}
+              alt={photo.name}
+              draggable={false}
+              onLoad={({ currentTarget }) =>
+                setSize({
+                  width: currentTarget.naturalWidth,
+                  height: currentTarget.naturalHeight,
+                })
+              }
               style={{
-                left: `${edit.crop.x * 100}%`,
-                top: `${edit.crop.y * 100}%`,
-                width: `${edit.crop.width * 100}%`,
-                height: `${edit.crop.height * 100}%`,
+                filter: showsBefore ? undefined : "url(#tone)",
+                transform: showsBefore
+                  ? undefined
+                  : `rotate(${edit.straighten}deg) scale(${zoom})`,
               }}
-            >
-              {handles.map((handle) => (
-                <span
-                  key={handle}
-                  className="crop-handle"
-                  data-handle={handle}
-                />
-              ))}
-            </div>
-          )}
-        </div>
+            />
+            {edit.crop && !showsBefore && (
+              <div
+                className="crop"
+                style={{
+                  left: `${edit.crop.x * 100}%`,
+                  top: `${edit.crop.y * 100}%`,
+                  width: `${edit.crop.width * 100}%`,
+                  height: `${edit.crop.height * 100}%`,
+                }}
+              >
+                {handles.map((handle) => (
+                  <span
+                    key={handle}
+                    className="crop-handle"
+                    data-handle={handle}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        </Zoomable>
         {showsBefore && <p className="editor-state">Showing before</p>}
       </div>
 

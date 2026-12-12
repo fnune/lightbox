@@ -631,20 +631,6 @@ aside p {
   pointer-events: none;
 }
 
-.stage-photo img,
-.stage-photo video,
-.stage-photo .clipping {
-  position: absolute;
-  inset: var(--pad-panel);
-  width: calc(100% - 2 * var(--pad-panel));
-  height: calc(100% - 2 * var(--pad-panel));
-  object-fit: contain;
-}
-
-.stage-photo img {
-  filter: drop-shadow(0 14px 36px rgb(0 0 0 / 70%));
-}
-
 .cell .clipping {
   position: absolute;
   top: 0;
@@ -1797,4 +1783,97 @@ kbd.shortcut {
 
 .topbar .segmented button {
   height: 28px;
+}
+
+.zoomable {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+
+  &[data-pans] {
+    cursor: grab;
+  }
+
+  &[data-pans]:active {
+    cursor: grabbing;
+  }
+}
+
+.zoom-content {
+  width: 100%;
+  height: 100%;
+  transform-origin: center;
+}
+
+.stage .zoom-content {
+  display: grid;
+  place-items: center;
+}
+
+.zoom-indicator {
+  position: absolute;
+  right: var(--space-5);
+  bottom: var(--space-5);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3);
+  color: var(--quiet);
+  font-size: var(--text-tiny);
+  background: rgb(0 0 0 / 72%);
+  border-radius: var(--radius);
+  pointer-events: none;
+}
+
+.zoom-map {
+  position: relative;
+  display: block;
+  width: 96px;
+  overflow: hidden;
+
+  & img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.zoom-region {
+  position: absolute;
+  outline: 1.5px solid var(--text);
+  box-shadow: 0 0 0 999px rgb(0 0 0 / 45%);
+}
+
+.zoom-percent {
+  min-width: 4ch;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.stage-photo video,
+.stage-photo .zoomable {
+  position: absolute;
+  inset: var(--pad-panel);
+  width: calc(100% - 2 * var(--pad-panel));
+  height: calc(100% - 2 * var(--pad-panel));
+}
+
+.stage-photo video,
+.zoom-content > img,
+.zoom-content > .clipping {
+  object-fit: contain;
+}
+
+.stage-photo .zoom-content > img,
+.stage-photo .zoom-content > .clipping {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.stage-photo .zoom-content > img {
+  filter: drop-shadow(0 14px 36px rgb(0 0 0 / 70%));
 }

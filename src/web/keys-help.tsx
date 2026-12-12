@@ -57,6 +57,8 @@ const sections: { title: string; note?: string; actions: Action[] }[] = [
       "zoomHere",
       "zoomGroup",
       "zoomReset",
+      "zoomFit",
+      "zoomActual",
       "play",
     ],
   },

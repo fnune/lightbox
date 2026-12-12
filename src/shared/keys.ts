@@ -67,6 +67,8 @@ export const actions = {
     keys: ["Alt+z"],
   },
   zoomReset: { label: "Back to faces", keys: ["Shift+z"] },
+  zoomFit: { label: "Fit the photo to the screen", keys: ["0"] },
+  zoomActual: { label: "Show the photo at 100%", keys: ["1"] },
   play: { label: "Play or pause a video", keys: [" "] },
   deeper: { label: "Go deeper", keys: ["Enter"] },
   back: { label: "Go back", keys: ["Escape"] },
