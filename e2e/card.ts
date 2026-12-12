@@ -69,6 +69,7 @@ const jpeg = (image: Sharp) => image.jpeg({ quality: 92 }).toBuffer();
 export const frames: {
   name: string;
   taken: string;
+  place?: [latitude: number, longitude: number];
   make: () => Promise<Buffer>;
 }[] = [
   {
@@ -109,6 +110,7 @@ export const frames: {
   {
     name: "DSCF0008",
     taken: "2027:01:03 15:00:00",
+    place: [38.7804, -9.4989],
     make: () => jpeg(scene(coast, 0)),
   },
 ];
@@ -130,6 +132,14 @@ export async function writeCard(card: string): Promise<void> {
       "-ISO=400",
       "-FocalLength=23",
       "-LensModel=TEST 23mm F2",
+      ...(frame.place
+        ? [
+            `-GPSLatitude=${frame.place[0]}`,
+            `-GPSLatitudeRef=${frame.place[0] < 0 ? "S" : "N"}`,
+            `-GPSLongitude=${Math.abs(frame.place[1])}`,
+            `-GPSLongitudeRef=${frame.place[1] < 0 ? "W" : "E"}`,
+          ]
+        : []),
       path,
     ]);
   }

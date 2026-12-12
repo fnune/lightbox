@@ -48,3 +48,7 @@ release-create version:
     jj git push --bookmark main
     git tag "v{{ version }}" "$(jj log --no-graph -r main -T commit_id)"
     git push origin "v{{ version }}"
+
+# Take the README screenshots again from openly licensed photos
+screenshots: build
+    pnpm exec tsx scripts/screenshots.ts
