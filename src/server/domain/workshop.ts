@@ -5,6 +5,7 @@ import {
   type CloseCallDependencies,
   needsConfirmation,
 } from "./close-calls.js";
+import { type DetailsDependencies, readAllDetails } from "./details.js";
 import {
   type ExporterDependencies,
   exportAll,
@@ -33,6 +34,7 @@ export interface WorkshopDependencies extends ImporterDependencies {
   exporter: ExporterDependencies;
   refiner: RefinerDependencies | null;
   measuring: Omit<MeasuringDependencies, "pause">;
+  details: Omit<DetailsDependencies, "pause">;
   closeCalls: CloseCallDependencies | null;
 }
 
@@ -52,6 +54,12 @@ export class Workshop {
   );
   private readonly refineTask = new BackgroundTask((report) =>
     this.refineKept(report),
+  );
+  private readonly detailsTask = new BackgroundTask((report) =>
+    readAllDetails(
+      { ...this.dependencies.details, pause: () => this.pause() },
+      report,
+    ),
   );
   private readonly measureTask = new BackgroundTask((report) =>
     measureAll(
@@ -106,6 +114,10 @@ export class Workshop {
       measuring: {
         ...this.measureTask.progress,
         waiting: this.dependencies.measuring.records.unmeasured().length,
+      },
+      reading: {
+        ...this.detailsTask.progress,
+        waiting: this.dependencies.details.records.undetailed().length,
       },
       asking: closeCalls && {
         ...this.askTask.progress,
@@ -238,6 +250,7 @@ export class Workshop {
 
   continuePendingWork(): void {
     if (this.importing || this.stopped) return;
+    void this.detailsTask.start();
     void this.measureTask.start();
     void this.mirrorTask.start();
     void this.backupTask.start();

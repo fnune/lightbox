@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { placeFrom, searchOf, startingPlace } from "./place";
+import { type Place, placeFrom, searchOf, startingPlace } from "./place";
 
 describe("place in the address", () => {
   it("reads back what it wrote", () => {
-    const place = { view: "grid", filter: "great", photo: 12 } as const;
+    const place: Place = {
+      view: "grid",
+      filter: "great",
+      facets: { camera: ["X-T4"] },
+      photo: 12,
+    };
     expect(placeFrom(searchOf(place))).toEqual(place);
   });
 
@@ -16,8 +21,8 @@ describe("place in the address", () => {
   });
 
   it("leaves the photo out when none is chosen", () => {
-    expect(searchOf({ view: "compare", filter: "all", photo: null })).toBe(
-      "?view=compare&filter=all",
-    );
+    expect(
+      searchOf({ view: "compare", filter: "all", facets: {}, photo: null }),
+    ).toBe("?view=compare&filter=all");
   });
 });

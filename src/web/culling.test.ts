@@ -25,6 +25,7 @@ function photo(id: number, rating: Rating | null): PhotoView {
     editSource: "automatic",
     editVersion: 0,
     hasRaw: false,
+    details: null,
     group: id,
     measurement: null,
     suggested: null,

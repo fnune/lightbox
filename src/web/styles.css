@@ -317,6 +317,100 @@ aside p {
   font-variant-numeric: tabular-nums;
 }
 
+.filter-toggle {
+  display: flex;
+  gap: var(--space-4);
+  background: none;
+  border-color: transparent;
+}
+
+.filter-toggle[aria-pressed="true"] {
+  background: var(--raised);
+  color: var(--text);
+  border-color: var(--line);
+}
+
+.filter-bar {
+  grid-row: 2;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  overflow-x: auto;
+  border-bottom: var(--border);
+
+  > p {
+    margin: 0;
+  }
+}
+
+.facet {
+  display: grid;
+  gap: var(--space-2);
+  flex: 0 0 auto;
+  min-width: 8rem;
+  max-width: 16rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    width: 100%;
+    padding: 0;
+    color: var(--quiet);
+    font-size: var(--text-tiny);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .facet-all {
+    padding: 0 var(--space-2);
+    font-size: var(--text-tiny);
+    text-transform: none;
+    letter-spacing: normal;
+  }
+
+  ul {
+    max-height: 7.5rem;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  .facet-option {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+    width: 100%;
+    padding: var(--space-1) var(--space-2);
+    text-align: left;
+    background: none;
+    border-color: transparent;
+  }
+
+  .facet-option[aria-pressed="true"] {
+    background: var(--raised);
+    color: var(--text);
+    border-color: var(--line);
+  }
+}
+
+.facet-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filter-clear {
+  flex: 0 0 auto;
+  align-self: center;
+}
+
 .activity-button {
   margin-left: auto;
   position: relative;

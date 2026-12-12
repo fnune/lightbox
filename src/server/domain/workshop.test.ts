@@ -65,6 +65,10 @@ function setUp(overrides: Partial<WorkshopDependencies> = {}) {
       knownEdit: () => null,
     },
     refiner: null,
+    details: {
+      records: { undetailed: () => [], saveDetails: () => {} },
+      reader: { read: async () => new Map() },
+    },
     measuring: {
       records: { unmeasured: () => [], saveMeasurement: () => {} },
       measurer: {

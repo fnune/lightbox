@@ -164,6 +164,7 @@ export interface PhotoView {
   editSource: EditSource;
   editVersion: number;
   hasRaw: boolean;
+  details: PhotoDetails | null;
   group: number;
   measurement: Measurement | null;
   suggested: Omit<Suggestion, "photoId"> | null;
@@ -234,6 +235,7 @@ export interface LibraryStatus {
     | (TaskProgress & { waiting: number; model: string; isLocal: boolean })
     | null;
   measuring: TaskProgress & { waiting: number };
+  reading: TaskProgress & { waiting: number };
   asking:
     | (TaskProgress & { waiting: number; model: string; isLocal: boolean })
     | null;

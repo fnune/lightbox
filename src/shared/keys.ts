@@ -44,6 +44,7 @@ export const actions = {
   selectAll: { label: "Select every photo shown", keys: ["Mod+a"] },
   first: { label: "First photo", keys: ["Home"] },
   last: { label: "Last photo", keys: ["End"] },
+  filterBar: { label: "Filters", keys: ["f", "\\"] },
   grid: { label: "Grid", keys: ["g"] },
   loupe: { label: "Single photo", keys: ["e"] },
   compare: { label: "Compare the group", keys: ["c"] },

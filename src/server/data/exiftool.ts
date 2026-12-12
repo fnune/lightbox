@@ -41,22 +41,53 @@ const detailsSchema = z
   )
   .length(1);
 
+const manyDetailsSchema = z.array(
+  detailsSchema.element.extend({ SourceFile: z.string() }),
+);
+
+export async function exiftoolDetailsMany(
+  paths: string[],
+): Promise<Map<string, PhotoDetails>> {
+  if (paths.length === 0) return new Map();
+  const { stdout } = await run(
+    "exiftool",
+    ["-json", "-n", ...detailTags, ...paths],
+    { maxBuffer: 64 * 1024 * 1024 },
+  ).catch((error: { stdout?: string }) => {
+    if (error.stdout) return { stdout: error.stdout };
+    throw error;
+  });
+  return new Map(
+    manyDetailsSchema
+      .parse(JSON.parse(stdout))
+      .map(({ SourceFile, ...tags }) => [SourceFile, detailsOf(tags)]),
+  );
+}
+
+const detailTags = [
+  "-Make",
+  "-Model",
+  "-LensModel",
+  "-FNumber",
+  "-ExposureTime",
+  "-ISO",
+  "-FocalLength",
+  "-GPSLatitude",
+  "-GPSLongitude",
+];
+
 export async function exiftoolDetails(path: string): Promise<PhotoDetails> {
   const { stdout } = await run("exiftool", [
     "-json",
     "-n",
-    "-Make",
-    "-Model",
-    "-LensModel",
-    "-FNumber",
-    "-ExposureTime",
-    "-ISO",
-    "-FocalLength",
-    "-GPSLatitude",
-    "-GPSLongitude",
+    ...detailTags,
     path,
   ]);
   const [tags = {}] = detailsSchema.parse(JSON.parse(stdout));
+  return detailsOf(tags);
+}
+
+function detailsOf(tags: z.infer<typeof detailsSchema>[number]): PhotoDetails {
   return {
     camera: cameraName(tags.Make, tags.Model),
     lens: tags.LensModel ?? null,

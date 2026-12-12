@@ -119,6 +119,7 @@ function photo(
     editSource: "automatic",
     editVersion: 1,
     hasRaw: true,
+    details: null,
     group: 1,
     measurement: measurement(),
     suggested: null,
@@ -193,6 +194,13 @@ const baseStatus: LibraryStatus = {
   backup: null,
   exporting: null,
   refining: null,
+  reading: {
+    isRunning: false,
+    done: 412,
+    total: 412,
+    problem: null,
+    waiting: 0,
+  },
   measuring: {
     isRunning: false,
     done: 412,

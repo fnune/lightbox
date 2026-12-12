@@ -7,10 +7,18 @@ import {
   shakenAnisotropy,
   typicalNoise,
 } from "../shared/suggestions";
+import { type Facets, matchesFacets } from "./facets";
 
-export type Filter = "unrated" | "all" | Rating;
+export type RatingFilter = "unrated" | "all" | Rating;
 
-export const filters: { filter: Filter; label: string }[] = [
+export interface Where {
+  rating: RatingFilter;
+  facets: Facets;
+}
+
+export type Filter = RatingFilter | Where;
+
+export const filters: { filter: RatingFilter; label: string }[] = [
   { filter: "unrated", label: "Unrated" },
   { filter: "yes", label: "Picks" },
   { filter: "great", label: "Great" },
@@ -81,9 +89,16 @@ export function ratingLabel(rating: Rating | null): string {
   return { yes: "Pick", great: "Great", no: "Reject" }[rating];
 }
 
+export function matchesRating(photo: PhotoView, rating: RatingFilter): boolean {
+  if (rating === "all") return true;
+  return rating === "unrated" ? photo.rating === null : photo.rating === rating;
+}
+
 export function matches(photo: PhotoView, filter: Filter): boolean {
-  if (filter === "all") return true;
-  return filter === "unrated" ? photo.rating === null : photo.rating === filter;
+  if (typeof filter === "string") return matchesRating(photo, filter);
+  return (
+    matchesRating(photo, filter.rating) && matchesFacets(photo, filter.facets)
+  );
 }
 
 export function neighbour(

@@ -5,7 +5,11 @@ import type { Edit } from "../shared/edit.js";
 import { findCards } from "./data/cards.js";
 import { modelJudge } from "./data/close-call-judge.js";
 import { EditedPreviews } from "./data/edited-previews.js";
-import { exiftoolCaptureTimes, exiftoolDetails } from "./data/exiftool.js";
+import {
+  exiftoolCaptureTimes,
+  exiftoolDetails,
+  exiftoolDetailsMany,
+} from "./data/exiftool.js";
 import type { FaceDetector } from "./data/face-detector.js";
 import { folderExport } from "./data/folder-export.js";
 import { renderEdit, samplePixels } from "./data/images.js";
@@ -101,6 +105,22 @@ export async function openLibrary(
       files: folderExport(libraryRoot),
       editFor,
       knownEdit: (photoId) => library.edit(photoId)?.edit ?? null,
+    },
+    details: {
+      records: library,
+      reader: {
+        read: async (paths) => {
+          const found = await exiftoolDetailsMany(
+            paths.map((path) => join(libraryRoot, path)),
+          );
+          return new Map(
+            paths.flatMap((path) => {
+              const details = found.get(join(libraryRoot, path));
+              return details ? [[path, details] as const] : [];
+            }),
+          );
+        },
+      },
     },
     measuring: {
       records: library,

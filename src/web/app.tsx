@@ -45,7 +45,6 @@ import { Compare } from "./compare";
 import {
   count,
   endOf,
-  type Filter,
   filters,
   gridSections,
   groupActions,
@@ -53,11 +52,14 @@ import {
   groupNeighbour,
   groupRatings,
   matches,
+  matchesRating,
   neighbour,
   orderForGrid,
   type RatingChange,
+  type RatingFilter,
   ratingActions,
   stepInGroup,
+  type Where,
 } from "./culling";
 import {
   AskDialog,
@@ -73,6 +75,8 @@ import {
 import { Dock, usePixels } from "./dock";
 import { copiedTone } from "./editing";
 import { Editor, type EditorSave } from "./editor";
+import { type Facets, isFiltered } from "./facets";
+import { FilterBar } from "./filter-bar";
 import { Grid, verticalNeighbour } from "./grid";
 import { type Held, keyInMode, modeFor } from "./keybar";
 import { KeysHelp } from "./keys-help";
@@ -344,7 +348,13 @@ function Workspace({
   const [photos, setPhotos] = useState<PhotoView[]>([]);
   const [status, setStatus] = useState<LibraryStatus | null>(null);
   const [initial] = useState(() => placeFrom(location.search));
-  const [filter, setFilter] = useState<Filter>(initial.filter);
+  const [rating, setRating] = useState<RatingFilter>(initial.filter);
+  const [chosen, setChosen] = useState<Facets>(initial.facets);
+  const [showsFilters, setShowsFilters] = useState(isFiltered(initial.facets));
+  const filter = useMemo<Where>(
+    () => ({ rating, facets: chosen }),
+    [rating, chosen],
+  );
   const [currentId, setCurrentId] = useState<number | null>(initial.photo);
   const [view, setView] = useState<View>(initial.view);
   const [selection, setSelection] = useState<number[]>([]);
@@ -417,6 +427,7 @@ function Workspace({
         next.refining?.waiting,
         next.asking?.waiting,
         next.measuring.waiting,
+        next.reading.waiting,
       ]);
       if (state !== knownState.current) {
         setPhotos(orderForGrid(await fetchPhotos()));
@@ -448,9 +459,14 @@ function Workspace({
   const shownId = current?.id ?? null;
   useEffect(() => {
     if (photos.length === 0) return;
-    const search = searchOf({ view, filter, photo: shownId });
+    const search = searchOf({
+      view,
+      filter: rating,
+      facets: chosen,
+      photo: shownId,
+    });
     if (search !== location.search) history.replaceState(null, "", search);
-  }, [filter, photos.length, shownId, view]);
+  }, [rating, chosen, photos.length, shownId, view]);
 
   const show = useCallback((photoId: number) => {
     setCurrentId(photoId);
@@ -639,6 +655,7 @@ function Workspace({
         );
         return void (next !== null && show(next));
       }
+      if (action === "filterBar") return setShowsFilters((shown) => !shown);
       if (action === "first" || action === "last") {
         const end = endOf(photos, action, filter);
         return void (end !== null && show(end));
@@ -836,9 +853,9 @@ function Workspace({
                 key={option.filter}
                 type="button"
                 disabled={editing !== null}
-                aria-pressed={option.filter === filter}
+                aria-pressed={option.filter === rating}
                 onClick={(event) => {
-                  setFilter(option.filter);
+                  setRating(option.filter);
                   setCurrentId(null);
                   setSelection([]);
                   setView("grid");
@@ -846,10 +863,30 @@ function Workspace({
                 }}
               >
                 {option.label}
-                <span className="count">{count(photos, option.filter)}</span>
+                <span className="count">
+                  {count(photos, { rating: option.filter, facets: chosen })}
+                </span>
               </button>
             ))}
           </nav>
+
+          <button
+            type="button"
+            className="filter-toggle"
+            aria-pressed={showsFilters}
+            disabled={editing !== null}
+            onClick={(event) => {
+              setShowsFilters((shown) => !shown);
+              event.currentTarget.blur();
+            }}
+          >
+            Filters
+            {isFiltered(chosen) && (
+              <span className="count">
+                {Object.values(chosen).flat().length}
+              </span>
+            )}
+          </button>
 
           <fieldset className="segmented" aria-label="View">
             <button
@@ -891,6 +928,17 @@ function Workspace({
             Activity
           </button>
         </header>
+        {showsFilters && editing === null && (
+          <FilterBar
+            photos={photos.filter((photo) => matchesRating(photo, rating))}
+            chosen={chosen}
+            onChange={(next) => {
+              setChosen(next);
+              setCurrentId(null);
+              setSelection([]);
+            }}
+          />
+        )}
 
         {shownProblem && (
           <p className="banner" role="alert">

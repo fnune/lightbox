@@ -2,6 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import {
   type CatalogPhoto,
+  type PhotoDetails,
   type PhotoEdit,
   type Rating,
   ratingSchema,
@@ -71,6 +72,17 @@ const schema = `
     PRIMARY KEY (file_id, destination)
   ) STRICT;
   DROP TABLE IF EXISTS publications;
+  CREATE TABLE IF NOT EXISTS details (
+    photo_id INTEGER PRIMARY KEY REFERENCES photos (id),
+    camera TEXT,
+    lens TEXT,
+    aperture REAL,
+    exposure_time REAL,
+    iso REAL,
+    focal_length REAL,
+    latitude REAL,
+    longitude REAL
+  ) STRICT;
   CREATE TABLE IF NOT EXISTS exports (
     target TEXT NOT NULL,
     photo_id INTEGER NOT NULL REFERENCES photos (id),
@@ -129,7 +141,17 @@ const photoRow = z.object({
   editSource: editSourceSchema,
   editVersion: z.number(),
   hasRaw: z.number().transform(Boolean),
+  hasDetails: z.number().transform(Boolean),
+  camera: z.string().nullable(),
+  lens: z.string().nullable(),
+  aperture: z.number().nullable(),
+  exposureTime: z.number().nullable(),
+  iso: z.number().nullable(),
+  focalLength: z.number().nullable(),
+  latitude: z.number().nullable(),
+  longitude: z.number().nullable(),
 });
+const undetailedRow = z.object({ id: z.number(), path: z.string() });
 const photoStateSchema = z.object({
   rating: ratingSchema.nullable(),
   editSource: editSourceSchema,
@@ -265,12 +287,78 @@ export class SqliteLibrary
                 EXISTS (
                   SELECT 1 FROM files AS raw WHERE raw.photo_id = photos.id
                     AND raw.extension IN (${rawExtensions})
-                ) AS hasRaw
+                ) AS hasRaw,
+                details.photo_id IS NOT NULL AS hasDetails,
+                camera, lens, aperture, exposure_time AS exposureTime, iso,
+                focal_length AS focalLength, latitude, longitude
          FROM photos JOIN files ON files.photo_id = photos.id
+         LEFT JOIN details ON details.photo_id = photos.id
          WHERE extension = '.jpg' ORDER BY taken_at, folder, stem`,
       )
       .all()
-      .map((row) => photoRow.parse(row));
+      .map((row) => {
+        const {
+          hasDetails,
+          camera,
+          lens,
+          aperture,
+          exposureTime,
+          iso,
+          focalLength,
+          latitude,
+          longitude,
+          ...photo
+        } = photoRow.parse(row);
+        return {
+          ...photo,
+          details: hasDetails
+            ? {
+                camera,
+                lens,
+                aperture,
+                exposureTime,
+                iso,
+                focalLength,
+                latitude,
+                longitude,
+              }
+            : null,
+        };
+      });
+  }
+
+  undetailed(): { id: number; path: string }[] {
+    return this.database
+      .prepare(
+        `SELECT photos.id, relative_path AS path
+         FROM photos JOIN files ON files.photo_id = photos.id
+         LEFT JOIN details ON details.photo_id = photos.id
+         WHERE extension = '.jpg' AND details.photo_id IS NULL
+         ORDER BY taken_at, photos.id`,
+      )
+      .all()
+      .map((row) => undetailedRow.parse(row));
+  }
+
+  saveDetails(photoId: number, details: PhotoDetails): void {
+    this.database
+      .prepare(
+        `INSERT OR REPLACE INTO details
+           (photo_id, camera, lens, aperture, exposure_time, iso,
+            focal_length, latitude, longitude)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        photoId,
+        details.camera,
+        details.lens,
+        details.aperture,
+        details.exposureTime,
+        details.iso,
+        details.focalLength,
+        details.latitude,
+        details.longitude,
+      );
   }
 
   jpegPath(photoId: number): string | null {
