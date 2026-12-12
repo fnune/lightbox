@@ -65,18 +65,7 @@ export function Dock({
   onShowRaw,
   onShowClipping,
 }: DockProps) {
-  const [details, setDetails] = useState<PhotoDetails | null>(null);
-
-  useEffect(() => {
-    setDetails(null);
-    let isCurrent = true;
-    fetchDetails(photo.id)
-      .then((next) => isCurrent && setDetails(next))
-      .catch(() => {});
-    return () => {
-      isCurrent = false;
-    };
-  }, [photo.id]);
+  const details = useDetails(photo);
 
   return (
     <aside className="dock" aria-label="Photo info">
@@ -144,6 +133,25 @@ export function Dock({
       {details && <Location details={details} />}
     </aside>
   );
+}
+
+function useDetails(photo: PhotoView): PhotoDetails | null {
+  const [read, setRead] = useState<{
+    photoId: number;
+    details: PhotoDetails;
+  } | null>(null);
+  const isStored = photo.details !== null;
+  useEffect(() => {
+    if (isStored) return;
+    let isCurrent = true;
+    fetchDetails(photo.id)
+      .then((details) => isCurrent && setRead({ photoId: photo.id, details }))
+      .catch(() => {});
+    return () => {
+      isCurrent = false;
+    };
+  }, [photo.id, isStored]);
+  return photo.details ?? (read?.photoId === photo.id ? read.details : null);
 }
 
 function Settings({ details }: { details: PhotoDetails }) {
@@ -243,16 +251,20 @@ function HistogramChart({ pixels }: { pixels: ImageData | null }) {
   return (
     <figure className="histogram">
       <canvas ref={canvas} width={256} height={96} />
-      {counts && (
-        <figcaption>
-          <span data-clipped={counts.shadowsClipped > 0.005 || undefined}>
-            {percent(counts.shadowsClipped)} black
-          </span>
-          <span data-clipped={counts.highlightsClipped > 0.005 || undefined}>
-            {percent(counts.highlightsClipped)} blown
-          </span>
-        </figcaption>
-      )}
+      <figcaption>
+        {counts ? (
+          <>
+            <span data-clipped={counts.shadowsClipped > 0.005 || undefined}>
+              {percent(counts.shadowsClipped)} black
+            </span>
+            <span data-clipped={counts.highlightsClipped > 0.005 || undefined}>
+              {percent(counts.highlightsClipped)} blown
+            </span>
+          </>
+        ) : (
+          <span>{"\u00a0"}</span>
+        )}
+      </figcaption>
     </figure>
   );
 }
