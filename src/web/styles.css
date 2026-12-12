@@ -59,6 +59,7 @@
   --histogram-height: 96px;
   --map-height: 180px;
   --canvas: #080808;
+  --photo-shadow: 0 2px 6px rgb(0 0 0 / 45%), 0 14px 36px rgb(0 0 0 / 55%);
   background: var(--background);
   color: var(--text);
 }
@@ -516,6 +517,10 @@ aside p {
   object-fit: contain;
 }
 
+.stage-photo img {
+  filter: drop-shadow(0 14px 36px rgb(0 0 0 / 70%));
+}
+
 .cell .clipping {
   position: absolute;
   top: 0;
@@ -550,6 +555,7 @@ aside p {
   gap: var(--box-gap, 10px);
   padding: var(--grid-padding, var(--space-5));
   overflow-y: auto;
+  isolation: isolate;
 }
 
 .grid-row {
@@ -559,21 +565,81 @@ aside p {
 }
 
 .group {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
   padding: var(--box-padding, var(--space-3));
-  background: var(--raised);
   border-radius: var(--radius-large);
+  --tooth: 5px;
+  --teeth: var(--tooth) calc(2 * var(--tooth)) repeat-y;
+  --solid: linear-gradient(#000 0 0);
+}
+
+.group::before,
+.group::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.group::before {
+  z-index: -2;
+  box-shadow: var(--photo-shadow);
+}
+
+.group::after {
+  z-index: -1;
+  background: var(--raised);
 }
 
 .group-cells {
+  position: relative;
   display: flex;
   gap: var(--cell-gap, var(--space-2));
 }
 
-.group[data-single] {
-  background: transparent;
+.group[data-single]::before,
+.group[data-single]::after {
+  content: none;
+}
+
+.group[data-single] .group-cells::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: var(--radius-small);
+  box-shadow: var(--photo-shadow);
+}
+
+.group[data-continues]::after {
+  right: calc(-1 * var(--tooth));
+  border-radius: var(--radius-large) 0 0 var(--radius-large);
+  mask:
+    conic-gradient(from -135deg at right, #0000, #000 1deg 89deg, #0000 90deg)
+    100% 0 / var(--teeth),
+    var(--solid) 0 0 / calc(100% - var(--tooth) + 1px) 100% no-repeat;
+}
+
+.group[data-continued]::after {
+  left: calc(-1 * var(--tooth));
+  border-radius: 0 var(--radius-large) var(--radius-large) 0;
+  mask:
+    conic-gradient(from 45deg at left, #0000, #000 1deg 89deg, #0000 90deg) 0 0
+    / var(--teeth),
+    var(--solid) 100% 0 / calc(100% - var(--tooth) + 1px) 100% no-repeat;
+}
+
+.group[data-continues][data-continued]::after {
+  border-radius: 0;
+  mask:
+    conic-gradient(from -135deg at right, #0000, #000 1deg 89deg, #0000 90deg)
+    100% 0 / var(--teeth),
+    conic-gradient(from 45deg at left, #0000, #000 1deg 89deg, #0000 90deg) 0 0
+    / var(--teeth),
+    var(--solid) 50% 0 / calc(100% - 2 * var(--tooth) + 2px) 100% no-repeat;
 }
 
 .group-caption {
@@ -663,6 +729,7 @@ aside p {
   padding: var(--space-3);
   background: var(--raised);
   border-radius: var(--radius-large);
+  box-shadow: var(--photo-shadow);
 }
 
 .compare-caption {

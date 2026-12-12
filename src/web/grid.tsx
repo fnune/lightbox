@@ -119,6 +119,11 @@ export function Grid({
                 data-single={group ? undefined : ""}
                 data-pick={group?.pick?.kind}
                 data-continued={group && !segment.startsGroup ? "" : undefined}
+                data-continues={
+                  group && first - 1 + segment.cells.length < group.size
+                    ? ""
+                    : undefined
+                }
               >
                 <p
                   className="group-caption"
