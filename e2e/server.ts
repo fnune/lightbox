@@ -35,6 +35,7 @@ const [
 const card = join(workspace, "card");
 const library = join(workspace, "Japan");
 await writeCard(card);
+await mkdir(join(workspace, "exports"));
 await mkdir(join(library, ".lightbox"), { recursive: true });
 const catalog = new SqliteLibrary(join(library, ".lightbox", "library.sqlite"));
 await importCard(
@@ -87,6 +88,14 @@ await writeSystemSettings(systemSettingsPath(), {
         baseUrl: `${modelAddress}/v1`,
         model: fakeModel,
       },
+      exports: [
+        {
+          name: "Web",
+          folder: join(workspace, "exports"),
+          longestSide: 1600,
+          quality: 85,
+        },
+      ],
     },
   ],
   libraries: [],
