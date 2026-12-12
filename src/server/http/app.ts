@@ -7,8 +7,6 @@ import {
   type Copies,
   cardRequestSchema,
   copiesSchema,
-  type DustRequest,
-  dustRequestSchema,
   type EditChat,
   type EditChatAnswer,
   type EditRequest,
@@ -20,7 +18,6 @@ import {
   type LibrarySettingsRequest,
   type LibraryStatus,
   type LocationsRequest,
-  leaveDustRequestSchema,
   librarySettingsRequestSchema,
   locationsRequestSchema,
   type OneOffExportRequest,
@@ -28,7 +25,6 @@ import {
   oneOffExportSchema,
   openLibraryRequestSchema,
   type PhotoDetails,
-  type PhotoDust,
   type PhotoEdit,
   type PhotoView,
   type Preset,
@@ -44,7 +40,6 @@ import {
 import type { Edit } from "../../shared/edit.js";
 import { type KeyBindings, keyBindingsSchema } from "../../shared/keys.js";
 import type { Reverted } from "../domain/history.js";
-import { DustRefused } from "../domain/sensor-dust.js";
 
 export interface LibraryRoutes {
   photos(): PhotoView[];
@@ -62,7 +57,6 @@ export interface LibraryRoutes {
   undo(): Reverted | null;
   redo(): Reverted | null;
   originalPreviewPath(photoId: number): Promise<string | null>;
-  originalOrientation(photoId: number): Promise<number>;
   rawPreviewPath(photoId: number): Promise<string | null>;
   videoPath(photoId: number): string | null;
   editedPreview(
@@ -70,9 +64,6 @@ export interface LibraryRoutes {
     size: "full" | "thumbnail",
   ): Promise<Buffer | null>;
   details(photoId: number): Promise<PhotoDetails | null>;
-  dust(photoId: number): Promise<PhotoDust>;
-  markDust(photoId: number, request: DustRequest): Promise<void>;
-  leaveDust(photoId: number, leaves: boolean): Promise<void>;
   status(): Promise<LibraryStatus>;
   startImport(card: string): Promise<"started" | "busy" | "unknown card">;
   openCard(card: string): Promise<boolean>;
@@ -251,13 +242,6 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
     return jpeg(await readFile(path));
   });
 
-  routes.get("/photos/:id/orientation", async (context) => {
-    const id = Number(context.req.param("id"));
-    return context.json({
-      orientation: await context.var.library.originalOrientation(id),
-    });
-  });
-
   routes.get("/photos/:id/video", async (context) => {
     const id = Number(context.req.param("id"));
     const path = context.var.library.videoPath(id);
@@ -289,46 +273,6 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
     return details === null
       ? context.json({ error: "No such photo." }, 404)
       : context.json(details);
-  });
-
-  routes.get("/photos/:id/dust", async (context) =>
-    context.json(
-      await context.var.library.dust(Number(context.req.param("id"))),
-    ),
-  );
-
-  routes.put("/photos/:id/dust", async (context) => {
-    const request = dustRequestSchema.safeParse(
-      await context.req.json().catch(() => null),
-    );
-    if (!request.success) {
-      return context.json({ error: describeProblem(request.error) }, 400);
-    }
-    try {
-      await context.var.library.markDust(
-        Number(context.req.param("id")),
-        request.data,
-      );
-    } catch (error) {
-      if (error instanceof DustRefused) {
-        return context.json({ error: error.message }, 409);
-      }
-      throw error;
-    }
-    return context.body(null, 204);
-  });
-
-  routes.put("/photos/:id/dust/leave", async (context) => {
-    const request = leaveDustRequestSchema.safeParse(
-      await context.req.json().catch(() => null),
-    );
-    if (!request.success)
-      return context.json({ error: "Unknown choice." }, 400);
-    await context.var.library.leaveDust(
-      Number(context.req.param("id")),
-      request.data.leave,
-    );
-    return context.body(null, 204);
   });
 
   routes.get("/photos/:id/edit", async (context) => {

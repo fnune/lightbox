@@ -13,12 +13,7 @@ import {
 } from "./data/exiftool.js";
 import type { FaceDetector } from "./data/face-detector.js";
 import { folderExport } from "./data/folder-export.js";
-import {
-  orientationOf,
-  orientedSizeOf,
-  renderEdit,
-  samplePixels,
-} from "./data/images.js";
+import { orientedSizeOf, renderEdit, samplePixels } from "./data/images.js";
 import { exists, localFiles } from "./data/local-files.js";
 import { createMeasurer } from "./data/measurer.js";
 import { modelRetoucher } from "./data/model-retoucher.js";
@@ -29,7 +24,6 @@ import { Edits } from "./domain/edits.js";
 import { closeCalls, withGroups } from "./domain/groups.js";
 import { History } from "./domain/history.js";
 import type { Session } from "./domain/libraries.js";
-import { SensorDust } from "./domain/sensor-dust.js";
 import type { ResolvedSettings } from "./domain/settings.js";
 import { Workshop } from "./domain/workshop.js";
 import type { LibraryRoutes } from "./http/app.js";
@@ -54,8 +48,7 @@ export async function openLibrary(
   const previews = new Previews(join(stateDirectory, "previews"));
   const editedPreviews = new EditedPreviews(
     join(stateDirectory, "edited"),
-    (source, edit, longestSide, orientation, dust) =>
-      renderEdit(source, edit, 88, longestSide, orientation, dust),
+    (source, edit, longestSide) => renderEdit(source, edit, 88, longestSide),
   );
 
   async function previewPath(photoId: number): Promise<string | null> {
@@ -100,8 +93,6 @@ export async function openLibrary(
     return current.edit;
   }
 
-  const dust = new SensorDust(library);
-
   const model = settings.provider
     ? visionModel(settings.provider, () => storedSecret())
     : null;
@@ -126,7 +117,6 @@ export async function openLibrary(
       files: folderExport(libraryRoot),
       editFor,
       knownEdit: (photoId) => library.edit(photoId)?.edit ?? null,
-      dustFor: (photoId) => dust.candidates(photoId),
     },
     details: {
       records: library,
@@ -245,17 +235,6 @@ export async function openLibrary(
       undo: () => history.undo(),
       redo: () => history.redo(),
       originalPreviewPath: anyPreviewPath,
-      originalOrientation: async (photoId) => {
-        const original = library.jpegPath(photoId);
-        if (original !== null)
-          return orientationOf(join(libraryRoot, original));
-        const path = await anyPreviewPath(photoId);
-        if (path === null) return 1;
-        return orientationOf(path);
-      },
-      dust: async (photoId) => dust.view(photoId),
-      markDust: async (photoId, request) => dust.mark(photoId, request),
-      leaveDust: async (photoId, leaves) => dust.leave(photoId, leaves),
       videoPath: (photoId) => {
         const path = library.videoPath(photoId);
         return path === null ? null : join(libraryRoot, path);
@@ -269,16 +248,11 @@ export async function openLibrary(
       editedPreview: async (photoId, size) => {
         const jpeg = await previewPath(photoId);
         if (jpeg !== null) {
-          const original = library.jpegPath(photoId);
           return editedPreviews.get(
             photoId,
             jpeg,
             await editFor(photoId),
             size,
-            original === null
-              ? 1
-              : await orientationOf(join(libraryRoot, original)),
-            dust.candidates(photoId),
           );
         }
         const other = await anyPreviewPath(photoId);

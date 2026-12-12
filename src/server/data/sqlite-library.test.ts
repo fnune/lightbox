@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { untouched } from "../../shared/edit.js";
-import { noDetails } from "../domain/details.js";
 import { SqliteLibrary } from "./sqlite-library.js";
 
 let library: SqliteLibrary;
@@ -173,7 +172,6 @@ describe("SqliteLibrary", () => {
       focalLength: null,
       latitude: 10,
       longitude: 20,
-      serial: null,
     };
     library.saveDetails(1, camera);
     expect(library.photos()[0]?.place).toEqual({
@@ -274,105 +272,7 @@ describe("SqliteLibrary on a database from before locations were set", () => {
   });
 });
 
-describe("SqliteLibrary sensor dust", () => {
-  const spot = { x: 0.3, y: 0.2, radius: 0.012 };
-
-  function addPhoto(stem: string, takenAt: string, serial: string | null) {
-    library.add(
-      {
-        source: "",
-        size: 1,
-        location: { folder: takenAt.slice(0, 10), stem },
-        extension: ".jpg",
-        sha256: stem,
-      },
-      takenAt,
-    );
-    const id = library.photos().find(({ name }) => name === stem)?.id ?? 0;
-    library.saveDetails(id, { ...noDetails, camera: "FUJIFILM X-T5", serial });
-    return id;
-  }
-
-  it("tells camera bodies apart by serial number", () => {
-    const first = addPhoto("A1", "2027-01-04T09:00:00", "111");
-    const second = addPhoto("A2", "2027-01-04T10:00:00", "222");
-    expect(library.dustSubject(first)).toEqual({
-      camera: "FUJIFILM X-T5 #111",
-      day: "2027-01-04",
-      aperture: null,
-    });
-    expect(library.dustSubject(second)?.camera).toBe("FUJIFILM X-T5 #222");
-  });
-
-  it("falls back to the camera model without a serial number", () => {
-    const id = addPhoto("B1", "2027-01-04T09:00:00", null);
-    expect(library.dustSubject(id)?.camera).toBe("FUJIFILM X-T5");
-  });
-
-  it("has no subject for a photo without details or a capture time", () => {
-    expect(library.dustSubject(1)).toBeNull();
-    const id = addPhoto("C1", "2027-01-04T09:00:00", null);
-    library.saveDetails(id, noDetails);
-    expect(library.dustSubject(id)).toBeNull();
-  });
-
-  it("lists the photos of a camera within a span of days", () => {
-    const early = addPhoto("D1", "2027-01-04T09:00:00", "111");
-    const late = addPhoto("D2", "2027-01-06T23:59:00", "111");
-    addPhoto("D3", "2027-01-05T10:00:00", "222");
-    addPhoto("D4", "2027-01-07T10:00:00", "111");
-    expect(
-      library.dustPhotosOf("FUJIFILM X-T5 #111", "2027-01-04", "2027-01-06"),
-    ).toEqual([
-      { id: early, aperture: null },
-      { id: late, aperture: null },
-    ]);
-  });
-
-  it("keeps dust spots with their span, changes them and deletes them", () => {
-    library.saveDust({
-      id: null,
-      camera: "X",
-      from: "2027-01-04",
-      to: "2027-01-04",
-      spots: [spot],
-    });
-    const [saved] = library.dustRecords("X");
-    expect(saved).toEqual({
-      id: 1,
-      camera: "X",
-      from: "2027-01-04",
-      to: "2027-01-04",
-      spots: [spot],
-    });
-    library.saveDust({
-      ...(saved as NonNullable<typeof saved>),
-      to: "2027-01-09",
-    });
-    expect(library.dustRecords("X")[0]?.to).toBe("2027-01-09");
-    expect(library.dustRecords("Y")).toEqual([]);
-    library.deleteDust(1);
-    expect(library.dustRecords("X")).toEqual([]);
-  });
-
-  it("remembers a photo that leaves its dust, and bumps the edit version of photos touched", () => {
-    const id = addPhoto("E1", "2027-01-04T09:00:00", null);
-    expect(library.leavesDust(id)).toBe(false);
-    library.setLeavesDust(id, true);
-    expect(library.leavesDust(id)).toBe(true);
-    const before = library.photos().find((photo) => photo.id === id);
-    library.touchPhotos([id]);
-    const after = library.photos().find((photo) => photo.id === id);
-    expect(after?.editVersion).toBe((before?.editVersion ?? 0) + 1);
-  });
-
-  it("does not read details again once they were saved with their serial number", () => {
-    const id = addPhoto("F1", "2027-01-04T09:00:00", null);
-    expect(library.undetailed().map((photo) => photo.id)).not.toContain(id);
-  });
-});
-
-describe("SqliteLibrary opened on a database made before sensor dust", () => {
+describe("SqliteLibrary opened on an older database", () => {
   let folder: string;
 
   beforeEach(async () => {
@@ -420,34 +320,7 @@ describe("SqliteLibrary opened on a database made before sensor dust", () => {
 
     const reopened = new SqliteLibrary(path);
     expect(reopened.photos()).toMatchObject([{ name: "OLD1", rating: "yes" }]);
-    expect(reopened.undetailed()).toEqual([
-      { id: 1, path: "2027-01-03/OLD1.jpg" },
-    ]);
-    expect(reopened.dustSubject(1)).toEqual({
-      camera: "FUJIFILM X-T5",
-      day: "2027-01-03",
-      aperture: null,
-    });
-    reopened.saveDust({
-      id: null,
-      camera: "FUJIFILM X-T5",
-      from: "2027-01-03",
-      to: "2027-01-03",
-      spots: [{ x: 0.5, y: 0.5, radius: 0.01 }],
-    });
-    reopened.setLeavesDust(1, true);
-    reopened.saveDetails(1, {
-      ...noDetails,
-      camera: "FUJIFILM X-T5",
-      serial: "9",
-    });
     expect(reopened.undetailed()).toEqual([]);
-    expect(reopened.dustSubject(1)?.camera).toBe("FUJIFILM X-T5 #9");
     reopened.close();
-
-    const again = new SqliteLibrary(path);
-    expect(again.dustRecords("FUJIFILM X-T5")).toHaveLength(1);
-    expect(again.leavesDust(1)).toBe(true);
-    again.close();
   });
 });

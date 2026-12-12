@@ -94,26 +94,6 @@ describe("editing many photos at once", () => {
     expect(records.edit(1)?.edit?.warmth).toBe(0.4);
   });
 
-  it("carries spots onto every photo it is pasted on", async () => {
-    const { records, edits } = setUp();
-    const spots = [{ x: 0.4, y: 0.1, radius: 0.01 }];
-    await edits.changeMany([1, 2], { automatic: false, changes: { spots } });
-    expect(records.edit(1)?.edit.spots).toEqual(spots);
-    expect(records.edit(2)?.edit.spots).toEqual(spots);
-    expect(records.edit(2)?.edit.warmth).toBe(-0.3);
-  });
-
-  it("keeps a photo's spots when the automatic tone is applied", async () => {
-    const { records, edits } = setUp();
-    const spots = [{ x: 0.4, y: 0.1, radius: 0.01 }];
-    records.stored.set(1, {
-      source: "manual",
-      edit: { ...untouched, spots },
-    });
-    await edits.changeMany([1], { automatic: true, changes: {} });
-    expect(records.edit(1)?.edit.spots).toEqual(spots);
-  });
-
   it("skips photos it does not know", async () => {
     const { records, edits } = setUp();
     await edits.changeMany([1, 99], {

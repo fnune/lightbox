@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { type Crop, editSchema, type Rotation, untouched } from "./edit.js";
-import { orientedPosition, sensorPosition } from "./orientation.js";
 import {
   afterTurn,
   combinedTurn,
@@ -205,27 +204,6 @@ describe("where a point of the photo is shown", () => {
         );
         expect(back.x).toBeCloseTo(point.x, 9);
         expect(back.y).toBeCloseTo(point.y, 9);
-      }
-    }
-  });
-
-  it("lands a spot on the same sensor pixel after a click on the turned photo", () => {
-    const sensor = { x: 0.15, y: 0.6 };
-    for (const orientation of [1, 3, 6, 8]) {
-      for (const rotation of [0, 90, 180, 270] as Rotation[]) {
-        for (const flipped of [false, true]) {
-          const shown = turnedPoint(
-            orientedPosition(sensor, orientation),
-            rotation,
-            flipped,
-          );
-          const clicked = sensorPosition(
-            unturnedPoint(shown, rotation, flipped),
-            orientation,
-          );
-          expect(clicked.x).toBeCloseTo(sensor.x, 9);
-          expect(clicked.y).toBeCloseTo(sensor.y, 9);
-        }
       }
     }
   });

@@ -62,7 +62,6 @@ function setUp(overrides: Partial<WorkshopDependencies> = {}) {
         throw new Error("No edits here.");
       },
       knownEdit: () => null,
-      dustFor: () => [],
     },
     refiner: null,
     details: {

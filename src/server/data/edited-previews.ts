@@ -8,7 +8,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { join } from "node:path";
-import type { Edit, Spot } from "../../shared/edit.js";
+import type { Edit } from "../../shared/edit.js";
 import { exists } from "./local-files.js";
 
 export type PreviewSize = "full" | "thumbnail";
@@ -22,18 +22,15 @@ export type RenderEdit = (
   source: string,
   edit: Edit,
   longestSide: number | null,
-  orientation: number,
-  dust: Spot[],
 ) => Promise<Buffer>;
 
 export function cacheName(
   photoId: number,
   size: PreviewSize,
   edit: Edit,
-  dust: Spot[] = [],
 ): string {
   const key = createHash("sha256")
-    .update(JSON.stringify(dust.length === 0 ? edit : [edit, dust]))
+    .update(JSON.stringify(edit))
     .digest("hex")
     .slice(0, 16);
   return `${photoId}-${size}-${key}.jpg`;
@@ -52,21 +49,13 @@ export class EditedPreviews {
     source: string,
     edit: Edit,
     size: PreviewSize,
-    orientation = 1,
-    dust: Spot[] = [],
   ): Promise<Buffer> {
-    const name = cacheName(photoId, size, edit, dust);
+    const name = cacheName(photoId, size, edit);
     const current = this.rendering.get(name);
     if (current) return current;
-    const started = this.load(
-      name,
-      photoId,
-      source,
-      edit,
-      size,
-      orientation,
-      dust,
-    ).finally(() => this.rendering.delete(name));
+    const started = this.load(name, photoId, source, edit, size).finally(() =>
+      this.rendering.delete(name),
+    );
     this.rendering.set(name, started);
     return started;
   }
@@ -77,18 +66,10 @@ export class EditedPreviews {
     source: string,
     edit: Edit,
     size: PreviewSize,
-    orientation: number,
-    dust: Spot[],
   ): Promise<Buffer> {
     const target = join(this.directory, name);
     if (await exists(target)) return readFile(target);
-    const contents = await this.render(
-      source,
-      edit,
-      longestSides[size],
-      orientation,
-      dust,
-    );
+    const contents = await this.render(source, edit, longestSides[size]);
     await mkdir(this.directory, { recursive: true });
     const partial = `${target}.partial`;
     await writeFile(partial, contents);

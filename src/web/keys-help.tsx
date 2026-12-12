@@ -64,13 +64,12 @@ const sections: { title: string; note?: string; actions: Action[] }[] = [
   },
   {
     title: "Editing",
-    note: "D opens the editor on the selected photos. In it, Enter saves, Escape cancels and B shows before and after and S turns on spot removal. Rotating and flipping work in the grid and the photo view too, on the selected photos, and Ctrl+Z undoes them. Copying takes the tone and the spots of this photo; pasting sets them on every selected photo and leaves their crop, straightening, rotation and flip.",
+    note: "D opens the editor on the selected photos. In it, Enter saves, Escape cancels and B shows before and after. Rotating and flipping work in the grid and the photo view too, on the selected photos, and Ctrl+Z undoes them. Copying takes the tone of this photo; pasting sets it on every selected photo and leaves their crop, straightening, rotation and flip.",
     actions: [
       "edit",
       "rotateLeft",
       "rotateRight",
       "flip",
-      "removeSpots",
       "copyEdit",
       "pasteEdit",
       "exportOnce",

@@ -10,7 +10,7 @@ import {
 } from "../shared/turning";
 
 export type Field = keyof Edit;
-export type Slider = Exclude<Field, "crop" | "spots" | "rotation" | "flipped">;
+export type Slider = Exclude<Field, "crop" | "rotation" | "flipped">;
 
 export const toneFields = [
   "exposure",
@@ -86,10 +86,7 @@ export function presetValues(
 }
 
 export function copiedEdit(edit: Edit): EditChanges {
-  return {
-    ...Object.fromEntries(toneFields.map((field) => [field, edit[field]])),
-    spots: edit.spots,
-  };
+  return Object.fromEntries(toneFields.map((field) => [field, edit[field]]));
 }
 
 export function formatted(field: Slider, value: number): string {

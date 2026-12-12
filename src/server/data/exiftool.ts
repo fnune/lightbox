@@ -2,7 +2,6 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { z } from "zod";
 import type { PhotoDetails } from "../../shared/api.js";
-import type { ReadDetails } from "../domain/details.js";
 import type { CaptureTimes } from "../domain/importer.js";
 
 const run = promisify(execFile);
@@ -40,8 +39,6 @@ const detailsSchema = z
     z.object({
       Make: text,
       Model: text,
-      SerialNumber: text,
-      BodySerialNumber: text,
       LensModel: text,
       FNumber: number,
       ExposureTime: number,
@@ -59,7 +56,7 @@ const manyDetailsSchema = z.array(
 
 export async function exiftoolDetailsMany(
   paths: string[],
-): Promise<Map<string, ReadDetails>> {
+): Promise<Map<string, PhotoDetails>> {
   if (paths.length === 0) return new Map();
   const { stdout } = await run(
     "exiftool",
@@ -79,8 +76,6 @@ export async function exiftoolDetailsMany(
 const detailTags = [
   "-Make",
   "-Model",
-  "-SerialNumber",
-  "-BodySerialNumber",
   "-LensModel",
   "-FNumber",
   "-ExposureTime",
@@ -98,18 +93,11 @@ export async function exiftoolDetails(path: string): Promise<PhotoDetails> {
     path,
   ]);
   const [tags = {}] = detailsSchema.parse(JSON.parse(stdout));
-  const { serial: _, ...details } = detailsOf(tags);
-  return details;
+  return detailsOf(tags);
 }
 
-function serialOf(tags: z.infer<typeof detailsSchema>[number]): string | null {
-  const serial = (tags.BodySerialNumber ?? tags.SerialNumber ?? "").trim();
-  return serial === "" || /^0+$/.test(serial) ? null : serial;
-}
-
-function detailsOf(tags: z.infer<typeof detailsSchema>[number]): ReadDetails {
+function detailsOf(tags: z.infer<typeof detailsSchema>[number]): PhotoDetails {
   return {
-    serial: serialOf(tags),
     camera: cameraName(tags.Make, tags.Model),
     lens: tags.LensModel ?? null,
     aperture: tags.FNumber ?? null,

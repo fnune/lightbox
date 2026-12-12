@@ -2,6 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import {
   type CatalogPhoto,
+  type PhotoDetails,
   type PhotoEdit,
   type Rating,
   ratingSchema,
@@ -13,7 +14,6 @@ import {
   editSchema,
   editSourceSchema,
   rotationSchema,
-  spotSchema,
   untouched,
 } from "../../shared/edit.js";
 import {
@@ -22,7 +22,6 @@ import {
   measurementVersion,
 } from "../../shared/measurements.js";
 import type { ModelAnswer } from "../../shared/suggestions.js";
-import type { ReadDetails } from "../domain/details.js";
 import type {
   ExportablePhoto,
   ExportRecord,
@@ -46,12 +45,6 @@ import type {
 } from "../domain/measuring.js";
 import type { CopyRecords, StoredFile } from "../domain/mirror.js";
 import type { RefinablePhoto } from "../domain/refiner.js";
-import type {
-  DustPhoto,
-  DustRecord,
-  DustRecords,
-  DustSubject,
-} from "../domain/sensor-dust.js";
 
 const schema = `
   CREATE TABLE IF NOT EXISTS photos (
@@ -124,19 +117,7 @@ const schema = `
     version INTEGER NOT NULL,
     measurement TEXT NOT NULL
   ) STRICT;
-  CREATE TABLE IF NOT EXISTS sensor_dust (
-    id INTEGER PRIMARY KEY,
-    camera TEXT NOT NULL,
-    first_day TEXT NOT NULL,
-    last_day TEXT NOT NULL,
-    spots TEXT NOT NULL
-  ) STRICT;
-  DROP TABLE IF EXISTS dust_measurements;
 `;
-
-const cameraBody = `CASE WHEN details.serial IS NOT NULL
-  THEN details.camera || ' #' || details.serial ELSE details.camera END`;
-const captureDay = "substr(photos.taken_at, 1, 10)";
 
 const videoExtensions = [".mov", ".mp4", ".m4v", ".avi", ".mts"]
   .map((extension) => `'${extension}'`)
@@ -172,23 +153,6 @@ const primaryFile = `
 const locationRow = z.object({ folder: z.string(), stem: z.string() });
 const columnRow = z.object({ name: z.string() });
 const idRow = z.object({ id: z.number() });
-const subjectRow = z.object({
-  camera: z.string(),
-  day: z.string(),
-  aperture: z.number().nullable(),
-});
-const dustPhotoRow = z.object({
-  id: z.number(),
-  aperture: z.number().nullable(),
-});
-const dustRow = z.object({
-  id: z.number(),
-  camera: z.string(),
-  from: z.string(),
-  to: z.string(),
-  spots: z.string(),
-});
-const leavesRow = z.object({ leaves: z.number() });
 const pathRow = z.object({ path: z.string() });
 const photoRow = z.object({
   id: z.number(),
@@ -279,8 +243,7 @@ export class SqliteLibrary
     CopyRecords,
     ExportRecords,
     MeasurementRecords,
-    HistoryRecords,
-    DustRecords
+    HistoryRecords
 {
   private readonly database: DatabaseSync;
 
@@ -292,12 +255,8 @@ export class SqliteLibrary
     this.addColumns("photos", {
       set_latitude: "REAL",
       set_longitude: "REAL",
-      leave_dust: "INTEGER NOT NULL DEFAULT 0",
     });
-    this.addColumns("details", {
-      serial: "TEXT",
-      serial_read: "INTEGER NOT NULL DEFAULT 0",
-    });
+
     this.database.exec("PRAGMA user_version = 1");
   }
 
@@ -447,20 +406,20 @@ export class SqliteLibrary
         `SELECT photos.id, relative_path AS path
          FROM photos JOIN files ON files.id = (${primaryFile})
          LEFT JOIN details ON details.photo_id = photos.id
-         WHERE details.photo_id IS NULL OR details.serial_read = 0
+         WHERE details.photo_id IS NULL
          ORDER BY taken_at, photos.id`,
       )
       .all()
       .map((row) => undetailedRow.parse(row));
   }
 
-  saveDetails(photoId: number, details: ReadDetails): void {
+  saveDetails(photoId: number, details: PhotoDetails): void {
     this.database
       .prepare(
         `INSERT OR REPLACE INTO details
            (photo_id, camera, lens, aperture, exposure_time, iso,
-            focal_length, latitude, longitude, serial, serial_read)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+            focal_length, latitude, longitude)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         photoId,
@@ -472,105 +431,7 @@ export class SqliteLibrary
         details.focalLength,
         details.latitude,
         details.longitude,
-        details.serial,
       );
-  }
-
-  dustSubject(photoId: number): DustSubject | null {
-    const row = this.database
-      .prepare(
-        `SELECT ${cameraBody} AS camera, ${captureDay} AS day,
-                details.aperture AS aperture
-         FROM photos JOIN details ON details.photo_id = photos.id
-         WHERE photos.id = ? AND details.camera IS NOT NULL
-           AND photos.taken_at IS NOT NULL`,
-      )
-      .get(photoId);
-    return row ? subjectRow.parse(row) : null;
-  }
-
-  dustRecords(camera: string): DustRecord[] {
-    return this.database
-      .prepare(
-        `SELECT id, camera, first_day AS "from", last_day AS "to", spots
-         FROM sensor_dust WHERE camera = ? ORDER BY id`,
-      )
-      .all(camera)
-      .map((row) => this.dustRecordOf(row));
-  }
-
-  allDust(): DustRecord[] {
-    return this.database
-      .prepare(
-        `SELECT id, camera, first_day AS "from", last_day AS "to", spots
-         FROM sensor_dust ORDER BY id`,
-      )
-      .all()
-      .map((row) => this.dustRecordOf(row));
-  }
-
-  private dustRecordOf(row: unknown): DustRecord {
-    const { spots, ...record } = dustRow.parse(row);
-    return {
-      ...record,
-      spots: z.array(spotSchema).parse(JSON.parse(spots)),
-    };
-  }
-
-  saveDust(record: Omit<DustRecord, "id"> & { id: number | null }): void {
-    const spots = JSON.stringify(record.spots);
-    if (record.id === null) {
-      this.database
-        .prepare(
-          `INSERT INTO sensor_dust (camera, first_day, last_day, spots)
-           VALUES (?, ?, ?, ?)`,
-        )
-        .run(record.camera, record.from, record.to, spots);
-    } else {
-      this.database
-        .prepare(
-          `UPDATE sensor_dust SET first_day = ?, last_day = ?, spots = ?
-           WHERE id = ?`,
-        )
-        .run(record.from, record.to, spots, record.id);
-    }
-  }
-
-  deleteDust(id: number): void {
-    this.database.prepare("DELETE FROM sensor_dust WHERE id = ?").run(id);
-  }
-
-  dustPhotosOf(camera: string, from: string, to: string): DustPhoto[] {
-    return this.database
-      .prepare(
-        `SELECT photos.id, details.aperture AS aperture FROM photos
-         JOIN details ON details.photo_id = photos.id
-         JOIN files ON files.photo_id = photos.id AND files.extension = '.jpg'
-         WHERE ${cameraBody} = ? AND ${captureDay} BETWEEN ? AND ?
-         ORDER BY photos.taken_at, photos.id`,
-      )
-      .all(camera, from, to)
-      .map((row) => dustPhotoRow.parse(row));
-  }
-
-  leavesDust(photoId: number): boolean {
-    const row = this.database
-      .prepare("SELECT leave_dust AS leaves FROM photos WHERE id = ?")
-      .get(photoId);
-    return row ? leavesRow.parse(row).leaves === 1 : false;
-  }
-
-  setLeavesDust(photoId: number, leaves: boolean): void {
-    this.database
-      .prepare("UPDATE photos SET leave_dust = ? WHERE id = ?")
-      .run(leaves ? 1 : 0, photoId);
-  }
-
-  touchPhotos(photoIds: number[]): void {
-    const touch = this.database.prepare(
-      "UPDATE photos SET edit_version = edit_version + 1 WHERE id = ?",
-    );
-    for (const photoId of photoIds) touch.run(photoId);
   }
 
   jpegPath(photoId: number): string | null {

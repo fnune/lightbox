@@ -4,12 +4,10 @@ import sharp from "sharp";
 import {
   type Edit,
   luma,
-  type Spot,
   straightenedScale,
   toneTables,
 } from "../../shared/edit.js";
-import { healDust, healSpots } from "../../shared/healing.js";
-import { orientedSpots, turnsSides } from "../../shared/orientation.js";
+import { turnsSides } from "../../shared/orientation.js";
 
 const run = promisify(execFile);
 
@@ -72,10 +70,7 @@ export async function renderEdit(
   edit: Edit,
   quality: number,
   longestSide: number | null = null,
-  knownOrientation: number | null = null,
-  dust: Spot[] = [],
 ): Promise<Buffer> {
-  const orientation = knownOrientation ?? (await orientationOf(source));
   const decoded = sharp(source).rotate();
   const kept = Math.min(edit.crop?.width ?? 1, edit.crop?.height ?? 1);
   const enough =
@@ -92,9 +87,6 @@ export async function renderEdit(
     .raw()
     .toBuffer({ resolveWithObject: true });
   const { width, height } = info;
-  const raw = { data, width, height, channels: 3 } as const;
-  healDust(raw, orientedSpots(dust, orientation, { width, height }));
-  healSpots(raw, orientedSpots(edit.spots, orientation, { width, height }));
 
   const { red, green, blue } = toneTables(edit);
   const bytes = [red, green, blue].map((table) =>
@@ -181,10 +173,6 @@ export async function orientedSizeOf(
   return turnsSides(orientation)
     ? { width: height, height: width }
     : { width, height };
-}
-
-export async function orientationOf(source: string): Promise<number> {
-  return (await sharp(source).metadata()).orientation ?? 1;
 }
 
 export async function samplePixels(source: string): Promise<Uint8Array> {

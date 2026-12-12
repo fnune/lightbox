@@ -72,20 +72,13 @@ async function render(
   request: ExportWrite,
   partial: string,
 ): Promise<void> {
-  const { edit, dust } = request;
-  if (isUntouched(edit) && dust.length === 0 && request.longestSide === null) {
+  const { edit } = request;
+  if (isUntouched(edit) && request.longestSide === null) {
     await copyFile(source, partial);
   } else {
     await writeFile(
       partial,
-      await renderEdit(
-        source,
-        edit,
-        request.quality,
-        request.longestSide,
-        null,
-        dust,
-      ),
+      await renderEdit(source, edit, request.quality, request.longestSide),
     );
     await copyMetadata(source, partial);
   }

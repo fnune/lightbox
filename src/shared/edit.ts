@@ -18,16 +18,6 @@ export const cropSchema = z
   );
 export type Crop = z.infer<typeof cropSchema>;
 
-export const maxSpots = 200;
-export const spotSize = { min: 0.003, max: 0.05, initial: 0.012 };
-
-export const spotSchema = z.object({
-  x: fraction,
-  y: fraction,
-  radius: z.number().min(0.001).max(0.1),
-});
-export type Spot = z.infer<typeof spotSchema>;
-
 export const maxExposure = 2;
 
 export const toneSchema = z.object({
@@ -54,7 +44,6 @@ export type Rotation = z.infer<typeof rotationSchema>;
 export const editSchema = toneSchema.extend({
   straighten: z.number().min(-maxStraighten).max(maxStraighten),
   crop: cropSchema.nullable(),
-  spots: z.array(spotSchema).max(maxSpots).default([]),
   rotation: rotationSchema.default(0),
   flipped: z.boolean().default(false),
 });
@@ -79,16 +68,14 @@ export const untouched: Edit = {
   saturation: 0,
   straighten: 0,
   crop: null,
-  spots: [],
   rotation: 0,
   flipped: false,
 };
 
 export function isUntouched(edit: Edit): boolean {
-  const { crop, spots, rotation, flipped, ...numbers } = edit;
+  const { crop, rotation, flipped, ...numbers } = edit;
   return (
     crop === null &&
-    spots.length === 0 &&
     rotation === 0 &&
     !flipped &&
     Object.values(numbers).every((value) => value === 0)

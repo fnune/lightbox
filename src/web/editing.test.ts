@@ -63,34 +63,15 @@ describe("a pending edit", () => {
 });
 
 describe("a copied edit", () => {
-  it("carries the tone and the spots, and leaves the crop and straightening", () => {
-    const spots = [{ x: 0.2, y: 0.3, radius: 0.01 }];
+  it("carries the tone, and leaves the crop and straightening", () => {
     const copied = copiedEdit({
       ...photo,
       tint: 0.1,
-      spots,
       crop: { x: 0, y: 0, width: 0.5, height: 0.5 },
     });
-    expect(copied.spots).toEqual(spots);
     expect(copied.tint).toBe(0.1);
     expect(copied).not.toHaveProperty("crop");
     expect(copied).not.toHaveProperty("straighten");
-  });
-
-  it("is not a preset, which sets tone only", () => {
-    expect(
-      presetValues({ ...photo, spots: [{ x: 0.1, y: 0.1, radius: 0.01 }] }, [
-        "tint",
-      ]),
-    ).toEqual({ tint: 0 });
-  });
-
-  it("is dirty after a spot is added", () => {
-    const pending = changed(started(photo), {
-      spots: [{ x: 0.1, y: 0.1, radius: 0.01 }],
-    });
-    expect(isDirty(pending)).toBe(true);
-    expect(changesOf(pending).spots).toHaveLength(1);
   });
 });
 

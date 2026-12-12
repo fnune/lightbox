@@ -1,35 +1,24 @@
 import {
   type FormEvent,
   type PointerEvent,
-  useCallback,
   useContext,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
-import type {
-  EditChanges,
-  PhotoDust,
-  PhotoEdit,
-  PhotoView,
-  Preset,
-} from "../shared/api";
+import type { EditChanges, PhotoEdit, PhotoView, Preset } from "../shared/api";
 import {
   type Crop,
   type Edit,
   maxExposure,
   maxStraighten,
   neutralBalance,
-  type Spot,
-  spotSize,
   straightenedScale,
   toneTables,
   untouched,
   whiteBalanceRange,
 } from "../shared/edit";
 import { actionFor, actions, chordOf } from "../shared/keys";
-import { orientedSpots } from "../shared/orientation";
 import {
   flipAcross,
   type Turn,
@@ -38,14 +27,7 @@ import {
   turnRight,
   unturnedPoint,
 } from "../shared/turning";
-import {
-  fetchAutomaticEdit,
-  fetchDust,
-  fetchOrientation,
-  originalUrl,
-  saveDust,
-  saveLeavesDust,
-} from "./api";
+import { fetchAutomaticEdit, originalUrl } from "./api";
 import {
   cropBetween,
   fitShape,
@@ -74,13 +56,11 @@ import {
   toneFields,
   turned,
 } from "./editing";
-import { HealedPhoto } from "./healed-photo";
 import { TurnIcon } from "./marks";
 import { averageAround, imagePointOf } from "./sampling";
 import { KeysContext, Shortcut } from "./shortcut";
-import { addedSpot, hitSpot, type SpotKind, spotAt } from "./spots";
 import { turnedStyle } from "./turned-style";
-import { dustLine, plural } from "./wording";
+import { plural } from "./wording";
 import { requestZoom, Zoomable } from "./zoomable";
 
 export interface EditorSave {
@@ -98,7 +78,6 @@ interface EditorProps {
   onCancel: () => void;
   onSavePreset: (preset: Preset) => Promise<void>;
   onDeletePreset: (name: string) => Promise<void>;
-  onDustChanged: () => void;
   model: ChatModel | null;
 }
 
@@ -180,7 +159,6 @@ export function Editor({
   onCancel,
   onSavePreset,
   onDeletePreset,
-  onDustChanged,
   model,
 }: EditorProps) {
   const [history, setHistory] = useState(() =>
@@ -195,18 +173,6 @@ export function Editor({
   const [naming, setNaming] = useState<Naming | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [picksNeutral, setPicksNeutral] = useState(false);
-  const [healing, setHealing] = useState(false);
-  const [placing, setPlacing] = useState<SpotKind>("photo");
-  const [chosenSpan, setChosenSpan] = useState<{
-    from: string;
-    to: string;
-  } | null>(null);
-  const [dust, setDust] = useState<PhotoDust | null>(null);
-  const dustLooks = useRef(0);
-  const [spotRadius, setSpotRadius] = useState<number>(spotSize.initial);
-  const [pointer, setPointer] = useState<Point | null>(null);
-  const [orientation, setOrientation] = useState(1);
-  const [loaded, setLoaded] = useState<HTMLImageElement | null>(null);
   const frame = useRef<HTMLDivElement>(null);
   const image = useRef<HTMLImageElement>(null);
   const drag = useRef<Drag | null>(null);
@@ -215,8 +181,7 @@ export function Editor({
 
   const change = (values: Partial<Edit>) => {
     setWarnsDiscard(false);
-    const control =
-      "spots" in values ? null : Object.keys(values).sort().join();
+    const control = Object.keys(values).sort().join();
     setHistory((current) =>
       record(
         current,
@@ -306,7 +271,6 @@ export function Editor({
       else if (event.key === "Enter") save();
       else if (event.key === "b") setShowsBefore((shown) => !shown);
       else if (event.key === "w") toggleNeutral();
-      else if (action === "removeSpots") toggleHealing();
       else if (action === "rotateLeft") turn(turnLeft);
       else if (action === "rotateRight") turn(turnRight);
       else if (action === "flip") turn(flipAcross);
@@ -317,100 +281,17 @@ export function Editor({
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  useEffect(() => {
-    fetchOrientation(photo.id).then(setOrientation, () => setOrientation(1));
-  }, [photo.id]);
-
-  const refreshDust = useCallback(async () => {
-    const look = dustLooks.current + 1;
-    dustLooks.current = look;
-    try {
-      const next = await fetchDust(photo.id);
-      if (look !== dustLooks.current) return;
-      setDust(next);
-    } catch (error) {
-      setProblem(error instanceof Error ? error.message : String(error));
-    }
-  }, [photo.id]);
-
-  useEffect(() => {
-    void refreshDust();
-  }, [refreshDust]);
-
-  const shownSpots = orientedSpots(edit.spots, orientation, size);
-  const dustSpots = dust?.spots;
-  const appliedDust = dust?.applied;
-  const healedSpots = useMemo(
-    () => orientedSpots(edit.spots, orientation, size),
-    [edit.spots, orientation, size],
-  );
-  const healedDust = useMemo(
-    () => orientedSpots(appliedDust ?? [], orientation, size),
-    [appliedDust, orientation, size],
-  );
-  const shownDust = dustSpots
-    ? orientedSpots(dustSpots, orientation, size)
-    : [];
-  const markedSpots = [...shownSpots, ...shownDust];
-
-  const radiusShown =
-    orientedSpots([{ x: 0, y: 0, radius: spotRadius }], orientation, size)[0]
-      ?.radius ?? spotRadius;
-
   const toggleNeutral = () => {
-    setHealing(false);
     setPicksNeutral((picks) => !picks);
   };
 
-  const toggleHealing = () => {
-    setPicksNeutral(false);
-    setHealing(!healing);
-  };
-
-  const changeDust = async (action: () => Promise<void>) => {
-    try {
-      await action();
-      await refreshDust();
-      onDustChanged();
-    } catch (error) {
-      setProblem(error instanceof Error ? error.message : String(error));
-    }
-  };
-
-  const day = photo.takenAt?.slice(0, 10) ?? "";
-  const span =
-    dust && dust.spots.length > 0
-      ? { from: dust.from ?? day, to: dust.to ?? day }
-      : (chosenSpan ?? { from: dust?.from ?? day, to: dust?.to ?? day });
-
-  const saveCameraSpots = (spots: Spot[], next = span) => {
-    if (!dust) return;
-    setDust({ ...dust, spots, from: next.from, to: next.to });
-    void changeDust(() => saveDust(photo.id, { spots, ...next }));
-  };
-
-  const changeSpan = (from: string, to: string) => {
-    if (!from || !to) return;
-    if (dust && dust.spots.length > 0)
-      saveCameraSpots(dust.spots, { from, to });
-    else setChosenSpan({ from, to });
-  };
-
-  const changeLeaves = (leaves: boolean) => {
-    if (!dust) return;
-    setDust({ ...dust, leaves, applied: leaves ? [] : dust.applied });
-    void changeDust(() => saveLeavesDust(photo.id, leaves));
-  };
-
   const tables = toneTables(edit, 64);
-  const ratio = size.width / size.height;
   const rotation = showsBefore ? 0 : edit.rotation;
   const flipped = showsBefore ? false : edit.flipped;
   const shownSize = turnedSize(size, rotation);
   const shownRatio = shownSize.width / shownSize.height;
   const zoom =
     1 / straightenedScale(shownSize.width, shownSize.height, edit.straighten);
-  const cursorScale = size.width / shownSize.width;
 
   const pointAt = (event: PointerEvent): Point => {
     const box = frame.current?.getBoundingClientRect();
@@ -444,27 +325,9 @@ export function Editor({
     );
   };
 
-  const placeSpot = (point: Point) => {
-    const at = photoPointAt(point);
-    const shown = { ...size, orientation };
-    const hit = hitSpot(edit.spots, dust?.spots ?? [], at, shown);
-    if (hit?.kind === "photo") {
-      return change({ spots: edit.spots.filter((_, i) => i !== hit.index) });
-    }
-    if (hit?.kind === "camera" && dust) {
-      return saveCameraSpots(dust.spots.filter((_, i) => i !== hit.index));
-    }
-    if (placing === "camera" && dust?.camera) {
-      return saveCameraSpots(addedSpot(dust.spots, at, spotRadius, shown));
-    }
-    const spots = addedSpot(edit.spots, at, spotRadius, shown);
-    if (spots !== edit.spots) change({ spots });
-  };
-
   const startDrag = (event: PointerEvent<HTMLDivElement>) => {
     const start = pointAt(event);
     if (picksNeutral) return pickNeutral(start);
-    if (healing) return placeSpot(start);
     event.currentTarget.setPointerCapture(event.pointerId);
     const { crop } = edit;
     const handle = handles.find(
@@ -486,7 +349,6 @@ export function Editor({
   };
 
   const continueDrag = (event: PointerEvent) => {
-    if (healing) return setPointer(pointAt(event));
     if (!drag.current) return;
     const { start, moving, resizing } = drag.current;
     const point = pointAt(event);
@@ -543,7 +405,6 @@ export function Editor({
             ref={frame}
             className="frame"
             data-picking={picksNeutral || undefined}
-            data-healing={healing || undefined}
             style={{
               aspectRatio: String(shownRatio),
               width: `min(100cqw, ${shownRatio * 100}cqh)`,
@@ -553,7 +414,6 @@ export function Editor({
             onPointerUp={() => {
               drag.current = null;
             }}
-            onPointerLeave={() => setPointer(null)}
           >
             <div
               className="layer"
@@ -570,7 +430,6 @@ export function Editor({
                   alt={photo.name}
                   draggable={false}
                   onLoad={({ currentTarget }) => {
-                    setLoaded(currentTarget);
                     setSize({
                       width: currentTarget.naturalWidth,
                       height: currentTarget.naturalHeight,
@@ -578,51 +437,8 @@ export function Editor({
                   }}
                   style={{ filter: showsBefore ? undefined : "url(#tone)" }}
                 />
-                {loaded &&
-                  healedSpots.length + healedDust.length > 0 &&
-                  !showsBefore && (
-                    <HealedPhoto
-                      source={loaded}
-                      spots={healedSpots}
-                      dust={healedDust}
-                      style={{ filter: "url(#tone)" }}
-                    />
-                  )}
-                {healing && (
-                  <svg
-                    className="spots"
-                    viewBox={`0 0 1 ${1 / ratio}`}
-                    preserveAspectRatio="none"
-                    aria-hidden="true"
-                  >
-                    {markedSpots.map((spot, index) => (
-                      <circle
-                        key={`${spot.x}-${spot.y}-${spot.radius}`}
-                        data-camera={index >= shownSpots.length || undefined}
-                        cx={spot.x}
-                        cy={spot.y / ratio}
-                        r={spot.radius}
-                        vectorEffect="non-scaling-stroke"
-                      />
-                    ))}
-                  </svg>
-                )}
               </div>
             </div>
-            {healing && pointer && (
-              <div
-                className="spot-cursor"
-                data-over={
-                  spotAt(markedSpots, photoPointAt(pointer), ratio) !== null ||
-                  undefined
-                }
-                style={{
-                  left: `${pointer.x * 100}%`,
-                  top: `${pointer.y * 100}%`,
-                  width: `${radiusShown * cursorScale * 2 * zoom * 100}%`,
-                }}
-              />
-            )}
             {edit.crop && !showsBefore && (
               <div
                 className="crop"
@@ -724,100 +540,6 @@ export function Editor({
             ))}
           </section>
         ))}
-
-        <section className="editor-panel">
-          <h3>Spots</h3>
-          <p>
-            Turn this on and click dust on the photo to remove it. Click a
-            circle to take it away. Dashed circles are sensor dust, removed
-            wherever it can show in photos from this camera.
-          </p>
-          <div className="buttons">
-            <button
-              type="button"
-              aria-pressed={healing}
-              onClick={toggleHealing}
-            >
-              Remove spots
-              <Shortcut action="removeSpots" />
-            </button>
-            <button
-              type="button"
-              disabled={edit.spots.length === 0}
-              onClick={() => change({ spots: [] })}
-            >
-              Clear photo spots
-            </button>
-          </div>
-          {dust?.camera && (
-            <fieldset className="segmented" aria-label="Spots apply to">
-              <button
-                type="button"
-                aria-pressed={placing === "photo"}
-                onClick={() => setPlacing("photo")}
-              >
-                This photo
-              </button>
-              <button
-                type="button"
-                aria-pressed={placing === "camera"}
-                onClick={() => setPlacing("camera")}
-              >
-                This camera
-              </button>
-            </fieldset>
-          )}
-          {dust?.camera && placing === "camera" && (
-            <>
-              <label>
-                <span>From</span>
-                <input
-                  type="date"
-                  value={span.from}
-                  max={day}
-                  onChange={(event) => changeSpan(event.target.value, span.to)}
-                />
-              </label>
-              <label>
-                <span>To</span>
-                <input
-                  type="date"
-                  value={span.to}
-                  min={day}
-                  onChange={(event) =>
-                    changeSpan(span.from, event.target.value)
-                  }
-                />
-              </label>
-            </>
-          )}
-          <label>
-            <span>Spot size</span>
-            <input
-              type="range"
-              min={spotSize.min}
-              max={spotSize.max}
-              step={0.001}
-              value={spotRadius}
-              onChange={(event) => setSpotRadius(Number(event.target.value))}
-            />
-          </label>
-          {dust && dust.spots.length > 0 && (
-            <>
-              <p className="dust-line">
-                {dustLine(dust.spots.length, dust.photos)}
-              </p>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={!dust.leaves}
-                  onChange={(event) => changeLeaves(!event.target.checked)}
-                />
-                <span>Remove sensor dust from this photo</span>
-              </label>
-            </>
-          )}
-        </section>
 
         <section className="editor-panel">
           <h3>Crop</h3>

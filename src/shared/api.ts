@@ -4,10 +4,7 @@ import {
   type Edit,
   type EditSource,
   editSchema,
-  maxSpots,
   type Rotation,
-  type Spot,
-  spotSchema,
   toneSchema,
 } from "./edit.js";
 import type { KeyBindings } from "./keys.js";
@@ -168,29 +165,6 @@ export interface PhotoDetails {
   focalLength: number | null;
   latitude: number | null;
   longitude: number | null;
-}
-
-const daySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-
-export const dustRequestSchema = z
-  .object({
-    spots: z.array(spotSchema).max(maxSpots),
-    from: daySchema,
-    to: daySchema,
-  })
-  .refine(({ from, to }) => from <= to, "The span ends before it starts");
-export type DustRequest = z.infer<typeof dustRequestSchema>;
-
-export const leaveDustRequestSchema = z.object({ leave: z.boolean() });
-
-export interface PhotoDust {
-  camera: string | null;
-  spots: Spot[];
-  applied: Spot[];
-  leaves: boolean;
-  from: string | null;
-  to: string | null;
-  photos: number;
 }
 
 export const editChatSchema = z

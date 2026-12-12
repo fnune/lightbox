@@ -2042,57 +2042,6 @@ kbd.shortcut {
   inset: 0;
 }
 
-.frame .healed {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-
-.frame .spots {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
-
-  circle {
-    fill: none;
-    stroke: #fff;
-    stroke-width: 1.5px;
-    filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.8));
-  }
-
-  circle[data-camera] {
-    stroke-dasharray: 5 4;
-  }
-}
-
-.frame[data-healing] {
-  cursor: none;
-
-  .crop {
-    pointer-events: none;
-  }
-}
-
-.spot-cursor {
-  position: absolute;
-  aspect-ratio: 1;
-  box-sizing: border-box;
-  transform: translate(-50%, -50%);
-  border: 1.5px solid #fff;
-  border-radius: 50%;
-  box-shadow: 0 0 2px rgb(0 0 0 / 0.8);
-  pointer-events: none;
-
-  &[data-over] {
-    border-style: dashed;
-  }
-}
-
 .editor > aside {
   background: var(--background);
   border-left: var(--border);
@@ -2125,13 +2074,4 @@ kbd.shortcut {
   fill: var(--background);
   stroke: currentcolor;
   stroke-width: 1.4;
-}
-
-.editor-panel label.check input {
-  width: auto;
-  margin: 0;
-}
-
-.editor-panel label.check span {
-  display: inline;
 }

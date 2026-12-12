@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  editSchema,
   isUntouched,
   neutralBalance,
   saturate,
@@ -116,37 +115,6 @@ describe("neutralBalance", () => {
     expect(neutralBalance(1, 0.5, 0.01, 0)).toMatchObject({
       warmth: -whiteBalanceRange,
     });
-  });
-});
-
-describe("spots", () => {
-  it("reads a stored edit that has none as an edit with no spots", () => {
-    const { spots: _, ...stored } = untouched;
-    expect(editSchema.parse(stored).spots).toEqual([]);
-  });
-
-  it("keeps the spots of a stored edit", () => {
-    const spots = [{ x: 0.3, y: 0.2, radius: 0.01 }];
-    expect(editSchema.parse({ ...untouched, spots }).spots).toEqual(spots);
-  });
-
-  it("refuses a spot outside the photo", () => {
-    expect(
-      editSchema.safeParse({
-        ...untouched,
-        spots: [{ x: 1.5, y: 0.2, radius: 0.01 }],
-      }).success,
-    ).toBe(false);
-  });
-
-  it("counts a photo with no spots and nothing else as untouched, and one with a spot as edited", () => {
-    expect(isUntouched(untouched)).toBe(true);
-    expect(
-      isUntouched({
-        ...untouched,
-        spots: [{ x: 0.5, y: 0.5, radius: 0.01 }],
-      }),
-    ).toBe(false);
   });
 });
 

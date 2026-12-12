@@ -57,7 +57,6 @@ export const actions = {
   rotateLeft: { label: "Rotate left", keys: ["["] },
   rotateRight: { label: "Rotate right", keys: ["]"] },
   flip: { label: "Flip", keys: ["m"] },
-  removeSpots: { label: "Remove spots", keys: ["s"] },
   beforeAfter: { label: "Before and after", keys: ["b"] },
   editOnOff: { label: "Turn the edit off or on", keys: ["o"] },
   raw: { label: "JPEG or RAW", keys: ["r"] },

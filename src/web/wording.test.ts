@@ -3,7 +3,6 @@ import type { PhotoView } from "../shared/api";
 import {
   aperture,
   duration,
-  dustLine,
   gapLabel,
   groupCaption,
   groupSpanLabel,
@@ -146,12 +145,5 @@ describe("groupSpanLabel", () => {
     expect(groupSpanLabel(1, null, null, false)).toBe(
       "1 photo with no capture time",
     );
-  });
-});
-
-describe("dustLine", () => {
-  it("counts the spots and the photos they are healed in", () => {
-    expect(dustLine(1, 143)).toBe("Sensor dust: 1 spot, healed in 143 photos");
-    expect(dustLine(2, 1)).toBe("Sensor dust: 2 spots, healed in 1 photo");
   });
 });
