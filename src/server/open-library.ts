@@ -4,6 +4,7 @@ import type { SecretService } from "../shared/api.js";
 import type { Edit } from "../shared/edit.js";
 import { findCards } from "./data/cards.js";
 import { modelJudge } from "./data/close-call-judge.js";
+import { EditedPreviews } from "./data/edited-previews.js";
 import { exiftoolCaptureTimes, exiftoolDetails } from "./data/exiftool.js";
 import type { FaceDetector } from "./data/face-detector.js";
 import { createRenderer, renderEdit, samplePixels } from "./data/images.js";
@@ -42,6 +43,10 @@ export async function openLibrary(
   const { mirror: mirrorRoot } = settings;
   const library = new SqliteLibrary(join(stateDirectory, "library.sqlite"));
   const previews = new Previews(join(stateDirectory, "previews"));
+  const editedPreviews = new EditedPreviews(
+    join(stateDirectory, "edited"),
+    (source, edit, longestSide) => renderEdit(source, edit, 88, longestSide),
+  );
 
   async function previewPath(photoId: number): Promise<string | null> {
     const path = library.jpegPath(photoId);
@@ -195,11 +200,11 @@ export async function openLibrary(
           ? null
           : previews.rawPath(photoId, join(libraryRoot, path));
       },
-      editedPreview: async (photoId) => {
+      editedPreview: async (photoId, size) => {
         const path = await previewPath(photoId);
         return path === null
           ? null
-          : renderEdit(path, await editFor(photoId), 88);
+          : editedPreviews.get(photoId, path, await editFor(photoId), size);
       },
       details: async (photoId) => {
         const path = library.jpegPath(photoId);

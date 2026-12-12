@@ -42,7 +42,10 @@ export interface LibraryRoutes {
   redo(): Reverted | null;
   originalPreviewPath(photoId: number): Promise<string | null>;
   rawPreviewPath(photoId: number): Promise<string | null>;
-  editedPreview(photoId: number): Promise<Buffer | null>;
+  editedPreview(
+    photoId: number,
+    size: "full" | "thumbnail",
+  ): Promise<Buffer | null>;
   details(photoId: number): Promise<PhotoDetails | null>;
   status(): Promise<LibraryStatus>;
   startImport(card: string): Promise<"started" | "busy" | "unknown card">;
@@ -216,7 +219,9 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
 
   routes.get("/photos/:id/edited", async (context) => {
     const id = Number(context.req.param("id"));
-    const contents = await context.var.library.editedPreview(id);
+    const size =
+      context.req.query("size") === "thumbnail" ? "thumbnail" : "full";
+    const contents = await context.var.library.editedPreview(id, size);
     if (contents === null)
       return context.json({ error: "No such photo." }, 404);
     return jpeg(contents);

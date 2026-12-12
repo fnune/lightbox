@@ -147,6 +147,10 @@ export function editedUrl(photo: PhotoView): string {
   return `api/photos/${photo.id}/edited?version=${photo.editVersion}`;
 }
 
+export function thumbnailUrl(photo: PhotoView): string {
+  return `${editedUrl(photo)}&size=thumbnail`;
+}
+
 async function send(
   url: string,
   method = "GET",

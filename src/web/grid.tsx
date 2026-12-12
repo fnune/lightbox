@@ -8,7 +8,7 @@ import {
   useState,
 } from "react";
 import type { PhotoView } from "../shared/api";
-import { editedUrl } from "./api";
+import { thumbnailUrl } from "./api";
 import type { GridSection, PickKind } from "./culling";
 import { justify, type LayoutItem } from "./layout";
 import { RatingIcon } from "./marks";
@@ -44,7 +44,7 @@ export function Grid({
   onOpen,
   onSelect,
   selectedIds = [],
-  imageOf = editedUrl,
+  imageOf = thumbnailUrl,
 }: {
   sections: GridSection[];
   currentId: number | null;

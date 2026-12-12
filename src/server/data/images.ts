@@ -36,9 +36,17 @@ export async function renderEdit(
   source: string,
   edit: Edit,
   quality: number,
+  longestSide: number | null = null,
 ): Promise<Buffer> {
-  const { data, info } = await sharp(source)
-    .rotate()
+  const decoded = sharp(source).rotate();
+  const sized =
+    longestSide === null
+      ? decoded
+      : decoded.resize(longestSide, longestSide, {
+          fit: "inside",
+          withoutEnlargement: true,
+        });
+  const { data, info } = await sized
     .toColourspace("srgb")
     .removeAlpha()
     .raw()
