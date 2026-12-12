@@ -377,6 +377,8 @@ function Workspace({
         next.files,
         next.publishing?.waiting,
         next.refining?.waiting,
+        next.asking?.waiting,
+        next.measuring.waiting,
       ]);
       if (state !== knownState.current) {
         setPhotos(orderForGrid(await fetchPhotos()));
@@ -629,7 +631,7 @@ function Workspace({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [confirmingAsk, editing, isDialogOpen, keys, perform]);
+  }, [confirmingAsk, editing, isDialogOpen, keys, perform, showsHelp]);
 
   const showsRawNow = showsRaw && current?.hasRaw === true;
   const imageUrl = current

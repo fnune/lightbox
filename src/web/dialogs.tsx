@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type {
   LibrarySummary,
   Preset,
@@ -26,12 +26,18 @@ interface ModalProps {
 
 export function Modal({ title, onClose, children }: ModalProps) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useId();
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
   return (
-    <dialog ref={dialog} onClose={onClose} className="modal">
-      <h2>{title}</h2>
+    <dialog
+      ref={dialog}
+      onClose={onClose}
+      className="modal"
+      aria-labelledby={heading}
+    >
+      <h2 id={heading}>{title}</h2>
       {children}
     </dialog>
   );

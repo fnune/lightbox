@@ -338,7 +338,7 @@ async function shoot(page: Page, name: string) {
   await page.waitForLoadState("networkidle");
   await page.waitForFunction(() =>
     [...document.images].every(
-      (image) => image.complete && image.naturalWidth > 0,
+      (image) => image.complete && image.naturalWidth > 0 && !image.hidden,
     ),
   );
   await page.evaluate(() => document.fonts.ready);

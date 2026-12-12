@@ -107,19 +107,20 @@ export function faceCropStyle(
 
 function FaceCrop({ url, face }: { url: string; face: Face }) {
   const [aspect, setAspect] = useState<number | null>(null);
+  const measure = (image: HTMLImageElement | null) => {
+    if (image?.complete && image.naturalWidth > 0) {
+      setAspect(image.naturalWidth / image.naturalHeight);
+    }
+  };
   return (
     <span className="face" aria-hidden="true">
       <img
+        ref={measure}
         src={url}
         alt=""
         hidden={aspect === null}
         style={aspect === null ? undefined : faceCropStyle(face, aspect)}
-        onLoad={(event) =>
-          setAspect(
-            event.currentTarget.naturalWidth /
-              event.currentTarget.naturalHeight,
-          )
-        }
+        onLoad={(event) => measure(event.currentTarget)}
       />
     </span>
   );
