@@ -93,3 +93,7 @@ export function groupCaption(size: number, pick: GroupPick | null): string {
   if (pick.kind === "unsure") return `Hard to tell apart, auto-pick: ${why}`;
   return `Auto-pick: ${why}`;
 }
+
+export function cardName(path: string): string {
+  return path.split("/").filter(Boolean).at(-1) ?? path;
+}

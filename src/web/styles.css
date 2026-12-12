@@ -49,6 +49,7 @@
   --text-heading: 1.15rem;
   --text-body: 1rem;
   --text-small: 0.85rem;
+  --text-large: 1.4rem;
   --text-tiny: 0.8rem;
 
   --dock-width: 280px;
@@ -182,8 +183,27 @@ aside p {
 }
 
 .empty {
-  place-self: center;
-  color: var(--quiet);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-6);
+  padding: var(--space-9);
+  text-align: center;
+
+  h2 {
+    margin: 0;
+    font-size: var(--text-large);
+    font-weight: 500;
+  }
+
+  p {
+    margin: 0;
+    color: var(--quiet);
+  }
+
+  button {
+    padding: var(--space-4) var(--space-7);
+  }
 }
 
 .preload {
@@ -364,6 +384,54 @@ aside p {
   margin-left: auto;
 }
 
+.topbar {
+  position: relative;
+}
+
+.work-caption {
+  margin-left: auto;
+  color: var(--quiet);
+  font-size: var(--text-small);
+  white-space: nowrap;
+
+  & + .segmented {
+    margin-left: 0;
+  }
+}
+
+.work-progress {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  appearance: none;
+  border: 0;
+  background: transparent;
+
+  &::-webkit-progress-bar {
+    background: transparent;
+  }
+
+  &::-webkit-progress-value {
+    background: var(--text);
+    transition: width 0.3s;
+  }
+
+  &::-moz-progress-bar {
+    background: var(--text);
+  }
+}
+
+.card-name {
+  overflow: hidden;
+  color: var(--quiet);
+  font-size: var(--text-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .filter-bar {
   display: flex;
   flex-wrap: wrap;
@@ -509,6 +577,7 @@ aside p {
 }
 
 .stage-photo img,
+.stage-photo video,
 .stage-photo .clipping {
   position: absolute;
   inset: var(--pad-panel);
@@ -592,6 +661,11 @@ aside p {
 .group::after {
   z-index: -1;
   background: var(--raised);
+}
+
+.group,
+.cell {
+  scroll-margin: var(--space-5);
 }
 
 .group-cells {
@@ -1115,7 +1189,7 @@ aside p {
 
 .editor {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 260px;
+  grid-template-columns: minmax(0, 1fr) var(--dock-width);
   min-height: 0;
 }
 
@@ -1125,6 +1199,8 @@ aside p {
   display: grid;
   place-items: center;
   min-height: 0;
+  padding: var(--pad-panel);
+  border-bottom: var(--rating-bar) solid transparent;
 }
 
 .frame {

@@ -5,7 +5,7 @@ import type {
   TaskProgress,
 } from "../shared/api";
 import { addSample, estimate, type Sample } from "./progress";
-import { duration, plural, size } from "./wording";
+import { cardName, duration, plural, size } from "./wording";
 
 interface ActivityProps {
   status: LibraryStatus;
@@ -79,6 +79,9 @@ export function Activity({
               )}
             </span>
           </header>
+          <p className="card-name mono" title={card.path}>
+            {cardName(card.path)}
+          </p>
           <Meter
             done={card.usedBytes}
             total={card.totalBytes}

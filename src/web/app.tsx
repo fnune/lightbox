@@ -86,10 +86,11 @@ import { Grid, verticalNeighbour } from "./grid";
 import { type Held, keyInMode, modeFor } from "./keybar";
 import { KeysHelp } from "./keys-help";
 import { placeFrom, searchOf } from "./place";
+import { currentWork, workCaption } from "./progress";
 import { select } from "./selection";
 import { KeysContext, Shortcut } from "./shortcut";
 import { deeperFrom, upFrom, type View } from "./views";
-import { plural } from "./wording";
+import { cardName, plural } from "./wording";
 
 const statusInterval = 2_000;
 const manyRemovals = 10;
@@ -872,6 +873,20 @@ function Workspace({
     return () => window.removeEventListener("keydown", onKey);
   }, [keys, listensToKeys, perform, stopRepeating]);
 
+  const work = currentWork(status);
+  const empty = (
+    <Empty
+      photos={photos.length}
+      files={status?.files ?? 0}
+      card={status?.cards[0]?.path ?? null}
+      onImport={(card) => void attempt(() => startImport(card))}
+      onOpenFiles={() => setShowsActivity(true)}
+      onShowAll={() => {
+        setRating("all");
+        setChosen({});
+      }}
+    />
+  );
   const showsRawNow =
     showsRaw && current?.hasRaw === true && current.kind === "jpeg";
   const imageUrl = current
@@ -982,6 +997,11 @@ function Workspace({
             </span>
           </button>
 
+          {work && (
+            <span className="work-caption" role="status">
+              {workCaption(work)}
+            </span>
+          )}
           <fieldset className="segmented" aria-label="View">
             <button
               type="button"
@@ -1021,6 +1041,14 @@ function Workspace({
           >
             Files
           </button>
+          {work && (
+            <progress
+              className="work-progress"
+              aria-hidden="true"
+              value={work.total > 0 ? work.done : undefined}
+              max={work.total || 1}
+            />
+          )}
         </header>
         {showsFilters && editing === null && (
           <FilterBar
@@ -1059,6 +1087,8 @@ function Workspace({
                 await onLibrariesChange();
               }}
             />
+          ) : view === "grid" && sections.length === 0 ? (
+            empty
           ) : view === "grid" ? (
             <Grid
               sections={sections}
@@ -1096,9 +1126,7 @@ function Workspace({
               pixels={showsClipping ? pixels : null}
             />
           ) : (
-            <p className="empty">
-              {describeEmpty(photos.length, status?.files ?? 0)}
-            </p>
+            empty
           )}
 
           {showsInfo && view === "loupe" && !editing && current && (
@@ -1315,9 +1343,57 @@ function notEditable(photo: PhotoView): string {
     : "Photos with only a RAW are shown and backed up, but not edited. Shoot RAW and JPEG to edit them here.";
 }
 
-function describeEmpty(photos: number, files: number): string {
-  if (photos > 0) return "Nothing left here.";
-  if (files === 0)
-    return "No photos yet. Insert a card and import it from Files.";
-  return `${plural(files, "file")}, but none Lightbox can show.`;
+function Empty({
+  photos,
+  files,
+  card,
+  onImport,
+  onOpenFiles,
+  onShowAll,
+}: {
+  photos: number;
+  files: number;
+  card: string | null;
+  onImport: (card: string) => void;
+  onOpenFiles: () => void;
+  onShowAll: () => void;
+}) {
+  if (photos > 0) {
+    return (
+      <section className="empty">
+        <h2>Nothing left here</h2>
+        <button type="button" onClick={onShowAll}>
+          Show all
+        </button>
+      </section>
+    );
+  }
+  if (files > 0) {
+    return (
+      <section className="empty">
+        <h2>{plural(files, "file")}, but none Lightbox can show</h2>
+      </section>
+    );
+  }
+  return (
+    <section className="empty">
+      <h2>No photos yet</h2>
+      {card ? (
+        <button
+          type="button"
+          className="primary"
+          onClick={() => onImport(card)}
+        >
+          Import from {cardName(card)}
+        </button>
+      ) : (
+        <>
+          <p>Insert a camera card to import its photos.</p>
+          <button type="button" onClick={onOpenFiles}>
+            Open Files
+          </button>
+        </>
+      )}
+    </section>
+  );
 }

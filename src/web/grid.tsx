@@ -65,11 +65,8 @@ export function Grid({
   const selected = useRef<HTMLButtonElement>(null);
   const [container, width] = useWidth();
   useEffect(() => {
-    if (currentId !== null)
-      selected.current?.scrollIntoView({ block: "nearest" });
+    if (currentId !== null) showWithCaption(selected.current);
   }, [currentId]);
-
-  if (sections.length === 0) return <p className="empty">Nothing here.</p>;
 
   const photos = new Map<number, PhotoView>();
   const groups = new Map<number, Extract<GridSection, { kind: "group" }>>();
@@ -175,6 +172,15 @@ export function Grid({
       ))}
     </div>
   );
+}
+
+function showWithCaption(cell: HTMLElement | null) {
+  if (!cell) return;
+  const box = cell.closest<HTMLElement>(".group");
+  const grid = cell.closest<HTMLElement>(".grid");
+  const fits =
+    box && grid && box.getBoundingClientRect().height < grid.clientHeight;
+  (fits ? box : cell).scrollIntoView({ block: "nearest" });
 }
 
 export function verticalNeighbour(
