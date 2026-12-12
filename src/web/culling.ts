@@ -19,11 +19,11 @@ export interface Where {
 export type Filter = RatingFilter | Where;
 
 export const filters: { filter: RatingFilter; label: string }[] = [
+  { filter: "all", label: "All" },
   { filter: "unrated", label: "Unrated" },
   { filter: "yes", label: "Picks" },
   { filter: "great", label: "Great" },
   { filter: "no", label: "Rejects" },
-  { filter: "all", label: "All" },
 ];
 
 export const ratingActions: Partial<
