@@ -2,7 +2,7 @@ import { type Ref, useEffect, useRef } from "react";
 import type { PhotoView } from "../shared/api";
 import { editedUrl } from "./api";
 import type { GridSection } from "./culling";
-import { GreatStar, groupCaption } from "./marks";
+import { groupCaption, RatingIcon } from "./marks";
 
 export function Grid({
   sections,
@@ -89,8 +89,10 @@ export function GridCell({
       onDoubleClick={onDoubleClick}
     >
       <img src={imageUrl} alt={photo.name} loading="lazy" />
-      <span className="name">{photo.name}</span>
-      {photo.rating === "great" && <GreatStar />}
+      <span className="name">
+        <RatingIcon rating={photo.rating} />
+        <span className="mono">{photo.name}</span>
+      </span>
     </button>
   );
 }

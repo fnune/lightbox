@@ -45,3 +45,16 @@ export function percent(share: number): string {
   if (share >= 0.1) return `${Math.round(share * 100)}%`;
   return `${(share * 100).toFixed(1)}%`;
 }
+
+export function rankLabel(rank: number, size: number): string {
+  if (rank === 1) return "Sharpest";
+  const suffix =
+    rank % 10 === 1 && rank % 100 !== 11
+      ? "st"
+      : rank % 10 === 2 && rank % 100 !== 12
+        ? "nd"
+        : rank % 10 === 3 && rank % 100 !== 13
+          ? "rd"
+          : "th";
+  return `${rank}${suffix} of ${size}`;
+}

@@ -2,6 +2,7 @@ import type { PhotoView, Rating } from "../shared/api";
 import type { Action } from "../shared/keys";
 import {
   detailBeyondNoise,
+  hasSoftFace,
   scoreGroup,
   shakenAnisotropy,
   typicalNoise,
@@ -157,7 +158,8 @@ export function stepInGroup(
 export interface Comparison {
   position: number;
   size: number;
-  sharpness: number | null;
+  sharpnessRank: number | null;
+  softFace: boolean;
   shaken: boolean;
   noise: number | null;
   faces: number;
@@ -174,15 +176,17 @@ export function compareInGroup(
   const measured = members.flatMap((member) =>
     member.measurement ? [member.measurement] : [],
   );
-  const sharpest = Math.max(...measured.map(detailBeyondNoise));
+  const detail = detailBeyondNoise(measurement);
   const typical = typicalNoise(measured.map(({ noise }) => noise));
   return {
     position: members.findIndex((member) => member.id === photo.id) + 1,
     size: members.length,
-    sharpness:
-      members.length > 1 && sharpest > 0
-        ? detailBeyondNoise(measurement) / sharpest
+    sharpnessRank:
+      measured.length > 1
+        ? 1 +
+          measured.filter((other) => detailBeyondNoise(other) > detail).length
         : null,
+    softFace: hasSoftFace(measurement),
     shaken: measurement.anisotropy > shakenAnisotropy,
     noise: members.length > 1 ? measurement.noise / typical : null,
     faces: measurement.faces.length,

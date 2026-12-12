@@ -5,7 +5,7 @@ import type {
   TaskProgress,
 } from "../shared/api";
 import { addSample, estimate, type Sample } from "./progress";
-import { duration, modelName, plural, size } from "./wording";
+import { duration, plural, size } from "./wording";
 
 interface ActivityProps {
   status: LibraryStatus;
@@ -80,7 +80,7 @@ export function Activity({
 
       <section>
         <header>
-          <h3>This laptop</h3>
+          <h3>This computer</h3>
         </header>
         <p>{describeSafety(status)}</p>
       </section>
@@ -109,13 +109,15 @@ export function Activity({
       {asking &&
         (asking.isRunning || asking.waiting > 0 || asking.done > 0) && (
           <TaskSection
-            title="Close calls"
+            title="AI picks"
             task={asking}
-            idle={`${modelName(asking.model)} answered every close call`}
+            idle="Every group too close to call has an AI pick"
             action={
               asking.waiting > 0 && !asking.isRunning ? (
                 <button type="button" onClick={onAsk}>
-                  Ask {modelName(asking.model)} about {asking.waiting}
+                  {asking.waiting === 1
+                    ? "Get an AI pick"
+                    : `Get ${asking.waiting} AI picks`}
                 </button>
               ) : null
             }
@@ -147,7 +149,7 @@ export function Activity({
 
       {refining && (
         <TaskSection
-          title={`Edits from ${modelName(refining.model)}`}
+          title="AI edits"
           task={refining}
           idle="Every kept photo has its own edit"
           action={

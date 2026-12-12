@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import type { PhotoView } from "../shared/api";
 import type { Face } from "../shared/measurements";
 import { editedUrl } from "./api";
-import { compareInGroup, pickOf, ratingLabel } from "./culling";
-import { pickLabel } from "./marks";
+import { compareInGroup, pickOf } from "./culling";
+import { groupCaption, Issue, RatingIcon } from "./marks";
 import { percent } from "./wording";
 
 export function Compare({
@@ -18,50 +18,59 @@ export function Compare({
   imageOf?: (photo: PhotoView) => string;
 }) {
   const pick = pickOf(members);
+  const [aspects, setAspects] = useState<Record<number, number>>({});
   return (
-    <div
-      className="compare"
-      style={
-        { "--columns": Math.min(members.length, 4) } as React.CSSProperties
-      }
-    >
-      {members.map((photo) => {
-        const comparison = compareInGroup(photo, members);
-        const face = largestFace(photo.measurement?.faces ?? []);
-        return (
-          <button
-            key={photo.id}
-            type="button"
-            className="candidate"
-            aria-current={photo.id === currentId || undefined}
-            data-rating={photo.rating ?? "unrated"}
-            onClick={() => onSelect(photo)}
-          >
-            <img src={imageOf(photo)} alt={photo.name} />
-            {face && <FaceCrop url={imageOf(photo)} face={face} />}
-            <span className="candidate-name">
-              {photo.name} · {ratingLabel(photo.rating)}
-            </span>
-            {pick?.photo.id === photo.id && (
-              <span className="pick" data-pick={pick.kind}>
-                <b>{pickLabel(pick)}</b> {pick.reason}
-                {pick.kind === "unsure" && ", but the runner-up is close"}
+    <div className="compare">
+      <p className="compare-caption">{groupCaption(members.length, pick)}</p>
+      <div className="candidates">
+        {members.map((photo) => {
+          const comparison = compareInGroup(photo, members);
+          const face = largestFace(photo.measurement?.faces ?? []);
+          const aspect = aspects[photo.id] ?? 1.5;
+          return (
+            <button
+              key={photo.id}
+              type="button"
+              className="candidate"
+              aria-current={photo.id === currentId || undefined}
+              data-rating={photo.rating ?? "unrated"}
+              style={{ "--aspect": aspect } as CSSProperties}
+              onClick={() => onSelect(photo)}
+            >
+              <span className="candidate-photo">
+                <img
+                  src={imageOf(photo)}
+                  alt={photo.name}
+                  onLoad={(event) => {
+                    const { naturalWidth, naturalHeight } = event.currentTarget;
+                    setAspects((known) => ({
+                      ...known,
+                      [photo.id]: naturalWidth / naturalHeight,
+                    }));
+                  }}
+                />
+                {face && <FaceCrop url={imageOf(photo)} face={face} />}
               </span>
-            )}
-            {comparison && (
-              <span className="measures">
-                {comparison.sharpness !== null && (
-                  <span>Sharpness {percent(comparison.sharpness)}</span>
+              <span className="measures candidate-measures">
+                <span className="candidate-name">
+                  <RatingIcon rating={photo.rating} />
+                  <span className="mono">{photo.name}</span>
+                </span>
+                {comparison?.softFace && !comparison.shaken && (
+                  <Issue kind="soft">Soft face</Issue>
                 )}
-                {comparison.shaken && <span data-warn="">Shaken</span>}
-                {comparison.blown > 0.02 && (
-                  <span data-warn="">{percent(comparison.blown)} blown</span>
+                {comparison?.shaken && <Issue kind="shake">Shaken</Issue>}
+                {comparison && comparison.blown > 0.02 && (
+                  <Issue kind="blown">{percent(comparison.blown)} blown</Issue>
+                )}
+                {comparison && comparison.black > 0.02 && (
+                  <Issue kind="black">{percent(comparison.black)} black</Issue>
                 )}
               </span>
-            )}
-          </button>
-        );
-      })}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

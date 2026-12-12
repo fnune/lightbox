@@ -3,7 +3,8 @@ import type { PhotoDetails, PhotoView } from "../shared/api";
 import { histogram } from "../shared/exposure";
 import { fetchDetails } from "./api";
 import { compareInGroup, pickOf, ratingLabel } from "./culling";
-import { aperture, modelName, percent, shutter } from "./wording";
+import { Issue } from "./marks";
+import { aperture, modelName, percent, rankLabel, shutter } from "./wording";
 
 const sampleSide = 640;
 
@@ -98,7 +99,7 @@ export function Dock({
 
       <dl className="facts">
         <dt>Name</dt>
-        <dd>{photo.name}</dd>
+        <dd className="mono">{photo.name}</dd>
         <dt>Taken</dt>
         <dd>{photo.takenAt ? formatTime(photo.takenAt) : "Unknown"}</dd>
         <dt>Rating</dt>
@@ -214,10 +215,10 @@ function HistogramChart({ pixels }: { pixels: ImageData | null }) {
       <canvas ref={canvas} width={256} height={96} />
       {counts && (
         <figcaption>
-          <span data-warn={counts.shadowsClipped > 0.005 || undefined}>
+          <span data-clipped={counts.shadowsClipped > 0.005 || undefined}>
             {percent(counts.shadowsClipped)} black
           </span>
-          <span data-warn={counts.highlightsClipped > 0.005 || undefined}>
+          <span data-clipped={counts.highlightsClipped > 0.005 || undefined}>
             {percent(counts.highlightsClipped)} blown
           </span>
         </figcaption>
@@ -255,6 +256,7 @@ export function Measures({
     return <p className="measures-pending">Not measured yet</p>;
   }
   const pick = pickOf(members);
+  const onFaces = photo.measurement?.region === "faces";
   return (
     <dl className="facts">
       {comparison.size > 1 && (
@@ -263,43 +265,67 @@ export function Measures({
           <dd>
             {comparison.position} of {comparison.size}
           </dd>
-          <dt>Pick</dt>
-          <dd>
-            {pick
-              ? `${pick.photo.id === photo.id ? "This one" : pick.photo.name}: ${pick.reason}${pick.kind === "unsure" ? ", but the runner-up is close" : ""}${pick.kind === "model" && pick.model ? ` (${modelName(pick.model)})` : ""}`
-              : "None yet"}
+          <dt>{pick?.kind === "model" ? "AI pick" : "Auto-pick"}</dt>
+          <dd
+            title={
+              pick?.kind === "model" && pick.model
+                ? `${pick.reason}, from ${modelName(pick.model)}`
+                : pick?.reason
+            }
+          >
+            {pick === null ? (
+              "None yet"
+            ) : pick.photo.id === photo.id ? (
+              "This one"
+            ) : (
+              <span className="mono">{pick.photo.name}</span>
+            )}
+            {pick?.kind === "unsure" && (
+              <span className="quiet">, too close to call</span>
+            )}
           </dd>
         </>
       )}
-      <dt>Sharpness</dt>
-      <dd>
-        {comparison.sharpness === null
-          ? `${photo.measurement?.region === "faces" ? "On faces" : "Measured"}`
-          : `${percent(comparison.sharpness)} of the sharpest${photo.measurement?.region === "faces" ? ", on faces" : ""}`}
-      </dd>
+      {(comparison.sharpnessRank !== null || comparison.softFace) && (
+        <>
+          <dt>Sharpness</dt>
+          <dd title={onFaces ? "Measured on faces" : undefined}>
+            {comparison.sharpnessRank !== null &&
+              rankLabel(comparison.sharpnessRank, comparison.size)}
+            {comparison.sharpnessRank !== null && comparison.softFace && ", "}
+            {comparison.softFace && <Issue kind="soft">Soft face</Issue>}
+          </dd>
+        </>
+      )}
       <dt>Shake</dt>
-      <dd data-warn={comparison.shaken || undefined}>
-        {comparison.shaken ? "Shaken" : "Steady"}
-      </dd>
+      <dd>{comparison.shaken ? <Issue kind="shake">Shaken</Issue> : "None"}</dd>
       {comparison.noise !== null && (
         <>
           <dt>Noise</dt>
           <dd>
             {comparison.noise < 1.2
-              ? "Like the rest of the group"
-              : `${comparison.noise.toFixed(1)}× the group's usual`}
+              ? "Typical"
+              : `${comparison.noise.toFixed(1)}× typical`}
           </dd>
         </>
       )}
       <dt>Faces</dt>
       <dd>{comparison.faces}</dd>
-      <dt>Clipping</dt>
-      <dd
-        data-warn={
-          comparison.blown > 0.02 || comparison.black > 0.02 || undefined
-        }
-      >
-        {percent(comparison.blown)} blown, {percent(comparison.black)} black
+      <dt>Blown</dt>
+      <dd>
+        {comparison.blown > 0.02 ? (
+          <Issue kind="blown">{percent(comparison.blown)}</Issue>
+        ) : (
+          percent(comparison.blown)
+        )}
+      </dd>
+      <dt>Black</dt>
+      <dd>
+        {comparison.black > 0.02 ? (
+          <Issue kind="black">{percent(comparison.black)}</Issue>
+        ) : (
+          percent(comparison.black)
+        )}
       </dd>
     </dl>
   );

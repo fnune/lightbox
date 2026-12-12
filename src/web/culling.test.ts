@@ -102,12 +102,13 @@ describe("groups", () => {
     expect(compareInGroup(burst[0] as PhotoView, members)).toMatchObject({
       position: 1,
       size: 2,
-      sharpness: 500 / 680,
+      sharpnessRank: 2,
+      softFace: false,
       noise: 2 / 3,
       shaken: false,
     });
     expect(compareInGroup(burst[1] as PhotoView, members)).toMatchObject({
-      sharpness: 1,
+      sharpnessRank: 1,
       noise: 4 / 3,
       shaken: true,
     });

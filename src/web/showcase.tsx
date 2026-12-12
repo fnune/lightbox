@@ -105,14 +105,21 @@ const blurred = photo(
   2,
   { ...morning, blur: "5" },
   {
-    measurement: measurement({ sharpness: 40 }),
+    measurement: measurement({
+      sharpness: 40,
+      faces: [{ ...face, focus: 0.02 }],
+    }),
   },
 );
 const shaken = photo(
   3,
   { ...morning, blur: "9 0" },
   {
-    measurement: measurement({ sharpness: 150, anisotropy: 6 }),
+    measurement: measurement({
+      sharpness: 150,
+      anisotropy: 6,
+      faces: [{ ...face, focus: 0.03 }],
+    }),
     rating: "no",
   },
 );
@@ -259,21 +266,21 @@ export function Showcase() {
       <section>
         <h2>Grid cell</h2>
         <p>
-          One photo in the grid. The rating shows on the bottom edge: green to
-          keep, red to drop. A white outline marks the photo the keys act on. A
-          photo carries nothing about its group: the group shows that.
+          One photo in the grid. An icon before the name shows the rating, and a
+          rejected photo is dimmed. A white outline marks the photo the keys act
+          on. A photo carries nothing about its group: the group shows that.
         </p>
         <div className="examples">
-          <Example title="Unrated: no marks">
+          <Example title="Unrated: no icon">
             <Cell shown={single} />
           </Example>
-          <Example title="Picked (P): green edge">
+          <Example title="Picked (P): a green check">
             <Cell shown={{ ...single, rating: "yes" }} />
           </Example>
-          <Example title="Great (5): green edge and a yellow star">
+          <Example title="Great (5): a yellow star">
             <Cell shown={{ ...single, rating: "great" }} />
           </Example>
-          <Example title="Rejected (X): red edge, photo dimmed">
+          <Example title="Rejected (X): a red cross, photo dimmed">
             <Cell shown={{ ...single, rating: "no" }} />
           </Example>
           <Example title="Current: white outline, the photo the keys act on">
@@ -304,19 +311,19 @@ export function Showcase() {
             />
           </Example>
           <Example
-            title="Best first: Lightbox's pick, measured on this laptop"
+            title="Auto-pick first: measured on this computer, clearly ahead"
             wide
           >
             <Photos photos={burst} />
           </Example>
           <Example
-            title="Close call: the runner-up scored within 10%, so a model can be asked. Lightbox's guess comes first"
+            title="Too close to call: the runner-up scored within 10%, so an AI pick can be asked for"
             wide
           >
             <Photos photos={unanswered} />
           </Example>
           <Example
-            title="Haiku's pick first: the model answered the close call"
+            title="AI pick first: the model's choice for a group too close to call"
             wide
           >
             <Photos photos={closeCall} />
@@ -378,13 +385,14 @@ export function Showcase() {
       <section>
         <h2>Compare (C)</h2>
         <p>
-          The frames of one group side by side, each with its largest face
-          enlarged. Under each frame: its rating, the suggestion, and how it
-          measures against the others. Sharpness is a share of the sharpest
-          frame; Shaken and blown highlights show only when they matter.
+          A zoom into one group: the same box and caption as in the grid, its
+          frames side by side as large as the screen allows, each with its
+          largest face enlarged in the corner. Under each frame: its rating and
+          how it measures against the others. Shaken and blown highlights show
+          only when they matter.
         </p>
         <Example
-          title="A burst: sharp and suggested, blurred, shaken and rejected"
+          title="A burst: the pick first, then a blurred frame, then a shaken one that was rejected"
           wide
         >
           <Compare
@@ -394,10 +402,7 @@ export function Showcase() {
             imageOf={imageOf}
           />
         </Example>
-        <Example
-          title="A close call the model answered: the local pick and the model's pick differ"
-          wide
-        >
+        <Example title="A group with an AI pick" wide>
           <Compare
             members={closeCall}
             currentId={closeB.id}
@@ -424,7 +429,7 @@ export function Showcase() {
               <Measures photo={shaken} members={burst} />
             </aside>
           </Example>
-          <Example title="A close call the model answered">
+          <Example title="A group with an AI pick">
             <aside className="dock">
               <Measures photo={closeA} members={closeCall} />
             </aside>
@@ -445,7 +450,7 @@ export function Showcase() {
       <section>
         <h2>Activity</h2>
         <p>
-          The panel behind the Activity button. Measuring and close calls appear
+          The panel behind the Activity button. Measuring and AI picks appear
           only while there is something to do or report.
         </p>
         <div className="examples">
@@ -463,7 +468,7 @@ export function Showcase() {
             }}
           />
           <ActivityExample
-            title="Close calls wait for a remote model: asking needs a confirmation, since it bills"
+            title="Groups too close to call can get an AI pick from a remote model: it asks first, since it bills"
             status={{
               asking: {
                 isRunning: false,

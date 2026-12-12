@@ -15,7 +15,6 @@ import {
   keyLabel,
 } from "../shared/keys";
 import { pickFolder } from "./api";
-import { modelName } from "./wording";
 
 interface ModalProps {
   title: string;
@@ -88,7 +87,9 @@ export function LibraryDialog({
         <label>
           <span>Folder</span>
           <span className="row">
-            <output>{form.folder || "None chosen"}</output>
+            <output className={form.folder ? "mono" : undefined}>
+              {form.folder || "None chosen"}
+            </output>
             {isNew && (
               <button type="button" onClick={() => void choose()}>
                 Choose…
@@ -105,7 +106,7 @@ export function LibraryDialog({
                 setForm({ ...form, preset: event.target.value || null })
               }
             >
-              <option value="">No preset: nothing leaves this laptop</option>
+              <option value="">No preset: nothing leaves this computer</option>
               {presets.map((option) => (
                 <option key={option.name} value={option.name}>
                   {option.name}
@@ -258,7 +259,9 @@ export function PresetDialog({
         <fieldset>
           <legend>Second disk</legend>
           <span className="row">
-            <output>{mirror || "None"}</output>
+            <output className={mirror ? "mono" : undefined}>
+              {mirror || "None"}
+            </output>
             <button type="button" onClick={() => void chooseMirror()}>
               Choose…
             </button>
@@ -482,7 +485,7 @@ export function LibraryList({
             onClick={() => onOpen(library.folder)}
           >
             <strong>{library.name}</strong>
-            <small>{library.folder}</small>
+            <small className="mono">{library.folder}</small>
             <small>{library.preset ?? "No preset"}</small>
           </button>
         </li>
@@ -527,18 +530,24 @@ export function AskDialog({
   onClose: () => void;
 }) {
   return (
-    <Modal title={`Ask ${modelName(model)}`} onClose={onClose}>
+    <Modal
+      title={groups === 1 ? "Get an AI pick" : `Get ${groups} AI picks`}
+      onClose={onClose}
+    >
       <p>
-        {groups === 1 ? "One close call goes" : `${groups} close calls go`} to{" "}
-        {model}, one picture of its frames and their measurements per group. The
-        provider bills each request.
+        {groups === 1
+          ? "One group too close to call goes"
+          : `${groups} groups too close to call go`}{" "}
+        to {model}, one picture of its frames and their measurements per group.
+        For each it names the frame to put first and why. That is the AI pick:
+        it never rates a photo. The provider bills each request.
       </p>
       <div className="actions">
         <button type="button" onClick={onClose}>
           Cancel
         </button>
         <button type="button" className="primary" onClick={onAsk}>
-          Ask about {groups}
+          {groups === 1 ? "Get it" : `Get ${groups}`}
         </button>
       </div>
     </Modal>

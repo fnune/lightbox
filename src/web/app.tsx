@@ -148,8 +148,8 @@ export function App() {
       <main className="welcome">
         <h1>Lightbox</h1>
         <p>
-          A library is a folder on this laptop where photos are copied from the
-          card.
+          A library is a folder on this computer where photos are copied from
+          the card.
         </p>
         <button
           type="button"

@@ -4,6 +4,7 @@ import {
   duration,
   modelName,
   plural,
+  rankLabel,
   shutter,
   size,
 } from "./wording";
@@ -53,5 +54,14 @@ describe("modelName", () => {
   it("drops the tag and the vendor path of other models", () => {
     expect(modelName("qwen2.5vl:3b")).toBe("qwen2.5vl");
     expect(modelName("google/gemma-4-12b")).toBe("gemma-4-12b");
+  });
+});
+
+describe("rankLabel", () => {
+  it("names the sharpest frame and counts the rest", () => {
+    expect(rankLabel(1, 3)).toBe("Sharpest");
+    expect(rankLabel(2, 3)).toBe("2nd of 3");
+    expect(rankLabel(3, 3)).toBe("3rd of 3");
+    expect(rankLabel(11, 12)).toBe("11th of 12");
   });
 });
