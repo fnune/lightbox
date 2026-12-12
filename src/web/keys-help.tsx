@@ -40,7 +40,7 @@ const sections: { title: string; note?: string; actions: Action[] }[] = [
   {
     title: "Looking",
     note: "Before only changes what you see. Turning the edit off is saved, and exports use it.",
-    actions: ["beforeAfter", "raw", "clipping", "editOnOff"],
+    actions: ["beforeAfter", "raw", "clipping", "editOnOff", "zoomHere"],
   },
   {
     title: "Editing",

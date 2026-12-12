@@ -1,4 +1,11 @@
-import { type CSSProperties, useCallback, useState } from "react";
+import {
+  type CSSProperties,
+  type PointerEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import type { PhotoView } from "../shared/api";
 import type { Face } from "../shared/measurements";
 import { editedUrl } from "./api";
@@ -21,8 +28,10 @@ export function Compare({
   imageOf = editedUrl,
   isShown = () => true,
   showsClipping = false,
+  zooming = false,
 }: {
   showsClipping?: boolean;
+  zooming?: boolean;
   members: PhotoView[];
   currentId: number;
   onSelect: (photo: PhotoView) => void;
@@ -34,6 +43,7 @@ export function Compare({
   const hidden = members.length - shown.length;
   const [layout, setLayout] = useStoredLayout();
   const [measure, space] = useSpace();
+  const [spot, pointAt] = useSpot(zooming, members[0]?.group ?? null);
   const arrangement = arrange(shown, aspectOf, space, layout);
   return (
     <div className="compare">
@@ -86,12 +96,23 @@ export function Compare({
                     }
                     onClick={() => onSelect(photo)}
                   >
-                    <span className="candidate-photo">
+                    <span
+                      className="candidate-photo"
+                      onPointerMove={pointAt}
+                      onPointerLeave={pointAt}
+                    >
                       <img src={imageOf(photo)} alt={photo.name} />
                       {showsClipping && (
                         <ClippingOverlay url={imageOf(photo)} />
                       )}
-                      {face && <FaceCrop url={imageOf(photo)} face={face} />}
+                      {spot ? (
+                        <FaceCrop
+                          url={imageOf(photo)}
+                          face={boxAround(spot, aspect)}
+                        />
+                      ) : (
+                        face && <FaceCrop url={imageOf(photo)} face={face} />
+                      )}
                     </span>
                     <span className="measures candidate-measures">
                       <span className="candidate-name">
@@ -193,12 +214,63 @@ function showCurrent(candidate: HTMLButtonElement | null) {
   candidate?.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
+interface Spot {
+  x: number;
+  y: number;
+}
+
+interface Box {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+const spotSide = 0.08;
+
+export function boxAround(spot: Spot, aspect: number): Box {
+  const height = spotSide * aspect;
+  return {
+    left: spot.x - spotSide / 2,
+    top: spot.y - height / 2,
+    width: spotSide,
+    height,
+  };
+}
+
+function useSpot(
+  zooming: boolean,
+  group: number | null,
+): [Spot | null, (event: PointerEvent<HTMLElement>) => void] {
+  const [spot, setSpot] = useState<Spot | null>(null);
+  const pointer = useRef<Spot | null>(null);
+  useEffect(() => {
+    if (zooming && pointer.current) setSpot(pointer.current);
+  }, [zooming]);
+  useEffect(() => {
+    if (group !== null) setSpot(null);
+  }, [group]);
+  const pointAt = (event: PointerEvent<HTMLElement>) => {
+    if (event.type === "pointerleave") {
+      pointer.current = null;
+      return;
+    }
+    const frame = event.currentTarget.getBoundingClientRect();
+    pointer.current = {
+      x: (event.clientX - frame.left) / frame.width,
+      y: (event.clientY - frame.top) / frame.height,
+    };
+    if (zooming) setSpot(pointer.current);
+  };
+  return [spot, pointAt];
+}
+
 function largestFace(faces: Face[]): Face | undefined {
   return [...faces].sort((a, b) => b.width * b.height - a.width * a.height)[0];
 }
 
 export function faceCropStyle(
-  face: Face,
+  face: Box,
   aspect: number,
 ): { width: string; left: string; top: string } {
   const margin = 1.6;
@@ -214,7 +286,7 @@ export function faceCropStyle(
   };
 }
 
-function FaceCrop({ url, face }: { url: string; face: Face }) {
+function FaceCrop({ url, face }: { url: string; face: Box }) {
   const [aspect, setAspect] = useState<number | null>(null);
   const measure = (image: HTMLImageElement | null) => {
     if (image?.complete && image.naturalWidth > 0) {

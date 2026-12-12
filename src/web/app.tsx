@@ -377,6 +377,8 @@ function Workspace({
   const [copied, setCopied] = useState<Preset["values"] | null>(null);
   const previousView = useRef<View>("grid");
   const [held, setHeld] = useState<Held>({ alt: false, shift: false });
+  const [zooming, setZooming] = useState(false);
+  const zoomKey = useRef<string | null>(null);
   const [showsHelp, setShowsHelp] = useState(false);
   const mode = modeFor(held);
 
@@ -820,12 +822,21 @@ function Workspace({
   useEffect(() => {
     const release = (event: KeyboardEvent) => {
       if (event.code === repeatingKey.current?.code) stopRepeating();
+      if (event.code === zoomKey.current) {
+        zoomKey.current = null;
+        setZooming(false);
+      }
+    };
+    const leave = () => {
+      stopRepeating();
+      zoomKey.current = null;
+      setZooming(false);
     };
     window.addEventListener("keyup", release);
-    window.addEventListener("blur", stopRepeating);
+    window.addEventListener("blur", leave);
     return () => {
       window.removeEventListener("keyup", release);
-      window.removeEventListener("blur", stopRepeating);
+      window.removeEventListener("blur", leave);
       stopRepeating();
     };
   }, [stopRepeating]);
@@ -840,6 +851,10 @@ function Workspace({
       if (action === null) return;
       event.preventDefault();
       if (event.repeat) return;
+      if (action === "zoomHere") {
+        zoomKey.current = event.code;
+        return setZooming(true);
+      }
       perform(action);
       if (!repeating.has(action)) return;
       stopRepeating();
@@ -1072,6 +1087,7 @@ function Workspace({
               onSelect={(photo) => show(photo.id)}
               isShown={(photo) => matchesFacets(photo, chosen)}
               showsClipping={showsClipping}
+              zooming={zooming}
             />
           ) : current && imageUrl ? (
             <Stage
