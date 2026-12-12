@@ -50,14 +50,30 @@ export function Compare({
                   <span className="mono">{photo.name}</span>
                 </span>
                 {comparison?.softFace && !comparison.shaken && (
-                  <Issue kind="soft">Soft face</Issue>
+                  <Issue kind="soft" title="Soft face">
+                    Soft face
+                  </Issue>
                 )}
-                {comparison?.shaken && <Issue kind="shake">Shaken</Issue>}
+                {comparison?.shaken && (
+                  <Issue kind="shake" title="Shaken">
+                    Shaken
+                  </Issue>
+                )}
                 {comparison && comparison.blown > 0.02 && (
-                  <Issue kind="blown">{percent(comparison.blown)} blown</Issue>
+                  <Issue
+                    kind="blown"
+                    title={`${percent(comparison.blown)} blown`}
+                  >
+                    {percent(comparison.blown)} blown
+                  </Issue>
                 )}
                 {comparison && comparison.black > 0.02 && (
-                  <Issue kind="black">{percent(comparison.black)} black</Issue>
+                  <Issue
+                    kind="black"
+                    title={`${percent(comparison.black)} black`}
+                  >
+                    {percent(comparison.black)} black
+                  </Issue>
                 )}
               </span>
             </button>

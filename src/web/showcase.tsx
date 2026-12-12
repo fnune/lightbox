@@ -13,18 +13,48 @@ interface Look {
   blur?: string;
   light?: number;
   portrait?: boolean;
+  shape?: Shape;
 }
+
+type Shape = "panorama" | "square" | "phone";
+
+const shapes: Record<Shape, { size: string; width: number; height: number }> = {
+  panorama: {
+    size: 'width="900" height="300" viewBox="0 100 600 200"',
+    width: 9000,
+    height: 3000,
+  },
+  square: {
+    size: 'width="400" height="400" viewBox="100 0 400 400"',
+    width: 4000,
+    height: 4000,
+  },
+  phone: {
+    size: 'width="225" height="400" viewBox="187 0 225 400"',
+    width: 2250,
+    height: 4000,
+  },
+};
 
 const morning: Look = { sky: "#7fb2e5", hills: "#4f5f46" };
 const dusk: Look = { sky: "#e59a6f", hills: "#4a3346" };
 
-function picture({ sky, hills, blur, light = 1, portrait }: Look): string {
+function picture({
+  sky,
+  hills,
+  blur,
+  light = 1,
+  portrait,
+  shape,
+}: Look): string {
   const filter = blur
     ? `<filter id="f"><feGaussianBlur stdDeviation="${blur}"/></filter>`
     : "";
-  const size = portrait
-    ? 'width="400" height="600" viewBox="167 0 267 400"'
-    : 'width="600" height="400"';
+  const size = shape
+    ? shapes[shape].size
+    : portrait
+      ? 'width="400" height="600" viewBox="167 0 267 400"'
+      : 'width="600" height="400"';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" ${size}>
     ${filter}
     <g style="filter: brightness(${light})">
@@ -176,6 +206,122 @@ const baseStatus: LibraryStatus = {
 
 const ignore = () => {};
 
+function shaped(id: number, shape: Shape, changes: Partial<PhotoView> = {}) {
+  const { width, height } = shapes[shape];
+  return photo(
+    id,
+    { ...dusk, shape },
+    {
+      group: id,
+      measurement: measurement({ width, height, faces: [], region: "frame" }),
+      ...changes,
+    },
+  );
+}
+
+const longName = photo(30, morning, {
+  group: 30,
+  name: "IMG_20270103_101500123_HDR_PORTRAIT_edited",
+  rating: "great",
+});
+
+const bigBurst = Array.from({ length: 9 }, (_, index) =>
+  photo(
+    40 + index,
+    { ...morning, blur: index === 0 ? undefined : String(index % 4) },
+    {
+      group: 40,
+      measurement: measurement({ sharpness: 600 - index * 40 }),
+      suggested:
+        index === 0 ? { reason: "Sharpest face of 9", closeCall: false } : null,
+    },
+  ),
+);
+
+const talkative = [
+  photo(50, dusk, {
+    group: 50,
+    modelSuggested: {
+      reason:
+        "Both people smiling with their eyes open, the horizon level and nobody cut off at the edge",
+      model: "claude-haiku-5-5",
+    },
+  }),
+  photo(51, { ...dusk, light: 1.3 }, { group: 50 }),
+];
+
+const allSoft = [
+  photo(
+    52,
+    { ...morning, blur: "3" },
+    {
+      group: 52,
+      measurement: measurement({
+        sharpness: 90,
+        faces: [{ ...face, focus: 0.05 }],
+      }),
+      suggested: { reason: "Sharpest face of 2", closeCall: false },
+    },
+  ),
+  photo(
+    53,
+    { ...morning, blur: "6" },
+    {
+      group: 52,
+      measurement: measurement({
+        sharpness: 30,
+        faces: [{ ...face, focus: 0.02 }],
+      }),
+    },
+  ),
+];
+
+const mixedGroup = [
+  tall(60, 60, {
+    suggested: { reason: "Sharpest face of 3", closeCall: false },
+  }),
+  photo(61, morning, {
+    group: 60,
+    measurement: measurement({ sharpness: 400 }),
+  }),
+  shaped(62, "square", {
+    group: 60,
+    measurement: measurement({
+      width: 4000,
+      height: 4000,
+      sharpness: 300,
+    }),
+  }),
+];
+
+const everythingWrong = photo(
+  70,
+  { ...morning, blur: "9 0", light: 1.8 },
+  {
+    group: 70,
+    name: "IMG_20270103_101500123_HDR",
+    rating: "no",
+    measurement: measurement({
+      sharpness: 60,
+      anisotropy: 7,
+      noise: 3,
+      highlights: 0.23,
+      shadows: 0.11,
+      faces: [{ ...face, focus: 0.03 }],
+    }),
+  },
+);
+const wrongGroup = [
+  photo(71, morning, {
+    group: 70,
+    suggested: { reason: "Sharpest face of 6", closeCall: false },
+  }),
+  ...[72, 73, 74, 75].map((id) =>
+    photo(id, { ...morning, blur: String(id - 71) }, { group: 70 }),
+  ),
+  everythingWrong,
+];
+
 function tall(
   id: number,
   group: number,
@@ -296,6 +442,15 @@ export function Showcase() {
           <Example title="Current: white outline, the photo the keys act on">
             <Cell shown={single} isCurrent />
           </Example>
+          <Example title="Edge case: a long file name is cut, never wrapped">
+            <Cell shown={longName} />
+          </Example>
+          <Example title="Edge case: a panorama, 3:1">
+            <Cell shown={shaped(31, "panorama")} />
+          </Example>
+          <Example title="Edge case: a phone photo, 9:16">
+            <Cell shown={shaped(32, "phone", { rating: "yes" })} />
+          </Example>
         </div>
       </section>
 
@@ -337,6 +492,24 @@ export function Showcase() {
             wide
           >
             <Photos photos={closeCall} />
+          </Example>
+          <Example
+            title="Edge case: even the first frame has a soft face, so the caption says so"
+            wide
+          >
+            <Photos photos={allSoft} />
+          </Example>
+          <Example
+            title="Edge case: a long reason from the model is cut, the full text is in the tooltip"
+            wide
+          >
+            <Photos photos={talkative} />
+          </Example>
+          <Example
+            title="Edge case: a burst of 9 continues on the next row, captioned once"
+            wide
+          >
+            <Photos photos={bigBurst} />
           </Example>
         </div>
       </section>
@@ -400,6 +573,26 @@ export function Showcase() {
       </section>
 
       <section>
+        <h2>Mixed shapes</h2>
+        <p>
+          Edge case: a panorama, a phone photo, a square crop and a group of
+          mixed shapes in one grid. Rows still share one height.
+        </p>
+        <div className="example-flow">
+          <Photos
+            photos={[
+              shaped(80, "panorama"),
+              shaped(81, "phone"),
+              ...mixedGroup,
+              shaped(82, "square", { rating: "no" }),
+              longName,
+              shaped(83, "panorama", { rating: "great" }),
+            ]}
+          />
+        </div>
+      </section>
+
+      <section>
         <h2>Compare (C)</h2>
         <p>
           A zoom into one group: the same box and caption as in the grid, its
@@ -423,6 +616,28 @@ export function Showcase() {
           <Compare
             members={closeCall}
             currentId={closeB.id}
+            onSelect={ignore}
+            imageOf={imageOf}
+          />
+        </Example>
+        <Example
+          title="Edge case: mixed shapes, each frame in its own shape at one height"
+          wide
+        >
+          <Compare
+            members={mixedGroup}
+            currentId={60}
+            onSelect={ignore}
+            imageOf={imageOf}
+          />
+        </Example>
+        <Example
+          title="Edge case: 6 frames, a long name and every problem at once"
+          wide
+        >
+          <Compare
+            members={wrongGroup}
+            currentId={everythingWrong.id}
             onSelect={ignore}
             imageOf={imageOf}
           />
@@ -459,6 +674,25 @@ export function Showcase() {
           <Example title="Not measured yet">
             <aside className="dock">
               <Measures photo={unmeasured} members={[unmeasured]} />
+            </aside>
+          </Example>
+          <Example title="Edge case: every problem at once, and a long name to pick">
+            <aside className="dock">
+              <Measures
+                photo={everythingWrong}
+                members={[
+                  { ...wrongGroup[0], name: longName.name } as PhotoView,
+                  ...wrongGroup.slice(1),
+                ]}
+              />
+            </aside>
+          </Example>
+          <Example title="Edge case: a soft face on a photo on its own">
+            <aside className="dock">
+              <Measures
+                photo={allSoft[0] as PhotoView}
+                members={[allSoft[0] as PhotoView]}
+              />
             </aside>
           </Example>
         </div>
@@ -509,6 +743,30 @@ export function Showcase() {
                 waiting: 4,
                 model: "claude-haiku-5-5",
                 isLocal: false,
+              },
+            }}
+          />
+          <ActivityExample
+            title="Edge case: a long album name, a camera card, and a second disk with a problem"
+            status={{
+              cards: [
+                {
+                  path: "/run/media/photographer/FUJIFILM_X-T4_SD_CARD_SLOT_2",
+                  usedBytes: 58_000_000_000,
+                  totalBytes: 128_000_000_000,
+                },
+              ],
+              mirror: "disconnected",
+              mirrorProblem:
+                "The second disk at /run/media/photographer/Backup Drive 4TB is not mounted",
+              publishing: {
+                isRunning: false,
+                done: 0,
+                total: 0,
+                problem: null,
+                waiting: 1284,
+                album:
+                  "Japan 2027: Kyoto, Nara and the long walk to Fushimi Inari",
               },
             }}
           />

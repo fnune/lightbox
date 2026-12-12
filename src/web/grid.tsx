@@ -15,6 +15,7 @@ import { groupCaption, plural } from "./wording";
 
 const spacing = { cellGap: 4, boxGap: 10, boxPadding: 6 };
 const targetHeight = 150;
+const cellHeight = 133;
 const gridPadding = 12;
 
 export function aspectOf(photo: PhotoView): number {
@@ -164,6 +165,8 @@ export function GridCell({
   onClick?: () => void;
   onDoubleClick?: () => void;
 }) {
+  const shownHeight = height ?? cellHeight;
+  const shownWidth = width ?? Math.round(aspectOf(photo) * shownHeight);
   return (
     <button
       ref={ref}
@@ -171,7 +174,7 @@ export function GridCell({
       className="cell"
       aria-current={isCurrent || undefined}
       data-rating={photo.rating ?? "unrated"}
-      style={width === undefined ? undefined : { width }}
+      style={{ width: shownWidth }}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
     >
@@ -179,11 +182,7 @@ export function GridCell({
         src={imageUrl}
         alt={photo.name}
         loading="lazy"
-        style={
-          height === undefined
-            ? { aspectRatio: aspectOf(photo) }
-            : { height, aspectRatio: "auto" }
-        }
+        style={{ height: shownHeight }}
       />
       <span className="name">
         <RatingIcon rating={photo.rating} />

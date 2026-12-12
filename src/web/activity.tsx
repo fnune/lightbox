@@ -134,7 +134,8 @@ export function Activity({
 
       {publishing && (
         <TaskSection
-          title={`Immich, ${publishing.album}`}
+          title="Immich"
+          detail={publishing.album}
           task={publishing}
           idle="Nothing waits"
           action={
@@ -227,11 +228,13 @@ function ImportSection({ progress }: { progress: ImportProgress }) {
 
 function TaskSection({
   title,
+  detail,
   task,
   idle,
   action,
 }: {
   title: string;
+  detail?: string;
   task: TaskProgress & { waiting: number };
   idle: string;
   action?: React.ReactNode;
@@ -242,6 +245,11 @@ function TaskSection({
         <h3>{title}</h3>
         {action}
       </header>
+      {detail && (
+        <p className="task-detail" title={detail}>
+          {detail}
+        </p>
+      )}
       {task.isRunning && task.total > 0 ? (
         <Meter
           done={task.done}

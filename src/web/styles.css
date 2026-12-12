@@ -389,7 +389,6 @@ aside p {
   position: relative;
   flex: none;
   display: grid;
-  width: 200px;
   padding: 0;
   overflow: hidden;
   text-align: left;
@@ -464,11 +463,12 @@ aside p {
 .candidate {
   position: relative;
   display: flex;
-  flex: 1 1 0;
+  flex: var(--aspect) 1 0;
   flex-direction: column;
   gap: 4px;
-  min-width: 220px;
+  min-width: 96px;
   max-width: calc((100cqh - 6px - 29px) * var(--aspect));
+  container-type: inline-size;
   padding: 0;
   text-align: left;
   background: var(--surface);
@@ -608,6 +608,19 @@ aside p {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.activity section header h3 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .activity p {
@@ -845,6 +858,10 @@ aside p {
   border: none;
 }
 
+.examples .example[data-wide] {
+  grid-column: 1 / -1;
+}
+
 .example[data-wide] .grid {
   overflow: visible;
 }
@@ -874,21 +891,15 @@ aside p {
 
 .candidate-name {
   display: inline-flex;
+  flex: 0 1 auto;
   align-items: center;
   gap: 4px;
+  min-width: 0;
 }
 
 .mono {
   font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace;
   font-size: 0.95em;
-}
-
-.candidate-name .mono {
-  text-box: trim-both cap alphabetic;
-}
-
-.cell .name .mono {
-  text-box: trim-both cap alphabetic;
 }
 
 .issue {
@@ -955,4 +966,29 @@ aside p {
 
 .quiet {
   color: var(--quiet);
+}
+
+.candidate-name .mono {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-box: trim-both cap alphabetic;
+}
+
+.candidate-measures .issue {
+  flex: none;
+}
+
+@container (max-width: 280px) {
+  .candidate-measures .issue > span {
+    display: none;
+  }
+}
+
+.activity section header button {
+  flex: none;
+  white-space: nowrap;
+}
+
+.cell .name .mono {
+  text-box: trim-both cap alphabetic;
 }
