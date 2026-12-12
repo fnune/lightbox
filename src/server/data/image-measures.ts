@@ -152,3 +152,34 @@ export function noiseSigma(image: Luminance): number {
     flat.reduce((total, { response }) => total + response, 0) / flat.length;
   return (Math.sqrt(Math.PI / 2) * mean) / 6;
 }
+
+const hashColumns = 9;
+const hashRows = 8;
+
+export function differenceHash({ data, width, height }: Luminance): string {
+  const cells = new Float64Array(hashColumns * hashRows);
+  const counts = new Uint32Array(hashColumns * hashRows);
+  for (let y = 0; y < height; y += 1) {
+    const row = Math.min(hashRows - 1, Math.floor((y * hashRows) / height));
+    for (let x = 0; x < width; x += 1) {
+      const column = Math.min(
+        hashColumns - 1,
+        Math.floor((x * hashColumns) / width),
+      );
+      const cell = row * hashColumns + column;
+      cells[cell] = (cells[cell] ?? 0) + (data[y * width + x] ?? 0);
+      counts[cell] = (counts[cell] ?? 0) + 1;
+    }
+  }
+  let hash = "";
+  for (let row = 0; row < hashRows; row += 1) {
+    let byte = 0;
+    for (let column = 0; column < hashColumns - 1; column += 1) {
+      const left = row * hashColumns + column;
+      const mean = (cell: number) => (cells[cell] ?? 0) / (counts[cell] || 1);
+      byte = (byte << 1) | (mean(left) > mean(left + 1) ? 1 : 0);
+    }
+    hash += byte.toString(16).padStart(2, "0");
+  }
+  return hash;
+}

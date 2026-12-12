@@ -11,6 +11,7 @@ const measurement: Measurement = {
   highlights: 0,
   shadows: 0,
   faces: [],
+  dhash: "0000000000000000",
 };
 
 describe("measureAll", () => {

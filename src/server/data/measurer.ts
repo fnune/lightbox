@@ -6,6 +6,7 @@ import type { Measurer } from "../domain/measuring.js";
 import { exiftoolFocusPoint, type FocusPoint } from "./exiftool.js";
 import type { FaceDetector } from "./face-detector.js";
 import {
+  differenceHash,
   directionalEnergy,
   type Luminance,
   laplacianVariance,
@@ -110,6 +111,7 @@ export function createMeasurer(
         highlights,
         shadows,
         faces,
+        dhash: differenceHash(luminance),
       };
     },
   };

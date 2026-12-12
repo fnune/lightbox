@@ -14,6 +14,7 @@ import { rcloneBackup } from "./data/rclone.js";
 import { secretFrom } from "./data/secret.js";
 import { SqliteLibrary } from "./data/sqlite-library.js";
 import { Edits } from "./domain/edits.js";
+import { withGroups } from "./domain/groups.js";
 import type { Session } from "./domain/libraries.js";
 import type { ResolvedSettings } from "./domain/settings.js";
 import { Workshop } from "./domain/workshop.js";
@@ -125,7 +126,7 @@ export async function openLibrary(
       library.close();
     },
     routes: {
-      photos: () => library.photos(),
+      photos: () => withGroups(library.photos(), library.measurements()),
       rate: (photoId, rating) => library.rate(photoId, rating),
       edit: (photoId) => edits.current(photoId),
       changeEdit: (photoId, request) => edits.change(photoId, request),

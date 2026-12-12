@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const measurementVersion = 2;
+export const measurementVersion = 3;
 
 const point = z.tuple([z.number(), z.number()]);
 
@@ -24,5 +24,6 @@ export const measurementSchema = z.object({
   highlights: z.number(),
   shadows: z.number(),
   faces: z.array(faceSchema),
+  dhash: z.string().regex(/^[0-9a-f]{16}$/),
 });
 export type Measurement = z.infer<typeof measurementSchema>;

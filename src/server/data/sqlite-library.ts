@@ -1,8 +1,8 @@
 import { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import {
+  type CatalogPhoto,
   type PhotoEdit,
-  type PhotoView,
   type Rating,
   ratingSchema,
 } from "../../shared/api.js";
@@ -205,7 +205,7 @@ export class SqliteLibrary
     }
   }
 
-  photos(): PhotoView[] {
+  photos(): CatalogPhoto[] {
     return this.database
       .prepare(
         `SELECT photos.id, stem AS name, folder, taken_at AS takenAt, rating,

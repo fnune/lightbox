@@ -31,6 +31,8 @@ After an import, Lightbox measures every photo on the laptop, one at a time, whi
 - Noise: estimated in the flattest half of the frame, so that a noisy frame does not pass for a sharp one.
 - Clipping: the share of pixels with a channel at 250 or above, and of pixels with all channels at 5 or below.
 
+Consecutive photos taken at most 3 seconds apart whose [difference hashes](https://www.hackerfactor.com/blog/index.php?/archives/529-Kind-of-Like-That.html) differ in at most 12 of 64 bits form a group: a burst, or a few tries at the same picture.
+
 ## Keys
 
 The defaults follow Lightroom. Change them in Keys, in the library menu.
