@@ -230,7 +230,6 @@ aside p {
 
 .segmented button:last-child {
   border-radius: 0 var(--radius) var(--radius) 0;
-  border-left: none;
 }
 
 .welcome {
@@ -414,7 +413,8 @@ aside p {
   & button {
     display: grid;
     place-items: center;
-    width: 30px;
+    width: 32px;
+    padding: 0;
   }
 }
 
@@ -1781,4 +1781,12 @@ kbd.shortcut {
     justify-self: start;
     max-width: 85%;
   }
+}
+
+.segmented button:not(:first-child) {
+  border-left: none;
+}
+
+.topbar .segmented button {
+  height: 28px;
 }
