@@ -57,6 +57,7 @@ export const actions = {
   raw: { label: "JPEG or RAW", keys: ["r"] },
   clipping: { label: "Clipping", keys: ["w"] },
   zoomHere: { label: "Zoom where you point, while held", keys: ["z"] },
+  play: { label: "Play or pause a video", keys: [" "] },
   deeper: { label: "Go deeper", keys: ["Enter"] },
   back: { label: "Go back", keys: ["Escape"] },
   info: { label: "Info", keys: ["i"] },

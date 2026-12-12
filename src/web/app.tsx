@@ -710,6 +710,7 @@ function Workspace({
       }
       if (action === "info") return setShowsInfo((shown) => !shown);
       if (action === "clipping") return setShowsClipping((shown) => !shown);
+      if (action === "play") return playOrPause();
       if (!current) return;
       if (action === "exportOnce") {
         const chosen = photos.filter(
@@ -1292,6 +1293,13 @@ function Workspace({
   );
 }
 
+function playOrPause() {
+  const video = document.querySelector<HTMLVideoElement>(".stage-photo video");
+  if (!video) return;
+  if (video.paused) void video.play();
+  else video.pause();
+}
+
 function Stage({
   photo,
   imageUrl,
@@ -1309,6 +1317,8 @@ function Stage({
           src={videoUrl(photo)}
           poster={imageUrl}
           controls
+          tabIndex={-1}
+          onFocus={(event) => event.currentTarget.blur()}
           aria-label={photo.name}
         >
           <track kind="captions" />
