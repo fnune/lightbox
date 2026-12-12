@@ -58,6 +58,7 @@
   --banner-width: 640px;
   --histogram-height: 96px;
   --map-height: 180px;
+  --canvas: #080808;
   background: var(--background);
   color: var(--text);
 }
@@ -487,6 +488,10 @@ aside p {
 .body > aside {
   border-left: var(--border);
   overflow-y: auto;
+}
+
+.body > :not(aside) {
+  background: var(--canvas);
 }
 
 .stage-photo {
