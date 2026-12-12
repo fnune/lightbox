@@ -105,6 +105,17 @@ type Dialog =
   | { kind: "profile"; profile: Profile | null; returnTo: Dialog | null }
   | { kind: "keys" };
 
+const repeatDelay = 250;
+const repeatInterval = 90;
+const repeating = new Set<Action>([
+  "next",
+  "previous",
+  "down",
+  "up",
+  "nextGroup",
+  "previousGroup",
+]);
+
 const moves = new Set<Action>([
   "next",
   "previous",
@@ -786,40 +797,65 @@ function Workspace({
     ],
   );
 
+  const listensToKeys = !(
+    editing ||
+    isDialogOpen ||
+    confirmingAsk ||
+    confirmingRefine ||
+    confirmingRemovals !== null ||
+    exportingOnce !== null ||
+    showsHelp
+  );
+  const latestPerform = useRef(perform);
+  latestPerform.current = perform;
+  const repeatingKey = useRef<{ code: string; timer: number } | null>(null);
+
+  const stopRepeating = useCallback(() => {
+    if (repeatingKey.current === null) return;
+    clearTimeout(repeatingKey.current.timer);
+    clearInterval(repeatingKey.current.timer);
+    repeatingKey.current = null;
+  }, []);
+
   useEffect(() => {
-    if (
-      editing ||
-      isDialogOpen ||
-      confirmingAsk ||
-      confirmingRefine ||
-      confirmingRemovals !== null ||
-      exportingOnce !== null ||
-      showsHelp
-    )
-      return;
+    const release = (event: KeyboardEvent) => {
+      if (event.code === repeatingKey.current?.code) stopRepeating();
+    };
+    window.addEventListener("keyup", release);
+    window.addEventListener("blur", stopRepeating);
+    return () => {
+      window.removeEventListener("keyup", release);
+      window.removeEventListener("blur", stopRepeating);
+      stopRepeating();
+    };
+  }, [stopRepeating]);
+
+  useEffect(() => {
+    if (!listensToKeys) return stopRepeating();
     const onKey = (event: KeyboardEvent) => {
-      if (event.repeat) return;
       if (event.target instanceof HTMLInputElement) return;
       const chord = chordOf(event);
       if (chord === null) return;
       const action = actionFor(keys, chord);
       if (action === null) return;
-      perform(action);
       event.preventDefault();
+      if (event.repeat) return;
+      perform(action);
+      if (!repeating.has(action)) return;
+      stopRepeating();
+      const code = event.code;
+      const timer = window.setTimeout(() => {
+        if (repeatingKey.current?.code !== code) return;
+        repeatingKey.current.timer = window.setInterval(
+          () => latestPerform.current(action),
+          repeatInterval,
+        );
+      }, repeatDelay);
+      repeatingKey.current = { code, timer };
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [
-    confirmingAsk,
-    editing,
-    isDialogOpen,
-    keys,
-    perform,
-    showsHelp,
-    confirmingRefine,
-    confirmingRemovals,
-    exportingOnce,
-  ]);
+  }, [keys, listensToKeys, perform, stopRepeating]);
 
   const showsRawNow =
     showsRaw && current?.hasRaw === true && current.kind === "jpeg";
