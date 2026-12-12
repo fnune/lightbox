@@ -1,6 +1,10 @@
 import type { PhotoView, Rating } from "../shared/api";
 import type { Action } from "../shared/keys";
-import { detailBeyondNoise, shakenAnisotropy } from "../shared/suggestions";
+import {
+  detailBeyondNoise,
+  shakenAnisotropy,
+  typicalNoise,
+} from "../shared/suggestions";
 
 export type Filter = "unrated" | "all" | Rating;
 
@@ -89,7 +93,7 @@ export function compareInGroup(
     member.measurement ? [member.measurement] : [],
   );
   const sharpest = Math.max(...measured.map(detailBeyondNoise));
-  const quietest = Math.min(...measured.map(({ noise }) => noise));
+  const typical = typicalNoise(measured.map(({ noise }) => noise));
   return {
     position: members.findIndex((member) => member.id === photo.id) + 1,
     size: members.length,
@@ -98,8 +102,7 @@ export function compareInGroup(
         ? detailBeyondNoise(measurement) / sharpest
         : null,
     shaken: measurement.anisotropy > shakenAnisotropy,
-    noise:
-      members.length > 1 && quietest > 0 ? measurement.noise / quietest : null,
+    noise: members.length > 1 ? measurement.noise / typical : null,
     faces: measurement.faces.length,
     blown: measurement.highlights,
     black: measurement.shadows,

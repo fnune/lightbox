@@ -295,9 +295,9 @@ function Measures({
         <>
           <dt>Noise</dt>
           <dd>
-            {comparison.noise < 1.1
-              ? "Quietest"
-              : `${comparison.noise.toFixed(1)}× the quietest`}
+            {comparison.noise < 1.2
+              ? "Like the rest of the group"
+              : `${comparison.noise.toFixed(1)}× the group's usual`}
           </dd>
         </>
       )}

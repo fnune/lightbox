@@ -6,7 +6,7 @@ export const shakePenalty = 0.5;
 export const acceptableClipping = 0.02;
 export const clippingWeight = 2;
 export const noiseWeight = 0.1;
-const quietestNoise = 0.5;
+const noiseFloor = 0.5;
 const laplacianNoiseGain = 20;
 
 export interface Suggestion {
@@ -27,15 +27,24 @@ export function detailBeyondNoise({ sharpness, noise }: Measurement): number {
   return Math.max(0, sharpness - laplacianNoiseGain * noise * noise);
 }
 
+export function typicalNoise(noises: number[]): number {
+  const sorted = [...noises].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  const median =
+    sorted.length % 2 === 1
+      ? (sorted[middle] ?? 0)
+      : ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2;
+  return Math.max(noiseFloor, median);
+}
+
 export function scoreGroup(
   members: { photoId: number; measurement: Measurement }[],
 ): Scored[] {
   const sharpest = Math.max(
     ...members.map(({ measurement }) => detailBeyondNoise(measurement)),
   );
-  const quietest = Math.max(
-    quietestNoise,
-    Math.min(...members.map(({ measurement }) => measurement.noise)),
+  const typical = typicalNoise(
+    members.map(({ measurement }) => measurement.noise),
   );
   return members.map(({ photoId, measurement }) => {
     const clipped =
@@ -47,7 +56,10 @@ export function scoreGroup(
       exposure: -clippingWeight * clipped,
       quietness:
         -noiseWeight *
-        Math.log2(Math.max(quietestNoise, measurement.noise) / quietest),
+        Math.max(
+          0,
+          Math.log2(Math.max(noiseFloor, measurement.noise) / typical),
+        ),
     };
     return {
       photoId,

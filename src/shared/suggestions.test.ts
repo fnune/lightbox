@@ -70,6 +70,18 @@ describe("suggest", () => {
     expect(suggest(group(noisy, measured({})))?.photoId).toBe(2);
   });
 
+  it("does not count a blurred frame's smoothness as quiet", () => {
+    expect(
+      suggest(
+        group(
+          measured({ noise: 3 }),
+          measured({ sharpness: 30, noise: 0.4 }),
+          measured({ sharpness: 950, noise: 3 }),
+        ),
+      ),
+    ).toMatchObject({ photoId: 1, reason: "Sharpest of 3", closeCall: true });
+  });
+
   it(`calls it close when the best two are within ${closeCallMargin}`, () => {
     expect(
       suggest(group(measured({}), measured({ sharpness: 980 })))?.closeCall,
