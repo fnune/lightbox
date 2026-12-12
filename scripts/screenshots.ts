@@ -291,7 +291,7 @@ async function startApp(workspace: string) {
   );
   catalog.close();
   await writeSystemSettings(systemSettingsPath(), {
-    presets: [],
+    profiles: [],
     libraries: [],
     lastLibrary: null,
     keys: {},
@@ -308,7 +308,11 @@ async function startApp(workspace: string) {
     faceModel: root("models/yunet/face_detection_yunet_2023mar.onnx"),
     openFolder: () => {},
   });
-  await lightbox.libraries.open({ folder: library, preset: null, album: null });
+  await lightbox.libraries.open({
+    folder: library,
+    profile: null,
+    album: null,
+  });
   return lightbox;
 }
 

@@ -41,7 +41,7 @@ Change them in Keys, in the library menu.
 
 ## Settings
 
-Presets hold what libraries share: a second disk, an rclone remote, an Immich server and a model. Keys go to the desktop keyring. See [settings](docs/settings.md).
+Profiles hold what libraries share: a second disk, an rclone remote, an Immich server and a model. Keys go to the desktop keyring. See [settings](docs/settings.md).
 
 ## Development
 

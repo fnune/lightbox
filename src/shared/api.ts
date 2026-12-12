@@ -55,7 +55,7 @@ export const providerSchema = z.discriminatedUnion("type", [
 ]);
 export type Provider = z.infer<typeof providerSchema>;
 
-export const presetSchema = z
+export const profileSchema = z
   .object({
     name: z.string().trim().min(1),
     mirror: z.string().startsWith("/").optional(),
@@ -71,11 +71,11 @@ export const presetSchema = z
     claude: z.object({ keyCommand: command }).strict().optional(),
   })
   .strict();
-export type Preset = z.infer<typeof presetSchema>;
+export type Profile = z.infer<typeof profileSchema>;
 
 export const librarySettingsSchema = z
   .object({
-    preset: z.string().min(1).optional(),
+    profile: z.string().min(1).optional(),
     album: z.string().min(1).optional(),
   })
   .strict();
@@ -83,7 +83,7 @@ export type LibrarySettings = z.infer<typeof librarySettingsSchema>;
 
 export const openLibraryRequestSchema = z.object({
   folder: z.string().startsWith("/"),
-  preset: z.string().min(1).nullable(),
+  profile: z.string().min(1).nullable(),
   album: z.string().trim().min(1).nullable(),
 });
 export type OpenLibraryRequest = z.infer<typeof openLibraryRequestSchema>;
@@ -91,14 +91,14 @@ export type OpenLibraryRequest = z.infer<typeof openLibraryRequestSchema>;
 export interface LibrarySummary {
   folder: string;
   name: string;
-  preset: string | null;
+  profile: string | null;
   album: string | null;
 }
 
 export interface LibrariesView {
   current: string | null;
   libraries: LibrarySummary[];
-  presets: Preset[];
+  profiles: Profile[];
   storedSecrets: Record<string, SecretService[]>;
   keys: KeyBindings;
 }

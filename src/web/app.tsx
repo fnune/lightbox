@@ -5,7 +5,7 @@ import type {
   LibraryStatus,
   PhotoEdit,
   PhotoView,
-  Preset,
+  Profile,
   Rating,
   SecretService,
 } from "../shared/api";
@@ -13,7 +13,7 @@ import { clippingMask } from "../shared/exposure";
 import { type Action, actionFor, chordOf } from "../shared/keys";
 import { Activity, isImporting, needsAttention } from "./activity";
 import {
-  deletePreset,
+  deleteProfile,
   editedUrl,
   fetchEdit,
   fetchLibraries,
@@ -27,7 +27,7 @@ import {
   revert,
   saveEdit,
   saveKeys,
-  savePreset,
+  saveProfile,
   saveRating,
   saveRatings,
   saveSecret,
@@ -61,7 +61,7 @@ import {
   type LibraryForm,
   LibraryList,
   messageOf,
-  PresetDialog,
+  ProfileDialog,
 } from "./dialogs";
 import { Dock, usePixels } from "./dock";
 import { Editor } from "./editor";
@@ -82,7 +82,7 @@ interface Editing {
 
 type Dialog =
   | { kind: "library"; form: LibraryForm; isNew: boolean }
-  | { kind: "preset"; preset: Preset | null; returnTo: Dialog | null }
+  | { kind: "profile"; profile: Profile | null; returnTo: Dialog | null }
   | { kind: "keys" };
 
 export function App() {
@@ -110,7 +110,7 @@ export function App() {
         setDialog({
           kind: "library",
           isNew: true,
-          form: { folder, preset: null, album: null },
+          form: { folder, profile: null, album: null },
         });
       }
     } catch (error) {
@@ -126,7 +126,7 @@ export function App() {
       try {
         await openLibrary({
           folder,
-          preset: known?.preset ?? null,
+          profile: known?.profile ?? null,
           album: known?.album ?? null,
         });
         await reloadLibraries();
@@ -196,7 +196,7 @@ export function App() {
             isNew: false,
             form: {
               folder: current.folder,
-              preset: current.preset,
+              profile: current.profile,
               album: current.album,
             },
           })
@@ -228,10 +228,10 @@ function DialogHost({
         <LibraryDialog
           initial={dialog.form}
           isNew={dialog.isNew}
-          presets={libraries.presets}
+          profiles={libraries.profiles}
           onClose={close}
-          onEditPreset={(preset) =>
-            setDialog({ kind: "preset", preset, returnTo: dialog })
+          onEditProfile={(profile) =>
+            setDialog({ kind: "profile", profile, returnTo: dialog })
           }
           onSave={async (form) => {
             await openLibrary(form);
@@ -240,38 +240,42 @@ function DialogHost({
           }}
         />
       );
-    case "preset":
+    case "profile":
       return (
-        <PresetDialog
-          initial={dialog.preset}
+        <ProfileDialog
+          initial={dialog.profile}
           storedSecrets={
-            dialog.preset
-              ? (libraries.storedSecrets[dialog.preset.name] ?? [])
+            dialog.profile
+              ? (libraries.storedSecrets[dialog.profile.name] ?? [])
               : []
           }
           onClose={() => setDialog(dialog.returnTo)}
-          onSave={async (preset, secrets) => {
-            await savePreset(preset);
+          onSave={async (profile, secrets) => {
+            await saveProfile(profile);
             for (const [service, secret] of Object.entries(secrets)) {
               if (secret !== undefined) {
-                await saveSecret(preset.name, service as SecretService, secret);
+                await saveSecret(
+                  profile.name,
+                  service as SecretService,
+                  secret,
+                );
               }
             }
             await reload();
             const back = dialog.returnTo;
             setDialog(
               back?.kind === "library"
-                ? { ...back, form: { ...back.form, preset: preset.name } }
+                ? { ...back, form: { ...back.form, profile: profile.name } }
                 : back,
             );
           }}
           onDelete={async (name) => {
-            await deletePreset(name);
+            await deleteProfile(name);
             await reload();
             const back = dialog.returnTo;
             setDialog(
               back?.kind === "library"
-                ? { ...back, form: { ...back.form, preset: null } }
+                ? { ...back, form: { ...back.form, profile: null } }
                 : back,
             );
           }}

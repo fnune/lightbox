@@ -100,7 +100,7 @@ export async function openLibrary(
               ? secretFrom(settings.immich.keyCommand)
               : storedKey(
                   () => storedSecret("immich"),
-                  "The preset has no Immich key. Enter it in the preset",
+                  "The profile has no Immich key. Enter it in the profile",
                 ),
           ),
           renderer: createRenderer(libraryRoot),

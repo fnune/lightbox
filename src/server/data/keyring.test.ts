@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { attributesFor, secretValue } from "./keyring.js";
 
 describe("attributesFor", () => {
-  it("finds a key by preset and service, apart from other programs", () => {
+  it("finds a key by profile and service, under the attribute keys were first stored with", () => {
     expect(attributesFor("Travel", "model")).toEqual([
       ["application", "lightbox"],
       ["preset", "Travel"],

@@ -6,14 +6,14 @@ const libraries: AppDependencies["libraries"] = {
   view: async () => ({
     current: null,
     libraries: [],
-    presets: [],
+    profiles: [],
     storedSecrets: {},
     keys: {},
   }),
   open: async () => {},
   pickFolder: async () => null,
-  savePreset: async () => {},
-  deletePreset: async () => {},
+  saveProfile: async () => {},
+  deleteProfile: async () => {},
   saveSecret: async () => {},
   saveKeys: async () => {},
 };

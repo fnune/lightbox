@@ -10,12 +10,12 @@ test("asks the model for a pick after confirming, with the stored key", async ({
   await page.getByRole("button", { name: "Library settings…" }).click();
   const library = page.getByRole("dialog", { name: "Japan settings" });
   await library.getByRole("button", { name: "Edit" }).click();
-  const preset = page.getByRole("dialog", { name: "Preset Remote" });
-  await preset
+  const profile = page.getByRole("dialog", { name: "Profile Remote" });
+  await profile
     .getByRole("group", { name: "Model" })
     .getByPlaceholder("Paste the key")
     .fill(testKey);
-  await preset.getByRole("button", { name: "Save" }).click();
+  await profile.getByRole("button", { name: "Save" }).click();
   await library.getByRole("button", { name: "Save" }).click();
   await expect(library).toBeHidden();
 

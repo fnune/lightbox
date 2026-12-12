@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { Preset } from "../../shared/api.js";
+import type { Profile } from "../../shared/api.js";
 import { resolveSettings } from "./settings.js";
 
-const travel: Preset = {
+const travel: Profile = {
   name: "Travel",
   mirror: "/run/media/fausto/T7/Photos",
   backup: { remote: "pcloud:Pictures/", bandwidth: "1M" },
@@ -13,7 +13,7 @@ const travel: Preset = {
 describe("resolveSettings", () => {
   it("reads the old claude setting as Anthropic with the model it used", () => {
     expect(
-      resolveSettings("/tmp/Japan", { preset: "Travel" }, [travel]).provider,
+      resolveSettings("/tmp/Japan", { profile: "Travel" }, [travel]).provider,
     ).toEqual({
       type: "anthropic",
       model: "claude-opus-5-5",
@@ -28,16 +28,16 @@ describe("resolveSettings", () => {
       model: "qwen2.5vl:3b",
     };
     expect(
-      resolveSettings("/tmp/Japan", { preset: "Travel" }, [
+      resolveSettings("/tmp/Japan", { profile: "Travel" }, [
         { ...travel, provider: ollama },
       ]).provider,
     ).toEqual(ollama);
   });
 
-  it("puts each library in its own folder of the preset's destinations", () => {
+  it("puts each library in its own folder of the profile's destinations", () => {
     const settings = resolveSettings(
       "/home/fausto/Pictures/Japan",
-      { preset: "Travel" },
+      { profile: "Travel" },
       [travel],
     );
     expect(settings.mirror).toBe("/run/media/fausto/T7/Photos/Japan");
@@ -50,16 +50,16 @@ describe("resolveSettings", () => {
   it("names the album after the library unless the library names one", () => {
     const folder = "/home/fausto/Pictures/Japan";
     expect(
-      resolveSettings(folder, { preset: "Travel" }, [travel]).immich?.album,
+      resolveSettings(folder, { profile: "Travel" }, [travel]).immich?.album,
     ).toBe("Japan");
     expect(
-      resolveSettings(folder, { preset: "Travel", album: "Japan 2027" }, [
+      resolveSettings(folder, { profile: "Travel", album: "Japan 2027" }, [
         travel,
       ]).immich?.album,
     ).toBe("Japan 2027");
   });
 
-  it("copies and publishes nothing without a preset", () => {
+  it("copies and publishes nothing without a profile", () => {
     const settings = resolveSettings("/tmp/test", {}, [travel]);
     expect(settings).toMatchObject({
       mirror: null,
@@ -69,9 +69,9 @@ describe("resolveSettings", () => {
     });
   });
 
-  it("treats a preset that was deleted as no preset", () => {
+  it("treats a profile that was deleted as no profile", () => {
     expect(
-      resolveSettings("/tmp/test", { preset: "Gone" }, [travel]).mirror,
+      resolveSettings("/tmp/test", { profile: "Gone" }, [travel]).mirror,
     ).toBeNull();
   });
 });

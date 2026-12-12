@@ -5,14 +5,14 @@ import { z } from "zod";
 import {
   type LibrarySettings,
   librarySettingsSchema,
-  presetSchema,
+  profileSchema,
 } from "../../shared/api.js";
 import { keyBindingsSchema } from "../../shared/keys.js";
 import { exists } from "./local-files.js";
 
 const systemSettingsSchema = z
   .object({
-    presets: z.array(presetSchema).default([]),
+    profiles: z.array(profileSchema).default([]),
     libraries: z.array(z.string().startsWith("/")).default([]),
     lastLibrary: z.string().nullable().default(null),
     keys: keyBindingsSchema,
@@ -28,7 +28,11 @@ export function systemSettingsPath(): string {
 export async function readSystemSettings(
   path: string,
 ): Promise<SystemSettings> {
-  return readJson(path, systemSettingsSchema, {});
+  return readJson(
+    path,
+    renamed(systemSettingsSchema, "presets", "profiles"),
+    {},
+  );
 }
 
 export async function writeSystemSettings(
@@ -45,7 +49,11 @@ function librarySettingsPath(folder: string): string {
 export async function readLibrarySettings(
   folder: string,
 ): Promise<LibrarySettings> {
-  return readJson(librarySettingsPath(folder), librarySettingsSchema, {});
+  return readJson(
+    librarySettingsPath(folder),
+    renamed(librarySettingsSchema, "preset", "profile"),
+    {},
+  );
 }
 
 export async function writeLibrarySettings(
@@ -53,6 +61,19 @@ export async function writeLibrarySettings(
   settings: LibrarySettings,
 ): Promise<void> {
   await writeJson(librarySettingsPath(folder), settings);
+}
+
+export function renamed<T>(
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+  before: string,
+  after: string,
+): z.ZodType<T, z.ZodTypeDef, unknown> {
+  return z.preprocess((contents) => {
+    if (typeof contents !== "object" || contents === null) return contents;
+    if (!(before in contents) || after in contents) return contents;
+    const { [before]: value, ...rest } = contents as Record<string, unknown>;
+    return { ...rest, [after]: value };
+  }, schema);
 }
 
 async function readJson<T>(

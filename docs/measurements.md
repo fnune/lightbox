@@ -16,4 +16,4 @@ In each group Lightbox suggests one photo, scored against the others: detail bey
 
 ## AI picks
 
-With a model in the preset, Activity offers AI picks for the groups hard to tell apart, and only those. Each group sends one picture of its best four frames side by side with their measurements, and the model answers with a frame and a reason. That answer replaces the auto-pick. A hosted model asks first how many groups to send; a model on this computer does not.
+With a model in the profile, Activity offers AI picks for the groups hard to tell apart, and only those. Each group sends one picture of its best four frames side by side with their measurements, and the model answers with a frame and a reason. That answer replaces the auto-pick. A hosted model asks first how many groups to send; a model on this computer does not.

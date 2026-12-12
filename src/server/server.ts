@@ -50,9 +50,9 @@ export async function startLightbox({
     },
     (folder, settings) =>
       openLibrary(folder, settings, openFolder, faceDetector, (service) =>
-        settings.preset === null
+        settings.profile === null
           ? Promise.resolve(null)
-          : secrets.read(settings.preset, service),
+          : secrets.read(settings.profile, service),
       ),
     secrets,
   );
@@ -62,10 +62,10 @@ export async function startLightbox({
       view: () => libraries.view(),
       open: (request) => libraries.open(request),
       pickFolder,
-      savePreset: (preset) => libraries.savePreset(preset),
-      deletePreset: (name) => libraries.deletePreset(name),
-      saveSecret: (preset, service, secret) =>
-        libraries.saveSecret(preset, service, secret),
+      saveProfile: (profile) => libraries.saveProfile(profile),
+      deleteProfile: (name) => libraries.deleteProfile(name),
+      saveSecret: (profile, service, secret) =>
+        libraries.saveSecret(profile, service, secret),
       saveKeys: (keys) => libraries.saveKeys(keys),
     },
     library: () => libraries.current()?.routes ?? null,

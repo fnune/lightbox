@@ -72,7 +72,7 @@ await new Promise<void>((resolve) => model.listen(0, "127.0.0.2", resolve));
 const modelAddress = `http://127.0.0.2:${(model.address() as AddressInfo).port}`;
 
 await writeSystemSettings(systemSettingsPath(), {
-  presets: [
+  profiles: [
     {
       name: "Remote",
       provider: {
@@ -88,7 +88,8 @@ await writeSystemSettings(systemSettingsPath(), {
 });
 
 const secrets = new Map<string, string>();
-const key = (preset: string, service: SecretService) => `${preset}/${service}`;
+const key = (profile: string, service: SecretService) =>
+  `${profile}/${service}`;
 
 const root = (path: string) =>
   fileURLToPath(new URL(`../${path}`, import.meta.url));
@@ -96,13 +97,14 @@ const root = (path: string) =>
 const lightbox = await startLightbox({
   port: 0,
   secrets: {
-    read: async (preset, service) => secrets.get(key(preset, service)) ?? null,
-    has: async (preset, service) => secrets.has(key(preset, service)),
-    save: async (preset, service, secret) => {
-      secrets.set(key(preset, service), secret);
+    read: async (profile, service) =>
+      secrets.get(key(profile, service)) ?? null,
+    has: async (profile, service) => secrets.has(key(profile, service)),
+    save: async (profile, service, secret) => {
+      secrets.set(key(profile, service), secret);
     },
-    remove: async (preset, service) => {
-      secrets.delete(key(preset, service));
+    remove: async (profile, service) => {
+      secrets.delete(key(profile, service));
     },
   },
   webRoot: root("dist/web"),
@@ -111,7 +113,7 @@ const lightbox = await startLightbox({
 });
 await lightbox.libraries.open({
   folder: library,
-  preset: "Remote",
+  profile: "Remote",
   album: null,
 });
 

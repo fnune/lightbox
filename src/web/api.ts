@@ -6,7 +6,7 @@ import type {
   PhotoDetails,
   PhotoEdit,
   PhotoView,
-  Preset,
+  Profile,
   Rating,
   RatingsRequest,
   SecretService,
@@ -28,22 +28,22 @@ export async function pickFolder(start: string | null): Promise<string | null> {
   return folder;
 }
 
-export async function savePreset(preset: Preset): Promise<void> {
-  await send("api/presets", "PUT", preset);
+export async function saveProfile(profile: Profile): Promise<void> {
+  await send("api/profiles", "PUT", profile);
 }
 
 export async function saveSecret(
-  preset: string,
+  profile: string,
   service: SecretService,
   secret: string | null,
 ): Promise<void> {
-  const url = `api/presets/${encodeURIComponent(preset)}/secrets/${service}`;
+  const url = `api/profiles/${encodeURIComponent(profile)}/secrets/${service}`;
   if (secret === null) await send(url, "DELETE");
   else await send(url, "PUT", { secret });
 }
 
-export async function deletePreset(name: string): Promise<void> {
-  await send(`api/presets/${encodeURIComponent(name)}`, "DELETE");
+export async function deleteProfile(name: string): Promise<void> {
+  await send(`api/profiles/${encodeURIComponent(name)}`, "DELETE");
 }
 
 export async function saveKeys(keys: KeyBindings): Promise<void> {

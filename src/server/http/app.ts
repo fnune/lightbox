@@ -12,8 +12,8 @@ import {
   type PhotoDetails,
   type PhotoEdit,
   type PhotoView,
-  type Preset,
-  presetSchema,
+  type Profile,
+  profileSchema,
   type Rating,
   type RatingsRequest,
   ratingRequestSchema,
@@ -49,10 +49,10 @@ export interface LibraryManagement {
   view(): Promise<LibrariesView>;
   open(request: OpenLibraryRequest): Promise<void>;
   pickFolder(start: string | null): Promise<string | null>;
-  savePreset(preset: Preset): Promise<void>;
-  deletePreset(name: string): Promise<void>;
+  saveProfile(profile: Profile): Promise<void>;
+  deleteProfile(name: string): Promise<void>;
   saveSecret(
-    preset: string,
+    profile: string,
     service: SecretService,
     secret: string | null,
   ): Promise<void>;
@@ -107,14 +107,14 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
     return context.json({ folder: await libraries.pickFolder(start) });
   });
 
-  app.put("/api/presets", async (context) => {
-    const preset = presetSchema.safeParse(
+  app.put("/api/profiles", async (context) => {
+    const profile = profileSchema.safeParse(
       await context.req.json().catch(() => null),
     );
-    if (!preset.success) {
-      return context.json({ error: describeProblem(preset.error) }, 400);
+    if (!profile.success) {
+      return context.json({ error: describeProblem(profile.error) }, 400);
     }
-    await libraries.savePreset(preset.data);
+    await libraries.saveProfile(profile.data);
     return context.body(null, 204);
   });
 
@@ -127,7 +127,7 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
     return context.body(null, 204);
   });
 
-  app.put("/api/presets/:name/secrets/:service", async (context) => {
+  app.put("/api/profiles/:name/secrets/:service", async (context) => {
     const service = secretServiceSchema.safeParse(context.req.param("service"));
     const request = secretRequestSchema.safeParse(
       await context.req.json().catch(() => null),
@@ -143,15 +143,15 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
     return context.body(null, 204);
   });
 
-  app.delete("/api/presets/:name/secrets/:service", async (context) => {
+  app.delete("/api/profiles/:name/secrets/:service", async (context) => {
     const service = secretServiceSchema.safeParse(context.req.param("service"));
     if (!service.success) return context.json({ error: "Unknown key." }, 400);
     await libraries.saveSecret(context.req.param("name"), service.data, null);
     return context.body(null, 204);
   });
 
-  app.delete("/api/presets/:name", async (context) => {
-    await libraries.deletePreset(context.req.param("name"));
+  app.delete("/api/profiles/:name", async (context) => {
+    await libraries.deleteProfile(context.req.param("name"));
     return context.body(null, 204);
   });
 
@@ -286,13 +286,13 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
   routes.post("/publish", (context) =>
     context.var.library.startPublishing()
       ? context.body(null, 202)
-      : context.json({ error: "The library's preset has no Immich." }, 409),
+      : context.json({ error: "The library's profile has no Immich." }, 409),
   );
 
   routes.post("/refine", (context) =>
     context.var.library.startRefining()
       ? context.body(null, 202)
-      : context.json({ error: "The library's preset has no model." }, 409),
+      : context.json({ error: "The library's profile has no model." }, 409),
   );
 
   routes.post("/close-calls/ask", async (context) => {
@@ -311,7 +311,7 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
           },
           409,
         )
-      : context.json({ error: "The library's preset has no model." }, 409);
+      : context.json({ error: "The library's profile has no model." }, 409);
   });
 
   app.route("/api", routes);
@@ -323,7 +323,7 @@ function describeProblem(error: {
   issues: { path: (string | number)[]; message: string }[];
 }): string {
   return error.issues
-    .map((issue) => `${issue.path.join(".") || "preset"}: ${issue.message}`)
+    .map((issue) => `${issue.path.join(".") || "profile"}: ${issue.message}`)
     .join("; ");
 }
 

@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type {
   LibrarySummary,
-  Preset,
+  Profile,
   Provider,
   SecretService,
 } from "../shared/api";
@@ -45,31 +45,31 @@ export function Modal({ title, onClose, children }: ModalProps) {
 
 export interface LibraryForm {
   folder: string;
-  preset: string | null;
+  profile: string | null;
   album: string | null;
 }
 
 interface LibraryDialogProps {
   initial: LibraryForm;
   isNew: boolean;
-  presets: Preset[];
+  profiles: Profile[];
   onSave: (form: LibraryForm) => Promise<void>;
-  onEditPreset: (preset: Preset | null) => void;
+  onEditProfile: (profile: Profile | null) => void;
   onClose: () => void;
 }
 
 export function LibraryDialog({
   initial,
   isNew,
-  presets,
+  profiles,
   onSave,
-  onEditPreset,
+  onEditProfile,
   onClose,
 }: LibraryDialogProps) {
   const [form, setForm] = useState(initial);
   const [problem, setProblem] = useState<string | null>(null);
   const name = form.folder.split("/").filter(Boolean).at(-1) ?? "";
-  const preset = presets.find(({ name }) => name === form.preset) ?? null;
+  const profile = profiles.find(({ name }) => name === form.profile) ?? null;
 
   const choose = async () => {
     try {
@@ -106,23 +106,23 @@ export function LibraryDialog({
           </span>
         </label>
         <label>
-          <span>Preset</span>
+          <span>Profile</span>
           <span className="row">
             <select
-              value={form.preset ?? ""}
+              value={form.profile ?? ""}
               onChange={(event) =>
-                setForm({ ...form, preset: event.target.value || null })
+                setForm({ ...form, profile: event.target.value || null })
               }
             >
-              <option value="">No preset: nothing leaves this computer</option>
-              {presets.map((option) => (
+              <option value="">No profile: nothing leaves this computer</option>
+              {profiles.map((option) => (
                 <option key={option.name} value={option.name}>
                   {option.name}
                 </option>
               ))}
             </select>
-            <button type="button" onClick={() => onEditPreset(preset)}>
-              {preset ? "Edit" : "New"}
+            <button type="button" onClick={() => onEditProfile(profile)}>
+              {profile ? "Edit" : "New"}
             </button>
           </span>
         </label>
@@ -152,21 +152,21 @@ export function LibraryDialog({
 
 export type SecretChanges = Partial<Record<SecretService, string | null>>;
 
-interface PresetDialogProps {
-  initial: Preset | null;
+interface ProfileDialogProps {
+  initial: Profile | null;
   storedSecrets: SecretService[];
-  onSave: (preset: Preset, secrets: SecretChanges) => Promise<void>;
+  onSave: (profile: Profile, secrets: SecretChanges) => Promise<void>;
   onDelete: (name: string) => Promise<void>;
   onClose: () => void;
 }
 
-export function PresetDialog({
+export function ProfileDialog({
   initial,
   storedSecrets,
   onSave,
   onDelete,
   onClose,
-}: PresetDialogProps) {
+}: ProfileDialogProps) {
   const [name, setName] = useState(initial?.name ?? "");
   const [mirror, setMirror] = useState(initial?.mirror ?? "");
   const [remote, setRemote] = useState(initial?.backup?.remote ?? "");
@@ -224,7 +224,7 @@ export function PresetDialog({
               ...(modelCommand ? { keyCommand: modelCommand } : {}),
             }
           : null;
-    const preset: Preset = {
+    const profile: Profile = {
       name: name.trim(),
       ...(mirror ? { mirror } : {}),
       ...(remote
@@ -240,12 +240,12 @@ export function PresetDialog({
         : {}),
       ...(provider ? { provider } : {}),
     };
-    onSave(preset, secrets).catch((error) => setProblem(messageOf(error)));
+    onSave(profile, secrets).catch((error) => setProblem(messageOf(error)));
   };
 
   return (
     <Modal
-      title={initial ? `Preset ${initial.name}` : "New preset"}
+      title={initial ? `Profile ${initial.name}` : "New profile"}
       onClose={onClose}
     >
       <form
@@ -496,7 +496,7 @@ export function LibraryList({
           >
             <strong>{library.name}</strong>
             <small className="mono">{library.folder}</small>
-            <small>{library.preset ?? "No preset"}</small>
+            <small>{library.profile ?? "No profile"}</small>
           </button>
         </li>
       ))}
@@ -516,13 +516,13 @@ export function messageOf(error: unknown): string {
 
 type ProviderType = Provider["type"] | "none";
 
-function providerOf(preset: Preset | null): Provider | null {
-  if (preset?.provider) return preset.provider;
-  if (preset?.claude) {
+function providerOf(profile: Profile | null): Provider | null {
+  if (profile?.provider) return profile.provider;
+  if (profile?.claude) {
     return {
       type: "anthropic",
       model: "claude-opus-5-5",
-      keyCommand: preset.claude.keyCommand,
+      keyCommand: profile.claude.keyCommand,
     };
   }
   return null;

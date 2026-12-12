@@ -15,12 +15,12 @@ const defaultCollection = "/org/freedesktop/secrets/aliases/default";
 const noPrompt = "/";
 
 export function attributesFor(
-  preset: string,
+  profile: string,
   service: SecretService,
 ): [string, string][] {
   return [
     ["application", "lightbox"],
-    ["preset", preset],
+    ["preset", profile],
     ["service", service],
   ];
 }
@@ -118,9 +118,9 @@ async function search(
 }
 
 export const desktopKeyring: SecretStore = {
-  async read(preset, service) {
+  async read(profile, service) {
     return withKeyring(async (bus, session) => {
-      const [item] = await search(bus, attributesFor(preset, service));
+      const [item] = await search(bus, attributesFor(profile, service));
       if (item === undefined) return null;
       return secretValue(
         await bus.call({
@@ -135,14 +135,14 @@ export const desktopKeyring: SecretStore = {
     });
   },
 
-  async has(preset, service) {
+  async has(profile, service) {
     return withKeyring(
       async (bus) =>
-        (await search(bus, attributesFor(preset, service))).length > 0,
+        (await search(bus, attributesFor(profile, service))).length > 0,
     );
   },
 
-  async save(preset, service, secret) {
+  async save(profile, service, secret) {
     await withKeyring(async (bus, session) => {
       await unlock(bus, [defaultCollection]);
       const [, prompt] = await bus.call({
@@ -155,11 +155,11 @@ export const desktopKeyring: SecretStore = {
           [
             [
               "org.freedesktop.Secret.Item.Label",
-              variant("s", `Lightbox ${preset} ${service} key`),
+              variant("s", `Lightbox ${profile} ${service} key`),
             ],
             [
               "org.freedesktop.Secret.Item.Attributes",
-              variant("a{ss}", attributesFor(preset, service)),
+              variant("a{ss}", attributesFor(profile, service)),
             ],
           ],
           [session, Buffer.alloc(0), Buffer.from(secret, "utf8"), "text/plain"],
@@ -170,9 +170,9 @@ export const desktopKeyring: SecretStore = {
     });
   },
 
-  async remove(preset, service) {
+  async remove(profile, service) {
     await withKeyring(async (bus) => {
-      for (const item of await search(bus, attributesFor(preset, service))) {
+      for (const item of await search(bus, attributesFor(profile, service))) {
         const [prompt] = await bus.call({
           destination: secrets,
           path: item,

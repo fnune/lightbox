@@ -1,5 +1,5 @@
 import { basename, join } from "node:path";
-import type { LibrarySettings, Preset, Provider } from "../../shared/api.js";
+import type { LibrarySettings, Profile, Provider } from "../../shared/api.js";
 
 export const legacyClaudeModel = "claude-opus-5-5";
 
@@ -7,7 +7,7 @@ type Command = [string, ...string[]];
 
 export interface ResolvedSettings {
   name: string;
-  preset: string | null;
+  profile: string | null;
   mirror: string | null;
   backup: { remote: string; bandwidth: string | undefined } | null;
   immich: {
@@ -25,16 +25,16 @@ export function libraryName(folder: string): string {
 export function resolveSettings(
   folder: string,
   library: LibrarySettings,
-  presets: Preset[],
+  profiles: Profile[],
 ): ResolvedSettings {
   const name = libraryName(folder);
-  const preset = presets.find(({ name }) => name === library.preset) ?? null;
-  const backup = preset?.backup;
-  const immich = preset?.immich;
+  const profile = profiles.find(({ name }) => name === library.profile) ?? null;
+  const backup = profile?.backup;
+  const immich = profile?.immich;
   return {
     name,
-    preset: preset?.name ?? null,
-    mirror: preset?.mirror ? join(preset.mirror, name) : null,
+    profile: profile?.name ?? null,
+    mirror: profile?.mirror ? join(profile.mirror, name) : null,
     backup: backup
       ? {
           remote: `${backup.remote.replace(/\/+$/, "")}/${name}`,
@@ -48,17 +48,17 @@ export function resolveSettings(
           keyCommand: immich.keyCommand,
         }
       : null,
-    provider: providerOf(preset),
+    provider: providerOf(profile),
   };
 }
 
-function providerOf(preset: Preset | null): Provider | null {
-  if (preset?.provider) return preset.provider;
-  if (preset?.claude) {
+function providerOf(profile: Profile | null): Provider | null {
+  if (profile?.provider) return profile.provider;
+  if (profile?.claude) {
     return {
       type: "anthropic",
       model: legacyClaudeModel,
-      keyCommand: preset.claude.keyCommand,
+      keyCommand: profile.claude.keyCommand,
     };
   }
   return null;

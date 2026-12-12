@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type {
   LibrarySettings,
-  Preset,
+  Profile,
   SecretService,
 } from "../../shared/api.js";
 import {
@@ -16,7 +16,7 @@ import type { ResolvedSettings } from "./settings.js";
 
 class FakeStore implements SettingsStore {
   system: SystemSettings = {
-    presets: [],
+    profiles: [],
     libraries: [],
     lastLibrary: null,
     keys: {},
@@ -42,17 +42,17 @@ class FakeStore implements SettingsStore {
 
 class FakeSecrets implements SecretStore {
   readonly stored = new Map<string, string>();
-  async read(preset: string, service: SecretService) {
-    return this.stored.get(`${preset}/${service}`) ?? null;
+  async read(profile: string, service: SecretService) {
+    return this.stored.get(`${profile}/${service}`) ?? null;
   }
-  async has(preset: string, service: SecretService) {
-    return this.stored.has(`${preset}/${service}`);
+  async has(profile: string, service: SecretService) {
+    return this.stored.has(`${profile}/${service}`);
   }
-  async save(preset: string, service: SecretService, secret: string) {
-    this.stored.set(`${preset}/${service}`, secret);
+  async save(profile: string, service: SecretService, secret: string) {
+    this.stored.set(`${profile}/${service}`, secret);
   }
-  async remove(preset: string, service: SecretService) {
-    this.stored.delete(`${preset}/${service}`);
+  async remove(profile: string, service: SecretService) {
+    this.stored.delete(`${profile}/${service}`);
   }
 }
 
@@ -74,7 +74,7 @@ class FakeSession implements Session {
   }
 }
 
-const travel: Preset = { name: "Travel", mirror: "/media/T7" };
+const travel: Profile = { name: "Travel", mirror: "/media/T7" };
 
 function setup() {
   const store = new FakeStore();
@@ -92,17 +92,17 @@ function setup() {
   return { store, secrets, opened, libraries };
 }
 
-const japan = { folder: "/photos/Japan", preset: null, album: null };
+const japan = { folder: "/photos/Japan", profile: null, album: null };
 
 describe("Libraries", () => {
-  it("lists which keys of a preset are in the keyring and forgets them with it", async () => {
+  it("lists which keys of a profile are in the keyring and forgets them with it", async () => {
     const { secrets, libraries } = setup();
-    await libraries.savePreset(travel);
+    await libraries.saveProfile(travel);
     await libraries.saveSecret("Travel", "model", "sk-test");
     expect((await libraries.view()).storedSecrets).toEqual({
       Travel: ["model"],
     });
-    await libraries.deletePreset("Travel");
+    await libraries.deleteProfile("Travel");
     expect(secrets.stored.size).toBe(0);
   });
 
@@ -135,27 +135,27 @@ describe("Libraries", () => {
 
   it("restarts a library whose settings changed", async () => {
     const { store, opened, libraries } = setup();
-    store.system.presets = [travel];
+    store.system.profiles = [travel];
     await libraries.open(japan);
-    await libraries.open({ ...japan, preset: "Travel" });
+    await libraries.open({ ...japan, profile: "Travel" });
     expect(opened[0]?.stopped).toBe(true);
     expect(libraries.current()?.settings.mirror).toBe("/media/T7/Japan");
   });
 
   it("refuses to change the settings of a library that is copying", async () => {
     const { store, opened, libraries } = setup();
-    store.system.presets = [travel];
+    store.system.profiles = [travel];
     await libraries.open(japan);
     if (opened[0]) opened[0].busy = true;
     await expect(
-      libraries.open({ ...japan, preset: "Travel" }),
+      libraries.open({ ...japan, profile: "Travel" }),
     ).rejects.toBeInstanceOf(LibraryBusy);
   });
 
-  it("refuses a preset that does not exist", async () => {
+  it("refuses a profile that does not exist", async () => {
     const { libraries } = setup();
     await expect(
-      libraries.open({ ...japan, preset: "Travel" }),
-    ).rejects.toThrow("no preset named Travel");
+      libraries.open({ ...japan, profile: "Travel" }),
+    ).rejects.toThrow("no profile named Travel");
   });
 });

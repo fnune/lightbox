@@ -2,7 +2,7 @@ import {
   type LibrariesView,
   type LibrarySettings,
   type OpenLibraryRequest,
-  type Preset,
+  type Profile,
   type SecretService,
   secretServices,
 } from "../../shared/api.js";
@@ -14,7 +14,7 @@ import {
 } from "./settings.js";
 
 export interface SystemSettings {
-  presets: Preset[];
+  profiles: Profile[];
   libraries: string[];
   lastLibrary: string | null;
   keys: KeyBindings;
@@ -28,10 +28,10 @@ export interface SettingsStore {
 }
 
 export interface SecretStore {
-  read(preset: string, service: SecretService): Promise<string | null>;
-  has(preset: string, service: SecretService): Promise<boolean>;
-  save(preset: string, service: SecretService, secret: string): Promise<void>;
-  remove(preset: string, service: SecretService): Promise<void>;
+  read(profile: string, service: SecretService): Promise<string | null>;
+  has(profile: string, service: SecretService): Promise<boolean>;
+  save(profile: string, service: SecretService, secret: string): Promise<void>;
+  remove(profile: string, service: SecretService): Promise<void>;
 }
 
 export interface Session {
@@ -79,7 +79,7 @@ export class Libraries<S extends Session> {
         return {
           folder,
           name: libraryName(folder),
-          preset: settings.preset ?? null,
+          profile: settings.profile ?? null,
           album: settings.album ?? null,
         };
       }),
@@ -87,31 +87,31 @@ export class Libraries<S extends Session> {
     return {
       current: this.currentFolder,
       libraries,
-      presets: system.presets,
-      storedSecrets: await this.storedSecrets(system.presets),
+      profiles: system.profiles,
+      storedSecrets: await this.storedSecrets(system.profiles),
       keys: system.keys,
     };
   }
 
-  async open({ folder, preset, album }: OpenLibraryRequest): Promise<void> {
+  async open({ folder, profile, album }: OpenLibraryRequest): Promise<void> {
     const system = await this.store.readSystem();
     if (
-      preset !== null &&
-      !system.presets.some(({ name }) => name === preset)
+      profile !== null &&
+      !system.profiles.some(({ name }) => name === profile)
     ) {
-      throw new Error(`There is no preset named ${preset}`);
+      throw new Error(`There is no profile named ${profile}`);
     }
     await this.store.writeLibrary(folder, {
-      ...(preset === null ? {} : { preset }),
+      ...(profile === null ? {} : { profile }),
       ...(album === null ? {} : { album }),
     });
     await this.activate(folder);
   }
 
-  async savePreset(preset: Preset): Promise<void> {
+  async saveProfile(profile: Profile): Promise<void> {
     const system = await this.store.readSystem();
-    const others = system.presets.filter(({ name }) => name !== preset.name);
-    await this.store.writeSystem({ ...system, presets: [...others, preset] });
+    const others = system.profiles.filter(({ name }) => name !== profile.name);
+    await this.store.writeSystem({ ...system, profiles: [...others, profile] });
     if (this.currentFolder !== null) await this.activate(this.currentFolder);
   }
 
@@ -121,19 +121,19 @@ export class Libraries<S extends Session> {
   }
 
   async saveSecret(
-    preset: string,
+    profile: string,
     service: SecretService,
     secret: string | null,
   ): Promise<void> {
-    if (secret === null) await this.secrets.remove(preset, service);
-    else await this.secrets.save(preset, service, secret);
+    if (secret === null) await this.secrets.remove(profile, service);
+    else await this.secrets.save(profile, service, secret);
   }
 
   private async storedSecrets(
-    presets: Preset[],
+    profiles: Profile[],
   ): Promise<Record<string, SecretService[]>> {
     const stored: Record<string, SecretService[]> = {};
-    for (const { name } of presets) {
+    for (const { name } of profiles) {
       stored[name] = [];
       for (const service of secretServices) {
         const has = await this.secrets.has(name, service).catch(() => false);
@@ -143,14 +143,14 @@ export class Libraries<S extends Session> {
     return stored;
   }
 
-  async deletePreset(name: string): Promise<void> {
+  async deleteProfile(name: string): Promise<void> {
     for (const service of secretServices) {
       await this.secrets.remove(name, service).catch(() => {});
     }
     const system = await this.store.readSystem();
     await this.store.writeSystem({
       ...system,
-      presets: system.presets.filter((preset) => preset.name !== name),
+      profiles: system.profiles.filter((profile) => profile.name !== name),
     });
     if (this.currentFolder !== null) await this.activate(this.currentFolder);
   }
@@ -160,7 +160,7 @@ export class Libraries<S extends Session> {
     const settings = resolveSettings(
       folder,
       await this.store.readLibrary(folder),
-      system.presets,
+      system.profiles,
     );
     const fingerprint = JSON.stringify(settings);
     const open = this.sessions.get(folder);
