@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import type { PhotoView } from "../shared/api";
 import {
   aperture,
   duration,
+  groupCaption,
   modelName,
   plural,
   rankLabel,
@@ -63,5 +65,39 @@ describe("rankLabel", () => {
     expect(rankLabel(2, 3)).toBe("2nd of 3");
     expect(rankLabel(3, 3)).toBe("3rd of 3");
     expect(rankLabel(11, 12)).toBe("11th of 12");
+  });
+});
+
+describe("groupCaption", () => {
+  const photo = { measurement: null } as PhotoView;
+  it("leads with who picked the first frame and why", () => {
+    expect(
+      groupCaption(3, {
+        photo,
+        kind: "best",
+        reason: "Sharpest face of 3",
+        model: null,
+      }),
+    ).toBe("Auto-pick: sharpest face");
+    expect(
+      groupCaption(2, {
+        photo,
+        kind: "unsure",
+        reason: "Sharpest of 2",
+        model: null,
+      }),
+    ).toBe("Too close to call, auto-pick: sharpest");
+    expect(
+      groupCaption(2, {
+        photo,
+        kind: "model",
+        reason: "Eyes open",
+        model: "claude-haiku-5-5",
+      }),
+    ).toBe("AI pick: eyes open");
+  });
+
+  it("counts the frames while nothing is measured", () => {
+    expect(groupCaption(3, null)).toBe("3 frames");
   });
 });

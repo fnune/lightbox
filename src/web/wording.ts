@@ -1,3 +1,5 @@
+import { hasSoftFace } from "../shared/suggestions";
+import type { GroupPick } from "./culling";
 export function modelName(model: string): string {
   const [vendor, family] = model.split(/[-/:]/);
   if (vendor === "claude" && family) {
@@ -57,4 +59,18 @@ export function rankLabel(rank: number, size: number): string {
           ? "rd"
           : "th";
   return `${rank}${suffix} of ${size}`;
+}
+
+function lowercaseFirst(text: string): string {
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
+export function groupCaption(size: number, pick: GroupPick | null): string {
+  if (!pick) return plural(size, "frame");
+  const reason = lowercaseFirst(pick.reason.replace(/ of \d+$/, ""));
+  const soft = pick.photo.measurement && hasSoftFace(pick.photo.measurement);
+  const why = `${reason}${soft ? ", though its face is soft" : ""}`;
+  if (pick.kind === "model") return `AI pick: ${why}`;
+  if (pick.kind === "unsure") return `Too close to call, auto-pick: ${why}`;
+  return `Auto-pick: ${why}`;
 }

@@ -1,25 +1,5 @@
 import type { ReactNode } from "react";
 import type { Rating } from "../shared/api";
-import { hasSoftFace } from "../shared/suggestions";
-import type { GroupPick } from "./culling";
-import { plural } from "./wording";
-
-export function pickLabel(pick: GroupPick): string {
-  return pick.kind === "model" ? "AI pick" : "auto-pick";
-}
-
-function lowercaseFirst(text: string): string {
-  return text.charAt(0).toLowerCase() + text.slice(1);
-}
-
-export function groupCaption(size: number, pick: GroupPick | null): string {
-  const frames = plural(size, "frame");
-  if (!pick) return frames;
-  const reason = lowercaseFirst(pick.reason.replace(/ of \d+$/, ""));
-  const soft = pick.photo.measurement && hasSoftFace(pick.photo.measurement);
-  const close = pick.kind === "unsure" ? " too close to call" : "";
-  return `${frames}${close}, ${pickLabel(pick)} first: ${reason}${soft ? ", though its face is soft" : ""}`;
-}
 
 const ratingIcons: Record<Rating, { label: string; path: string }> = {
   yes: { label: "Picked", path: "M2 8.5l4 4L14 3.5" },

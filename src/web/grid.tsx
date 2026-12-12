@@ -2,7 +2,8 @@ import { type Ref, useEffect, useRef } from "react";
 import type { PhotoView } from "../shared/api";
 import { editedUrl } from "./api";
 import type { GridSection } from "./culling";
-import { groupCaption, RatingIcon } from "./marks";
+import { RatingIcon } from "./marks";
+import { groupCaption, plural } from "./wording";
 
 export function Grid({
   sections,
@@ -52,7 +53,10 @@ export function Grid({
             className="group"
             data-pick={section.pick?.kind}
           >
-            <p className="group-caption">
+            <p
+              className="group-caption"
+              title={`${groupCaption(section.size, section.pick)}, ${plural(section.size, "frame")}`}
+            >
               {groupCaption(section.size, section.pick)}
             </p>
             {section.members.map(cell)}

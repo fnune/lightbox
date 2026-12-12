@@ -3,8 +3,8 @@ import type { PhotoView } from "../shared/api";
 import type { Face } from "../shared/measurements";
 import { editedUrl } from "./api";
 import { compareInGroup, pickOf } from "./culling";
-import { groupCaption, Issue, RatingIcon } from "./marks";
-import { percent } from "./wording";
+import { Issue, RatingIcon } from "./marks";
+import { groupCaption, percent, plural } from "./wording";
 
 export function Compare({
   members,
@@ -21,7 +21,10 @@ export function Compare({
   const [aspects, setAspects] = useState<Record<number, number>>({});
   return (
     <div className="compare">
-      <p className="compare-caption">{groupCaption(members.length, pick)}</p>
+      <p className="compare-caption">
+        {groupCaption(members.length, pick)}
+        <span className="quiet">, {plural(members.length, "frame")}</span>
+      </p>
       <div className="candidates">
         {members.map((photo) => {
           const comparison = compareInGroup(photo, members);
