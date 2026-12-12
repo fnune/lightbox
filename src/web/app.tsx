@@ -908,7 +908,7 @@ function Workspace({
           >
             Filters
             {isFiltered(chosen) && (
-              <span className="badge">
+              <span className="count">
                 {Object.values(chosen).flat().length}
               </span>
             )}

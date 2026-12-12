@@ -7,11 +7,9 @@ import {
   facetKeys,
   facets,
   isFiltered,
-  matchesFacets,
   toggled,
   valuesOf,
 } from "./facets";
-import { plural } from "./wording";
 
 interface FilterBarProps {
   photos: PhotoView[];
@@ -20,59 +18,33 @@ interface FilterBarProps {
 }
 
 const shownValues = 6;
-const sharedFacets: FacetKey[] = [
-  "camera",
-  "lens",
-  "focalLength",
-  "aperture",
-  "shutter",
-  "iso",
-];
 
 export function FilterBar({ photos, chosen, onChange }: FilterBarProps) {
   const varied = facetKeys.filter(
     (key) => valuesOf(key, photos, {}).length > 1 || chosen[key] !== undefined,
   );
-  const shared = sharedFacets
-    .map((key) => valuesOf(key, photos, {}))
-    .filter((values) => values.length === 1 && values[0]?.value !== "Unknown")
-    .map((values) => values[0]?.value);
-  const matching = photos.filter((photo) =>
-    matchesFacets(photo, chosen),
-  ).length;
-
   return (
     <section className="filter-bar" aria-label="Filters">
-      <header>
-        <span>
-          {isFiltered(chosen)
-            ? `Showing ${matching} of ${plural(photos.length, "photo")}. Values in one group add up, groups narrow each other.`
-            : "Choose values to show only the photos that have them."}
-        </span>
-        {isFiltered(chosen) && (
-          <button type="button" onClick={() => onChange({})}>
-            Clear filters
-          </button>
-        )}
-      </header>
-      {varied.length > 0 && (
-        <div className="facets">
-          {varied.map((key) => (
-            <FacetGroup
-              key={key}
-              facet={key}
-              values={valuesOf(key, photos, chosen)}
-              chosen={chosen[key] ?? []}
-              onToggle={(value) => onChange(toggled(chosen, key, value))}
-            />
-          ))}
-        </div>
+      {varied.map((key) => (
+        <FacetGroup
+          key={key}
+          facet={key}
+          values={valuesOf(key, photos, chosen)}
+          chosen={chosen[key] ?? []}
+          onToggle={(value) => onChange(toggled(chosen, key, value))}
+        />
+      ))}
+      {varied.length === 0 && (
+        <span className="quiet">These photos share every value.</span>
       )}
-      {shared.length > 0 && (
-        <p className="quiet">Every photo here: {shared.join(" · ")}</p>
-      )}
-      {varied.length === 0 && shared.length === 0 && (
-        <p className="quiet">Nothing to filter by yet.</p>
+      {isFiltered(chosen) && (
+        <button
+          type="button"
+          className="filter-clear"
+          onClick={() => onChange({})}
+        >
+          Clear
+        </button>
       )}
     </section>
   );

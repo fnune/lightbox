@@ -755,8 +755,8 @@ export function Showcase() {
         <h2>Filters (F)</h2>
         <p>
           A group for each thing the photos differ in, each value with how many
-          photos have it. Long groups fold after six values. What every photo
-          shares is listed below, so a missing group is explained.
+          photos have it, in one row that wraps. Long groups fold after six
+          values.
         </p>
         <div className="examples">
           <Example title="Nothing chosen" wide>
