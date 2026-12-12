@@ -1,8 +1,10 @@
-import type {
-  LibrariesView,
-  LibrarySettings,
-  OpenLibraryRequest,
-  Preset,
+import {
+  type LibrariesView,
+  type LibrarySettings,
+  type OpenLibraryRequest,
+  type Preset,
+  type SecretService,
+  secretServices,
 } from "../../shared/api.js";
 import type { KeyBindings } from "../../shared/keys.js";
 import {
@@ -23,6 +25,13 @@ export interface SettingsStore {
   writeSystem(settings: SystemSettings): Promise<void>;
   readLibrary(folder: string): Promise<LibrarySettings>;
   writeLibrary(folder: string, settings: LibrarySettings): Promise<void>;
+}
+
+export interface SecretStore {
+  read(preset: string, service: SecretService): Promise<string | null>;
+  has(preset: string, service: SecretService): Promise<boolean>;
+  save(preset: string, service: SecretService, secret: string): Promise<void>;
+  remove(preset: string, service: SecretService): Promise<void>;
 }
 
 export interface Session {
@@ -47,6 +56,7 @@ export class Libraries<S extends Session> {
   constructor(
     private readonly store: SettingsStore,
     private readonly openSession: OpenSession<S>,
+    private readonly secrets: SecretStore,
   ) {}
 
   current(): S | null {
@@ -78,6 +88,7 @@ export class Libraries<S extends Session> {
       current: this.currentFolder,
       libraries,
       presets: system.presets,
+      storedSecrets: await this.storedSecrets(system.presets),
       keys: system.keys,
     };
   }
@@ -109,7 +120,33 @@ export class Libraries<S extends Session> {
     await this.store.writeSystem({ ...system, keys });
   }
 
+  async saveSecret(
+    preset: string,
+    service: SecretService,
+    secret: string | null,
+  ): Promise<void> {
+    if (secret === null) await this.secrets.remove(preset, service);
+    else await this.secrets.save(preset, service, secret);
+  }
+
+  private async storedSecrets(
+    presets: Preset[],
+  ): Promise<Record<string, SecretService[]>> {
+    const stored: Record<string, SecretService[]> = {};
+    for (const { name } of presets) {
+      stored[name] = [];
+      for (const service of secretServices) {
+        const has = await this.secrets.has(name, service).catch(() => false);
+        if (has) stored[name].push(service);
+      }
+    }
+    return stored;
+  }
+
   async deletePreset(name: string): Promise<void> {
+    for (const service of secretServices) {
+      await this.secrets.remove(name, service).catch(() => {});
+    }
     const system = await this.store.readSystem();
     await this.store.writeSystem({
       ...system,

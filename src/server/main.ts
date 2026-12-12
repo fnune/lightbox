@@ -5,6 +5,7 @@ import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { loadFaceDetector } from "./data/face-detector.js";
 import { pickFolder } from "./data/folder-picker.js";
+import { desktopKeyring } from "./data/keyring.js";
 import {
   readLibrarySettings,
   readSystemSettings,
@@ -46,7 +47,12 @@ const libraries = new Libraries(
       settings,
       (path) => launch(path, `Open ${path} in a file manager`),
       faceDetector,
+      (service) =>
+        settings.preset === null
+          ? Promise.resolve(null)
+          : desktopKeyring.read(settings.preset, service),
     ),
+  desktopKeyring,
 );
 
 const faceModel = fileURLToPath(
@@ -67,6 +73,8 @@ const app = createApp({
     pickFolder,
     savePreset: (preset) => libraries.savePreset(preset),
     deletePreset: (name) => libraries.deletePreset(name),
+    saveSecret: (preset, service, secret) =>
+      libraries.saveSecret(preset, service, secret),
     saveKeys: (keys) => libraries.saveKeys(keys),
   },
   library: () => libraries.current()?.routes ?? null,

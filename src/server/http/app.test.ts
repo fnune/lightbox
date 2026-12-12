@@ -3,11 +3,18 @@ import type { Rating } from "../../shared/api.js";
 import { type AppDependencies, createApp, type LibraryRoutes } from "./app.js";
 
 const libraries: AppDependencies["libraries"] = {
-  view: async () => ({ current: null, libraries: [], presets: [], keys: {} }),
+  view: async () => ({
+    current: null,
+    libraries: [],
+    presets: [],
+    storedSecrets: {},
+    keys: {},
+  }),
   open: async () => {},
   pickFolder: async () => null,
   savePreset: async () => {},
   deletePreset: async () => {},
+  saveSecret: async () => {},
   saveKeys: async () => {},
 };
 

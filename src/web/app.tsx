@@ -7,6 +7,7 @@ import type {
   PhotoView,
   Preset,
   Rating,
+  SecretService,
 } from "../shared/api";
 import { clippingMask } from "../shared/exposure";
 import { type Action, actionFor, keyFor, keyLabel } from "../shared/keys";
@@ -27,6 +28,7 @@ import {
   saveKeys,
   savePreset,
   saveRating,
+  saveSecret,
   startAsking,
   startImport,
   startPublishing,
@@ -228,9 +230,19 @@ function DialogHost({
       return (
         <PresetDialog
           initial={dialog.preset}
+          storedSecrets={
+            dialog.preset
+              ? (libraries.storedSecrets[dialog.preset.name] ?? [])
+              : []
+          }
           onClose={() => setDialog(dialog.returnTo)}
-          onSave={async (preset) => {
+          onSave={async (preset, secrets) => {
             await savePreset(preset);
+            for (const [service, secret] of Object.entries(secrets)) {
+              if (secret !== undefined) {
+                await saveSecret(preset.name, service as SecretService, secret);
+              }
+            }
             await reload();
             const back = dialog.returnTo;
             setDialog(

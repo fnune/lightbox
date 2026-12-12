@@ -1,5 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import type { SecretService } from "../shared/api.js";
 import type { Edit } from "../shared/edit.js";
 import { findCards } from "./data/cards.js";
 import { modelJudge } from "./data/close-call-judge.js";
@@ -12,7 +13,7 @@ import { createMeasurer } from "./data/measurer.js";
 import { modelRetoucher } from "./data/model-retoucher.js";
 import { Previews } from "./data/previews.js";
 import { rcloneBackup } from "./data/rclone.js";
-import { secretFrom } from "./data/secret.js";
+import { secretFrom, storedSecret as storedKey } from "./data/secret.js";
 import { SqliteLibrary } from "./data/sqlite-library.js";
 import { visionModel } from "./data/vision-model.js";
 import { Edits } from "./domain/edits.js";
@@ -33,6 +34,7 @@ export async function openLibrary(
   settings: ResolvedSettings,
   openFolder: (path: string) => void,
   faceDetector: Promise<FaceDetector | null>,
+  storedSecret: (service: SecretService) => Promise<string | null>,
 ): Promise<LibrarySession> {
   const stateDirectory = join(libraryRoot, ".lightbox");
   await mkdir(stateDirectory, { recursive: true });
@@ -63,7 +65,9 @@ export async function openLibrary(
     return current.edit;
   }
 
-  const model = settings.provider ? visionModel(settings.provider) : null;
+  const model = settings.provider
+    ? visionModel(settings.provider, () => storedSecret("model"))
+    : null;
 
   const workshop = new Workshop({
     name: settings.name,
@@ -90,7 +94,12 @@ export async function openLibrary(
           records: library,
           gallery: immichGallery(
             settings.immich.url,
-            secretFrom(settings.immich.keyCommand),
+            settings.immich.keyCommand
+              ? secretFrom(settings.immich.keyCommand)
+              : storedKey(
+                  () => storedSecret("immich"),
+                  "The preset has no Immich key. Enter it in the preset",
+                ),
           ),
           renderer: createRenderer(libraryRoot),
           editFor,

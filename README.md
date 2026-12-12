@@ -86,12 +86,14 @@ A preset holds what libraries share:
 
 - Second disk: a folder on another disk. Each library is copied into its own folder inside it.
 - Backup: an rclone remote, which also gets a folder per library, and an optional `--bwlimit` such as `1M`.
-- Immich: the server and a command that prints the API key, so that no key is stored. The key needs the permissions `asset.upload`, `asset.update`, `asset.delete`, `album.read`, `album.create` and `albumAsset.create`.
+- Immich: the server and its API key. The key needs the permissions `asset.upload`, `asset.update`, `asset.delete`, `album.read`, `album.create` and `albumAsset.create`.
 - Model: the model Lightbox may ask, used only when you start it.
-  - Anthropic: a model such as `claude-haiku-5-5` and a command that prints the API key. The API is billed apart from a Claude subscription.
-  - OpenAI-compatible: the address of any server with a `/chat/completions` endpoint, such as `http://localhost:11434/v1` for Ollama, a vision model, and a command that prints the key if the server needs one.
+  - Anthropic: a model such as `claude-haiku-5-5` and its API key. The API is billed apart from a Claude subscription.
+  - OpenAI-compatible: the address of any server with a `/chat/completions` endpoint, such as `http://localhost:11434/v1` for Ollama, a vision model, and a key if the server needs one.
 
   A preset written with `"claude": { "keyCommand": [...] }` still works, as Anthropic with `claude-opus-5-5`.
+
+A key typed into a preset goes to the desktop keyring (KWallet, GNOME Keyring or any other Secret Service), never into Lightbox's files. A preset can name a command that prints the key instead, such as `rbw get anthropic`, and then the command wins.
 
 The album is named after the library unless the library names one.
 

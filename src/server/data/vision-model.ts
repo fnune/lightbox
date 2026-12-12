@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod/v4";
 import type { Provider } from "../../shared/api.js";
-import { type Secret, secretFrom } from "./secret.js";
+import { type Secret, secretFrom, storedSecret } from "./secret.js";
 
 export interface Question<S extends z.ZodType> {
   system: string;
@@ -24,14 +24,26 @@ export function isLocalUrl(url: string): boolean {
   return localHosts.has(new URL(url).hostname);
 }
 
-export function visionModel(provider: Provider): VisionModel {
-  return provider.type === "anthropic"
-    ? anthropicModel(provider.model, secretFrom(provider.keyCommand))
-    : openAiCompatibleModel(
-        provider.baseUrl,
-        provider.model,
-        provider.keyCommand ? secretFrom(provider.keyCommand) : null,
-      );
+export function visionModel(
+  provider: Provider,
+  storedKey: () => Promise<string | null>,
+): VisionModel {
+  if (provider.type === "anthropic") {
+    return anthropicModel(
+      provider.model,
+      provider.keyCommand
+        ? secretFrom(provider.keyCommand)
+        : storedSecret(
+            storedKey,
+            "The preset has no Anthropic key. Enter it in the preset",
+          ),
+    );
+  }
+  return openAiCompatibleModel(
+    provider.baseUrl,
+    provider.model,
+    provider.keyCommand ? secretFrom(provider.keyCommand) : storedKey,
+  );
 }
 
 function hasServerSideFallback(model: string): boolean {
@@ -100,18 +112,19 @@ export function parseAnswer<S extends z.ZodType>(
 function openAiCompatibleModel(
   baseUrl: string,
   model: string,
-  key: Secret | null,
+  key: () => Promise<string | null>,
 ): VisionModel {
   const endpoint = `${baseUrl.replace(/\/+$/, "")}/chat/completions`;
   return {
     name: model,
     isLocal: isLocalUrl(baseUrl),
     async ask({ system, images, text, answer }) {
+      const token = await key();
       const response = await fetch(endpoint, {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          ...(key ? { authorization: `Bearer ${await key()}` } : {}),
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({
           model,

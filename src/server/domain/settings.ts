@@ -7,9 +7,14 @@ type Command = [string, ...string[]];
 
 export interface ResolvedSettings {
   name: string;
+  preset: string | null;
   mirror: string | null;
   backup: { remote: string; bandwidth: string | undefined } | null;
-  immich: { url: string; album: string; keyCommand: Command } | null;
+  immich: {
+    url: string;
+    album: string;
+    keyCommand: Command | undefined;
+  } | null;
   provider: Provider | null;
 }
 
@@ -28,6 +33,7 @@ export function resolveSettings(
   const immich = preset?.immich;
   return {
     name,
+    preset: preset?.name ?? null,
     mirror: preset?.mirror ? join(preset.mirror, name) : null,
     backup: backup
       ? {

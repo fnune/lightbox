@@ -23,3 +23,14 @@ export function secretFrom([program, ...parameters]: [
     }
   };
 }
+
+export function storedSecret(
+  read: () => Promise<string | null>,
+  missing: string,
+): Secret {
+  return async () => {
+    const value = await read();
+    if (value === null) throw new Error(missing);
+    return value;
+  };
+}

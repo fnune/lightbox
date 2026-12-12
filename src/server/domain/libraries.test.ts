@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { LibrarySettings, Preset } from "../../shared/api.js";
+import type {
+  LibrarySettings,
+  Preset,
+  SecretService,
+} from "../../shared/api.js";
 import {
   Libraries,
   LibraryBusy,
+  type SecretStore,
   type Session,
   type SettingsStore,
   type SystemSettings,
@@ -35,6 +40,22 @@ class FakeStore implements SettingsStore {
   }
 }
 
+class FakeSecrets implements SecretStore {
+  readonly stored = new Map<string, string>();
+  async read(preset: string, service: SecretService) {
+    return this.stored.get(`${preset}/${service}`) ?? null;
+  }
+  async has(preset: string, service: SecretService) {
+    return this.stored.has(`${preset}/${service}`);
+  }
+  async save(preset: string, service: SecretService, secret: string) {
+    this.stored.set(`${preset}/${service}`, secret);
+  }
+  async remove(preset: string, service: SecretService) {
+    this.stored.delete(`${preset}/${service}`);
+  }
+}
+
 class FakeSession implements Session {
   busy = false;
   stopped = false;
@@ -57,27 +78,45 @@ const travel: Preset = { name: "Travel", mirror: "/media/T7" };
 
 function setup() {
   const store = new FakeStore();
+  const secrets = new FakeSecrets();
   const opened: FakeSession[] = [];
-  const libraries = new Libraries(store, async (folder, settings) => {
-    const session = new FakeSession(folder, settings);
-    opened.push(session);
-    return session;
-  });
-  return { store, opened, libraries };
+  const libraries = new Libraries(
+    store,
+    async (folder, settings) => {
+      const session = new FakeSession(folder, settings);
+      opened.push(session);
+      return session;
+    },
+    secrets,
+  );
+  return { store, secrets, opened, libraries };
 }
 
 const japan = { folder: "/photos/Japan", preset: null, album: null };
 
 describe("Libraries", () => {
+  it("lists which keys of a preset are in the keyring and forgets them with it", async () => {
+    const { secrets, libraries } = setup();
+    await libraries.savePreset(travel);
+    await libraries.saveSecret("Travel", "model", "sk-test");
+    expect((await libraries.view()).storedSecrets).toEqual({
+      Travel: ["model"],
+    });
+    await libraries.deletePreset("Travel");
+    expect(secrets.stored.size).toBe(0);
+  });
+
   it("remembers opened libraries and reopens the last one", async () => {
     const { store, libraries } = setup();
     await libraries.open(japan);
     await libraries.open({ ...japan, folder: "/photos/India" });
     expect(store.system.libraries).toEqual(["/photos/Japan", "/photos/India"]);
 
-    const restarted = new Libraries(store, async (folder, settings) => {
-      return new FakeSession(folder, settings);
-    });
+    const restarted = new Libraries(
+      store,
+      async (folder, settings) => new FakeSession(folder, settings),
+      new FakeSecrets(),
+    );
     await restarted.openLast();
     expect(restarted.current()?.folder).toBe("/photos/India");
   });

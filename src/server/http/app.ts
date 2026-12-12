@@ -16,6 +16,9 @@ import {
   presetSchema,
   type Rating,
   ratingRequestSchema,
+  type SecretService,
+  secretRequestSchema,
+  secretServiceSchema,
 } from "../../shared/api.js";
 import { type KeyBindings, keyBindingsSchema } from "../../shared/keys.js";
 
@@ -42,6 +45,11 @@ export interface LibraryManagement {
   pickFolder(start: string | null): Promise<string | null>;
   savePreset(preset: Preset): Promise<void>;
   deletePreset(name: string): Promise<void>;
+  saveSecret(
+    preset: string,
+    service: SecretService,
+    secret: string | null,
+  ): Promise<void>;
   saveKeys(keys: KeyBindings): Promise<void>;
 }
 
@@ -110,6 +118,29 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
     );
     if (!keys.success) return context.json({ error: "Unknown keys" }, 400);
     await libraries.saveKeys(keys.data);
+    return context.body(null, 204);
+  });
+
+  app.put("/api/presets/:name/secrets/:service", async (context) => {
+    const service = secretServiceSchema.safeParse(context.req.param("service"));
+    const request = secretRequestSchema.safeParse(
+      await context.req.json().catch(() => null),
+    );
+    if (!service.success || !request.success) {
+      return context.json({ error: "No key given" }, 400);
+    }
+    await libraries.saveSecret(
+      context.req.param("name"),
+      service.data,
+      request.data.secret,
+    );
+    return context.body(null, 204);
+  });
+
+  app.delete("/api/presets/:name/secrets/:service", async (context) => {
+    const service = secretServiceSchema.safeParse(context.req.param("service"));
+    if (!service.success) return context.json({ error: "Unknown key" }, 400);
+    await libraries.saveSecret(context.req.param("name"), service.data, null);
     return context.body(null, 204);
   });
 

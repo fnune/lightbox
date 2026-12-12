@@ -1,5 +1,10 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import type { LibrarySummary, Preset, Provider } from "../shared/api";
+import type {
+  LibrarySummary,
+  Preset,
+  Provider,
+  SecretService,
+} from "../shared/api";
 import {
   type Action,
   actionNames,
@@ -135,15 +140,19 @@ export function LibraryDialog({
   );
 }
 
+export type SecretChanges = Partial<Record<SecretService, string | null>>;
+
 interface PresetDialogProps {
   initial: Preset | null;
-  onSave: (preset: Preset) => Promise<void>;
+  storedSecrets: SecretService[];
+  onSave: (preset: Preset, secrets: SecretChanges) => Promise<void>;
   onDelete: (name: string) => Promise<void>;
   onClose: () => void;
 }
 
 export function PresetDialog({
   initial,
+  storedSecrets,
   onSave,
   onDelete,
   onClose,
@@ -154,7 +163,7 @@ export function PresetDialog({
   const [bandwidth, setBandwidth] = useState(initial?.backup?.bandwidth ?? "");
   const [immichUrl, setImmichUrl] = useState(initial?.immich?.url ?? "");
   const [immichKey, setImmichKey] = useState(
-    initial?.immich?.keyCommand.join(" ") ?? "",
+    initial?.immich?.keyCommand?.join(" ") ?? "",
   );
   const initialProvider = providerOf(initial);
   const [providerType, setProviderType] = useState<ProviderType>(
@@ -169,7 +178,14 @@ export function PresetDialog({
   const [modelKey, setModelKey] = useState(
     initialProvider?.keyCommand?.join(" ") ?? "",
   );
+  const [secrets, setSecrets] = useState<SecretChanges>({});
   const [problem, setProblem] = useState<string | null>(null);
+  const secretField = (service: SecretService) => ({
+    stored: storedSecrets.includes(service),
+    value: secrets[service],
+    onChange: (value: string | null | undefined) =>
+      setSecrets((changes) => ({ ...changes, [service]: value })),
+  });
 
   const chooseMirror = async () => {
     try {
@@ -184,8 +200,12 @@ export function PresetDialog({
     const immichCommand = words(immichKey);
     const modelCommand = words(modelKey);
     const provider: Provider | null =
-      providerType === "anthropic" && modelCommand
-        ? { type: "anthropic", model: model.trim(), keyCommand: modelCommand }
+      providerType === "anthropic"
+        ? {
+            type: "anthropic",
+            model: model.trim(),
+            ...(modelCommand ? { keyCommand: modelCommand } : {}),
+          }
         : providerType === "openai-compatible"
           ? {
               type: "openai-compatible",
@@ -200,12 +220,17 @@ export function PresetDialog({
       ...(remote
         ? { backup: { remote, ...(bandwidth ? { bandwidth } : {}) } }
         : {}),
-      ...(immichUrl && immichCommand
-        ? { immich: { url: immichUrl, keyCommand: immichCommand } }
+      ...(immichUrl
+        ? {
+            immich: {
+              url: immichUrl,
+              ...(immichCommand ? { keyCommand: immichCommand } : {}),
+            },
+          }
         : {}),
       ...(provider ? { provider } : {}),
     };
-    onSave(preset).catch((error) => setProblem(messageOf(error)));
+    onSave(preset, secrets).catch((error) => setProblem(messageOf(error)));
   };
 
   return (
@@ -273,8 +298,9 @@ export function PresetDialog({
               placeholder="https://photos.example.com"
             />
           </label>
+          <SecretField {...secretField("immich")} />
           <label>
-            <span>Command that prints the key</span>
+            <span>Or a command that prints the key</span>
             <input
               value={immichKey}
               onChange={(event) => setImmichKey(event.target.value)}
@@ -321,9 +347,10 @@ export function PresetDialog({
                   }
                 />
               </label>
+              <SecretField {...secretField("model")} />
               <label>
                 <span>
-                  Command that prints the key
+                  Or a command that prints the key
                   {providerType === "openai-compatible" && ", if it needs one"}
                 </span>
                 <input
@@ -514,5 +541,47 @@ export function AskDialog({
         </button>
       </div>
     </Modal>
+  );
+}
+
+function SecretField({
+  stored,
+  value,
+  onChange,
+}: {
+  stored: boolean;
+  value: string | null | undefined;
+  onChange: (value: string | null | undefined) => void;
+}) {
+  const forgotten = value === null;
+  return (
+    <label>
+      <span>Key, kept in the desktop keyring</span>
+      <span className="row">
+        <input
+          type="password"
+          autoComplete="off"
+          value={value ?? ""}
+          disabled={forgotten}
+          onChange={(event) => onChange(event.target.value || undefined)}
+          placeholder={
+            forgotten
+              ? "Forgotten on save"
+              : stored
+                ? "Stored"
+                : "Paste the key"
+          }
+        />
+        {stored && (
+          <button
+            type="button"
+            aria-pressed={forgotten}
+            onClick={() => onChange(forgotten ? undefined : null)}
+          >
+            Forget
+          </button>
+        )}
+      </span>
+    </label>
   );
 }

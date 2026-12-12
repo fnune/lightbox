@@ -8,6 +8,7 @@ import type {
   PhotoView,
   Preset,
   Rating,
+  SecretService,
 } from "../shared/api";
 import type { KeyBindings } from "../shared/keys";
 
@@ -28,6 +29,16 @@ export async function pickFolder(start: string | null): Promise<string | null> {
 
 export async function savePreset(preset: Preset): Promise<void> {
   await send("api/presets", "PUT", preset);
+}
+
+export async function saveSecret(
+  preset: string,
+  service: SecretService,
+  secret: string | null,
+): Promise<void> {
+  const url = `api/presets/${encodeURIComponent(preset)}/secrets/${service}`;
+  if (secret === null) await send(url, "DELETE");
+  else await send(url, "PUT", { secret });
 }
 
 export async function deletePreset(name: string): Promise<void> {

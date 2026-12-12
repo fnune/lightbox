@@ -18,12 +18,19 @@ export const askRequestSchema = z.object({
 });
 
 const command = z.array(z.string().min(1)).nonempty();
+
+export const secretServices = ["model", "immich"] as const;
+export type SecretService = (typeof secretServices)[number];
+export const secretServiceSchema = z.enum(secretServices);
+export const secretRequestSchema = z.object({
+  secret: z.string().trim().min(1),
+});
 export const providerSchema = z.discriminatedUnion("type", [
   z
     .object({
       type: z.literal("anthropic"),
       model: z.string().trim().min(1),
-      keyCommand: command,
+      keyCommand: command.optional(),
     })
     .strict(),
   z
@@ -46,7 +53,7 @@ export const presetSchema = z
       .strict()
       .optional(),
     immich: z
-      .object({ url: z.string().url(), keyCommand: command })
+      .object({ url: z.string().url(), keyCommand: command.optional() })
       .strict()
       .optional(),
     provider: providerSchema.optional(),
@@ -81,6 +88,7 @@ export interface LibrariesView {
   current: string | null;
   libraries: LibrarySummary[];
   presets: Preset[];
+  storedSecrets: Record<string, SecretService[]>;
   keys: KeyBindings;
 }
 
