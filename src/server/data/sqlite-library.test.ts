@@ -126,6 +126,27 @@ describe("SqliteLibrary", () => {
     expect(library.edit(1)).toEqual({ source: "manual", edit: manual });
   });
 
+  it("reads an edit stored before rotation existed, and lists the turn of a photo", () => {
+    const { rotation: _, flipped: __, ...before } = manual;
+    library.saveEdit(1, {
+      source: "manual",
+      edit: before as unknown as typeof manual,
+    });
+    expect(library.edit(1)?.edit).toEqual({
+      ...manual,
+      rotation: 0,
+      flipped: false,
+    });
+    expect(library.photos()[0]).toMatchObject({ rotation: 0, flipped: false });
+    library.saveEdit(1, {
+      source: "manual",
+      edit: { ...manual, rotation: 270, flipped: true },
+    });
+    expect(library.photos()[0]).toMatchObject({ rotation: 270, flipped: true });
+    library.useOriginal(1);
+    expect(library.photos()[0]).toMatchObject({ rotation: 0, flipped: false });
+  });
+
   it("does not let Claude replace an edit made by hand meanwhile", () => {
     library.saveEdit(1, { source: "manual", edit: manual });
     library.saveRefinedEdit(1, { ...untouched, exposure: -0.3 });

@@ -121,6 +121,8 @@ function photo(
     rating: null,
     editSource: "none",
     editVersion: 1,
+    rotation: 0,
+    flipped: false,
     hasRaw: true,
     kind: "jpeg",
     details: null,

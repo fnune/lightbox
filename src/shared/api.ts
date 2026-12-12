@@ -5,6 +5,7 @@ import {
   type EditSource,
   editSchema,
   maxSpots,
+  type Rotation,
   type Spot,
   spotSchema,
   toneSchema,
@@ -12,6 +13,7 @@ import {
 import type { KeyBindings } from "./keys.js";
 import type { Measurement } from "./measurements.js";
 import type { ModelAnswer, Suggestion } from "./suggestions.js";
+import { turnSchema } from "./turning.js";
 
 export const ratingSchema = z.enum(["yes", "no", "great"]);
 export type Rating = z.infer<typeof ratingSchema>;
@@ -229,6 +231,7 @@ export const editsRequestSchema = z.object({
   photoIds: z.array(z.number().int()).min(1).max(5000),
   automatic: z.boolean().default(false),
   changes: editSchema.partial(),
+  turn: turnSchema.optional(),
 });
 export type EditsRequest = z.infer<typeof editsRequestSchema>;
 export type EditChanges = z.infer<typeof editsRequestSchema>["changes"];
@@ -247,6 +250,8 @@ export interface PhotoView {
   rating: Rating | null;
   editSource: EditSource;
   editVersion: number;
+  rotation: Rotation;
+  flipped: boolean;
   hasRaw: boolean;
   kind: PhotoKind;
   details: PhotoDetails | null;

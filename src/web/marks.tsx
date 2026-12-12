@@ -63,3 +63,33 @@ export function Issue({
     </span>
   );
 }
+
+const turnIcons = {
+  rotateLeft: (
+    <>
+      <path d="M4 12a8 8 0 1 0 2.6-5.9" />
+      <path d="M4 4v5h5" />
+    </>
+  ),
+  rotateRight: (
+    <>
+      <path d="M20 12a8 8 0 1 1-2.6-5.9" />
+      <path d="M20 4v5h-5" />
+    </>
+  ),
+  flip: (
+    <>
+      <path d="M10 6L3 18h7z" />
+      <path d="M14 6l7 12h-7z" />
+      <path d="M12 3v18" strokeDasharray="2 2" />
+    </>
+  ),
+};
+
+export function TurnIcon({ action }: { action: keyof typeof turnIcons }) {
+  return (
+    <svg className="turn-icon" viewBox="0 0 24 24" aria-hidden="true">
+      {turnIcons[action]}
+    </svg>
+  );
+}

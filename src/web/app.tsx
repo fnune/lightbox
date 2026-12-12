@@ -11,6 +11,13 @@ import type {
 import type { Coordinates } from "../shared/coordinates";
 import { type Action, actionFor, chordOf } from "../shared/keys";
 import { timedName } from "../shared/photo-name";
+import {
+  flipAcross,
+  type Turn,
+  turnedSize,
+  turnLeft,
+  turnRight,
+} from "../shared/turning";
 import { Activity, isImporting, needsAttention } from "./activity";
 import {
   deleteModel,
@@ -639,6 +646,16 @@ function Workspace({
     [attempt],
   );
 
+  const turnPhotos = useCallback(
+    (photo: PhotoView, turn: Turn) =>
+      attempt(async () => {
+        const photoIds = selection.includes(photo.id) ? selection : [photo.id];
+        await saveEdits({ photoIds, automatic: false, changes: {}, turn });
+        setPhotos(orderForGrid(await fetchPhotos()));
+      }),
+    [attempt, selection],
+  );
+
   const pasteEdit = useCallback(
     (photo: PhotoView) =>
       attempt(async () => {
@@ -788,7 +805,16 @@ function Workspace({
       if (
         current.kind !== "jpeg" &&
         (
-          ["beforeAfter", "edit", "copyEdit", "pasteEdit", "editOnOff"] as const
+          [
+            "beforeAfter",
+            "edit",
+            "copyEdit",
+            "pasteEdit",
+            "editOnOff",
+            "rotateLeft",
+            "rotateRight",
+            "flip",
+          ] as const
         ).some((editing) => editing === action)
       ) {
         return setProblem(notEditable(current));
@@ -799,6 +825,8 @@ function Workspace({
         return;
       }
       if (action === "edit") return void openEditor(current);
+      const turn = turns[action];
+      if (turn) return void turnPhotos(current, turn);
       if (action === "copyEdit") return void copyEdit(current);
       if (action === "pasteEdit") return void pasteEdit(current);
       if (action === "editOnOff") {
@@ -856,6 +884,7 @@ function Workspace({
       view,
       pasteEdit,
       shown,
+      turnPhotos,
       selection,
       copyEdit,
       gridSize,
@@ -1200,6 +1229,7 @@ function Workspace({
               imageUrl={imageUrl}
               pixels={showsClipping ? pixels : null}
               showsBefore={showsBefore}
+              showsEdit={!showsBefore && !showsRawNow}
             />
           ) : (
             empty
@@ -1383,11 +1413,13 @@ function Stage({
   imageUrl,
   pixels,
   showsBefore,
+  showsEdit,
 }: {
   photo: PhotoView;
   imageUrl: string;
   pixels: ImageData | null;
   showsBefore: boolean;
+  showsEdit: boolean;
 }) {
   const edit = editLabel(photo.editSource);
   return (
@@ -1406,12 +1438,10 @@ function Stage({
         </video>
       ) : (
         <Zoomable
-          aspect={aspectOf(photo)}
+          aspect={aspectOf(photo, showsEdit)}
           natural={
-            photo.measurement && {
-              width: photo.measurement.width,
-              height: photo.measurement.height,
-            }
+            photo.measurement &&
+            turnedSize(photo.measurement, showsEdit ? photo.rotation : 0)
           }
           preview={imageUrl}
           resetKey={photo.id}
@@ -1456,6 +1486,12 @@ function lastOneOff(): OneOffChoice {
 function rememberOneOff(choice: OneOffChoice): void {
   localStorage.setItem(oneOffKey, JSON.stringify(choice));
 }
+
+const turns: Partial<Record<Action, Turn>> = {
+  rotateLeft: turnLeft,
+  rotateRight: turnRight,
+  flip: flipAcross,
+};
 
 function notEditable(photo: PhotoView): string {
   return photo.kind === "video"

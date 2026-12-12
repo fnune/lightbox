@@ -149,3 +149,13 @@ describe("spots", () => {
     ).toBe(false);
   });
 });
+
+describe("a quarter turn and a flip", () => {
+  it("make an edit touched", () => {
+    expect(isUntouched({ ...untouched, rotation: 90 })).toBe(false);
+    expect(isUntouched({ ...untouched, flipped: true })).toBe(false);
+    expect(isUntouched({ ...untouched, rotation: 0, flipped: false })).toBe(
+      true,
+    );
+  });
+});

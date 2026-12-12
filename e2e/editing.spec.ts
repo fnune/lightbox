@@ -294,3 +294,83 @@ test("marks sensor dust once and heals it in the other photos of the camera", as
   expect((await dustOf(lightbox, "DSCF0001")).applied).toHaveLength(0);
   expect((await dustOf(lightbox, "DSCF0005")).applied).toHaveLength(1);
 });
+
+test("rotates a photo in the editor, saves it and the grid shows it upright", async ({
+  page,
+  lightbox,
+}) => {
+  await showAllInGrid(page);
+  const cell = page.locator(".cell", { hasText: "DSCF0001" });
+  await cell.click();
+  const wide = (await cell.boundingBox())?.width ?? 0;
+  expect((await editOf(lightbox, "DSCF0001")).edit.rotation ?? 0).toBe(0);
+
+  await page.keyboard.press("d");
+  await page.getByRole("button", { name: "Rotate right" }).click();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".editor")).toBeHidden();
+
+  await expect
+    .poll(async () => (await editOf(lightbox, "DSCF0001")).edit.rotation)
+    .toBe(90);
+  await expect
+    .poll(async () => (await cell.boundingBox())?.width ?? wide)
+    .toBeLessThan(wide * 0.6);
+  expect((await editOf(lightbox, "DSCF0001")).source).toBe("manual");
+});
+
+test("undoes a rotation in the editor one press at a time and with Reset all", async ({
+  page,
+}) => {
+  await showAllInGrid(page);
+  await page.locator(".cell", { hasText: "DSCF0001" }).click();
+  await page.keyboard.press("d");
+  const frame = page.locator(".frame");
+  const landscape = await frame.boundingBox();
+  await page.keyboard.press("]");
+  await page.keyboard.press("]");
+  await page.keyboard.press("Control+z");
+  await expect
+    .poll(
+      async () =>
+        ((await frame.boundingBox())?.width ?? 0) /
+        ((await frame.boundingBox())?.height ?? 1),
+    )
+    .toBeLessThan(1);
+  await page.getByRole("button", { name: "Reset all" }).click();
+  await expect
+    .poll(async () => (await frame.boundingBox())?.width ?? 0)
+    .toBeCloseTo(landscape?.width ?? 0, 0);
+});
+
+test("rotates the selected photos from the grid with a key, each from its own turn, and undoes it", async ({
+  page,
+  lightbox,
+}) => {
+  await showAllInGrid(page);
+  await page.locator(".cell", { hasText: "DSCF0001" }).click();
+  await page.keyboard.press("]");
+  await expect
+    .poll(async () => (await editOf(lightbox, "DSCF0001")).edit.rotation)
+    .toBe(90);
+
+  await page
+    .locator(".cell", { hasText: "DSCF0002" })
+    .click({ modifiers: ["ControlOrMeta"] });
+  await expect(page.locator(".keybar")).toContainText("2 selected");
+  await page.keyboard.press("]");
+  await expect
+    .poll(async () => (await editOf(lightbox, "DSCF0001")).edit.rotation)
+    .toBe(180);
+  await expect
+    .poll(async () => (await editOf(lightbox, "DSCF0002")).edit.rotation)
+    .toBe(90);
+
+  await page.keyboard.press("Control+z");
+  await expect
+    .poll(async () => (await editOf(lightbox, "DSCF0001")).edit.rotation)
+    .toBe(90);
+  await expect
+    .poll(async () => (await editOf(lightbox, "DSCF0002")).edit.rotation ?? 0)
+    .toBe(0);
+});

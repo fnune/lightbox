@@ -28,6 +28,8 @@ function photo(id: number, changes: Partial<PhotoDetails> = {}): PhotoView {
     rating: null,
     editSource: "none",
     editVersion: 0,
+    rotation: 0,
+    flipped: false,
     hasRaw: false,
     kind: "jpeg",
     details: { ...details, ...changes },

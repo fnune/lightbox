@@ -1,4 +1,5 @@
 import {
+  type CSSProperties,
   type PointerEvent,
   type ReactNode,
   useEffect,
@@ -33,6 +34,7 @@ export function Zoomable({
   aspect,
   natural,
   preview,
+  previewStyle,
   resetKey,
   pans = true,
   children,
@@ -40,6 +42,7 @@ export function Zoomable({
   aspect: number;
   natural: Size | null;
   preview: string;
+  previewStyle?: CSSProperties;
   resetKey: unknown;
   pans?: boolean;
   children: ReactNode;
@@ -176,7 +179,7 @@ export function Zoomable({
       {isReady && isZoomed && (
         <div className="zoom-indicator" aria-live="polite">
           <span className="zoom-map" style={{ aspectRatio: String(aspect) }}>
-            <img src={preview} alt="" />
+            <img src={preview} alt="" style={previewStyle} />
             <span
               className="zoom-region"
               style={{

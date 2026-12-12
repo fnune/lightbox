@@ -1,5 +1,17 @@
 import type { EditChanges, EditRequest, PhotoEdit } from "../../shared/api.js";
-import type { Edit, EditSource, Tone } from "../../shared/edit.js";
+import {
+  type Edit,
+  type EditSource,
+  type Tone,
+  toneSchema,
+} from "../../shared/edit.js";
+import {
+  isNoTurn,
+  noTurn,
+  type Size,
+  type Turn,
+  turnedEdit,
+} from "../../shared/turning.js";
 import { automaticEdit } from "./automatic-edit.js";
 
 export interface EditRecords {
@@ -9,14 +21,15 @@ export interface EditRecords {
   restoreEdit(photoId: number): void;
 }
 
-function toneOf({ straighten: _, crop: __, spots: ___, ...tone }: Edit): Tone {
-  return tone;
+function toneOf(edit: Edit): Tone {
+  return toneSchema.parse(edit);
 }
 
 export class Edits {
   constructor(
     private readonly records: EditRecords,
     private readonly sample: (photoId: number) => Promise<Uint8Array>,
+    private readonly sizeOf: (photoId: number) => Promise<Size>,
   ) {}
 
   async current(photoId: number): Promise<PhotoEdit | null> {
@@ -28,9 +41,20 @@ export class Edits {
     return automaticEdit(await this.sample(photoId));
   }
 
+  private async turned(photoId: number, edit: Edit, turn: Turn): Promise<Edit> {
+    if (isNoTurn(turn)) return edit;
+    const size =
+      edit.crop === null ? { width: 1, height: 1 } : await this.sizeOf(photoId);
+    return turnedEdit(edit, turn, size);
+  }
+
   async changeMany(
     photoIds: number[],
-    { automatic, changes }: { automatic: boolean; changes: EditChanges },
+    {
+      automatic,
+      changes,
+      turn = noTurn,
+    }: { automatic: boolean; changes: EditChanges; turn?: Turn },
   ): Promise<void> {
     const changed = Object.keys(changes).length > 0;
     for (const photoId of photoIds) {
@@ -44,7 +68,7 @@ export class Edits {
         : stored.edit;
       this.records.saveEdit(photoId, {
         source: automatic && !changed ? "automatic" : "manual",
-        edit: { ...base, ...changes },
+        edit: { ...(await this.turned(photoId, base, turn)), ...changes },
       });
     }
   }

@@ -51,7 +51,14 @@ function setUp() {
     edit: { ...untouched, warmth: -0.3, straighten: 2 },
   });
   records.stored.set(3, { source: "automatic", edit: null });
-  return { records, edits: new Edits(records, async () => grey) };
+  return {
+    records,
+    edits: new Edits(
+      records,
+      async () => grey,
+      async () => ({ width: 300, height: 200 }),
+    ),
+  };
 }
 
 describe("editing many photos at once", () => {
@@ -143,5 +150,53 @@ describe("a photo nobody edited", () => {
       source: "none",
       edit: untouched,
     });
+  });
+});
+
+describe("turning many photos at once", () => {
+  it("turns each photo a quarter from its own rotation", async () => {
+    const { records, edits } = setUp();
+    records.stored.set(2, {
+      source: "manual",
+      edit: { ...untouched, rotation: 180 },
+    });
+    await edits.changeMany([1, 2], {
+      automatic: false,
+      changes: {},
+      turn: { quarters: 1, flip: false },
+    });
+    expect(records.edit(1)?.edit.rotation).toBe(90);
+    expect(records.edit(2)?.edit.rotation).toBe(270);
+    expect(records.edit(1)?.source).toBe("manual");
+  });
+
+  it("turns each photo's crop and keeps its tone", async () => {
+    const { records, edits } = setUp();
+    records.stored.set(1, {
+      source: "manual",
+      edit: {
+        ...untouched,
+        exposure: 0.5,
+        crop: { x: 0, y: 0, width: 0.5, height: 1 },
+      },
+    });
+    await edits.changeMany([1], {
+      automatic: false,
+      changes: {},
+      turn: { quarters: 1, flip: false },
+    });
+    const edit = records.edit(1)?.edit;
+    expect(edit?.exposure).toBe(0.5);
+    expect(edit?.crop).toEqual({ x: 0, y: 0, width: 1, height: 0.5 });
+  });
+
+  it("turns a photo that has no edit yet", async () => {
+    const { records, edits } = setUp();
+    await edits.changeMany([3], {
+      automatic: false,
+      changes: {},
+      turn: { quarters: 0, flip: true },
+    });
+    expect(records.edit(3)?.edit.flipped).toBe(true);
   });
 });

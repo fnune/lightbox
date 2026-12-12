@@ -30,6 +30,8 @@ const modes: Record<"plain" | "shift" | "alt" | "altShift", Mode> = {
       { action: "raw", label: "RAW" },
       { action: "clipping", label: "Clipping" },
       { action: "edit", label: "Edit" },
+      { action: "rotateLeft", label: "Rotate left" },
+      { action: "rotateRight", label: "Rotate right" },
       { action: "help", label: "All keys" },
     ],
   },

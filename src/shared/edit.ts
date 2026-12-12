@@ -43,10 +43,20 @@ export type Tone = z.infer<typeof toneSchema>;
 
 export const maxStraighten = 10;
 
+export const rotationSchema = z.union([
+  z.literal(0),
+  z.literal(90),
+  z.literal(180),
+  z.literal(270),
+]);
+export type Rotation = z.infer<typeof rotationSchema>;
+
 export const editSchema = toneSchema.extend({
   straighten: z.number().min(-maxStraighten).max(maxStraighten),
   crop: cropSchema.nullable(),
   spots: z.array(spotSchema).max(maxSpots).default([]),
+  rotation: rotationSchema.default(0),
+  flipped: z.boolean().default(false),
 });
 export type Edit = z.infer<typeof editSchema>;
 
@@ -70,13 +80,17 @@ export const untouched: Edit = {
   straighten: 0,
   crop: null,
   spots: [],
+  rotation: 0,
+  flipped: false,
 };
 
 export function isUntouched(edit: Edit): boolean {
-  const { crop, spots, ...numbers } = edit;
+  const { crop, spots, rotation, flipped, ...numbers } = edit;
   return (
     crop === null &&
     spots.length === 0 &&
+    rotation === 0 &&
+    !flipped &&
     Object.values(numbers).every((value) => value === 0)
   );
 }

@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import type { PhotoView } from "../shared/api";
+import { turnedSides } from "../shared/turning";
 import { thumbnailUrl } from "./api";
 import { ClippingOverlay } from "./clipping";
 import type { GridSection, PickKind } from "./culling";
@@ -27,9 +28,10 @@ const spacing = { cellGap: 4, boxGap: 10, boxPadding: 6 };
 const cellHeight = 133;
 const gridPadding = 12;
 
-export function aspectOf(photo: PhotoView): number {
+export function aspectOf(photo: PhotoView, turned = true): number {
   const { measurement } = photo;
-  return measurement ? measurement.width / measurement.height : 1.5;
+  const aspect = measurement ? measurement.width / measurement.height : 1.5;
+  return turned && turnedSides(photo.rotation) ? 1 / aspect : aspect;
 }
 
 let lastScroll = 0;

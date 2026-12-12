@@ -1,8 +1,16 @@
 import type { EditChanges, Preset } from "../shared/api";
 import type { Edit, Tone } from "../shared/edit";
+import {
+  combinedTurn,
+  isNoTurn,
+  noTurn,
+  type Size,
+  type Turn,
+  turnedEdit,
+} from "../shared/turning";
 
 export type Field = keyof Edit;
-export type Slider = Exclude<Field, "crop" | "spots">;
+export type Slider = Exclude<Field, "crop" | "spots" | "rotation" | "flipped">;
 
 export const toneFields = [
   "exposure",
@@ -18,10 +26,11 @@ export interface Pending {
   edit: Edit;
   touched: Field[];
   automatic: boolean;
+  turn: Turn;
 }
 
 export function started(edit: Edit): Pending {
-  return { edit, touched: [], automatic: false };
+  return { edit, touched: [], automatic: false, turn: noTurn };
 }
 
 export function changed(pending: Pending, values: Partial<Edit>): Pending {
@@ -38,6 +47,7 @@ export function automaticFrom(pending: Pending, automatic: Edit): Pending {
     toneFields.map((field) => [field, automatic[field]]),
   );
   return {
+    ...pending,
     edit: { ...pending.edit, ...tone },
     touched: pending.touched.filter(
       (field) => !(toneFields as readonly Field[]).includes(field),
@@ -47,7 +57,9 @@ export function automaticFrom(pending: Pending, automatic: Edit): Pending {
 }
 
 export function isDirty(pending: Pending): boolean {
-  return pending.automatic || pending.touched.length > 0;
+  return (
+    pending.automatic || pending.touched.length > 0 || !isNoTurn(pending.turn)
+  );
 }
 
 export function changesOf(pending: Pending): EditChanges {
@@ -85,4 +97,16 @@ export function formatted(field: Slider, value: number): string {
   if (field === "straighten") return `${sign}${Math.abs(value).toFixed(1)}°`;
   const shown = Math.abs(value).toFixed(2);
   return field === "exposure" ? `${sign}${shown} EV` : `${sign}${shown}`;
+}
+
+export function turned(pending: Pending, turn: Turn, size: Size): Pending {
+  return {
+    ...pending,
+    edit: turnedEdit(pending.edit, turn, size),
+    turn: combinedTurn(turn, pending.turn),
+  };
+}
+
+export function reset(pending: Pending, to: Edit): Pending {
+  return { ...changed(pending, to), turn: noTurn };
 }

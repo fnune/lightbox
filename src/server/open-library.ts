@@ -1,6 +1,8 @@
 import { mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import type { EditChanges } from "../shared/api.js";
 import { type Edit, type Spot, untouched } from "../shared/edit.js";
+import { isNoTurn, type Turn } from "../shared/turning.js";
 import { findCards } from "./data/cards.js";
 import { modelJudge } from "./data/close-call-judge.js";
 import { EditedPreviews } from "./data/edited-previews.js";
@@ -13,6 +15,7 @@ import type { FaceDetector } from "./data/face-detector.js";
 import { folderExport } from "./data/folder-export.js";
 import {
   orientationOf,
+  orientedSizeOf,
   renderEdit,
   samplePixels,
   visibleDust,
@@ -82,8 +85,14 @@ export async function openLibrary(
   }
 
   const history = new History(library);
-  const edits = new Edits(library, async (photoId) =>
-    samplePixels(await requiredPreview(photoId)),
+  const edits = new Edits(
+    library,
+    async (photoId) => samplePixels(await requiredPreview(photoId)),
+    async (photoId) => {
+      const path = library.jpegPath(photoId);
+      if (path === null) throw new Error(`Photo ${photoId} has no JPEG.`);
+      return orientedSizeOf(join(libraryRoot, path));
+    },
   );
 
   async function editFor(photoId: number): Promise<Edit> {
@@ -236,7 +245,7 @@ export async function openLibrary(
       },
       changeEdit: (photoId, request) =>
         history.track("Edit", [photoId], () => edits.change(photoId, request)),
-      changeEdits: async ({ photoIds, automatic, changes }) => {
+      changeEdits: async ({ photoIds, automatic, changes, turn }) => {
         const editable = photoIds.filter(
           (photoId) => library.jpegPath(photoId) !== null,
         );
@@ -244,9 +253,9 @@ export async function openLibrary(
           throw new Error("Only photos with a JPEG can be edited.");
         }
         await history.track(
-          editable.length === 1 ? "Edit" : `Edit ${editable.length} photos`,
+          editLabelOf(editable.length, changes, turn),
           editable,
-          () => edits.changeMany(editable, { automatic, changes }),
+          () => edits.changeMany(editable, { automatic, changes, turn }),
         );
       },
       undo: () => history.undo(),
@@ -308,4 +317,15 @@ export async function openLibrary(
       startAsking: (confirmed) => workshop.startAsking(confirmed),
     },
   };
+}
+
+function editLabelOf(
+  count: number,
+  changes: EditChanges,
+  turn: Turn | undefined,
+): string {
+  const turns =
+    turn !== undefined && !isNoTurn(turn) && Object.keys(changes).length === 0;
+  const verb = !turns ? "Edit" : turn.quarters === 0 ? "Flip" : "Rotate";
+  return count === 1 ? verb : `${verb} ${count} photos`;
 }

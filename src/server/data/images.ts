@@ -9,7 +9,7 @@ import {
   toneTables,
 } from "../../shared/edit.js";
 import { dustShows, healSpots } from "../../shared/healing.js";
-import { orientedSpots } from "../../shared/orientation.js";
+import { orientedSpots, turnsSides } from "../../shared/orientation.js";
 
 const run = promisify(execFile);
 
@@ -31,6 +31,41 @@ function saturatePixels(data: Buffer, saturation: number): void {
 }
 
 const outputSharpening = 0.5;
+
+interface Pixels {
+  data: Buffer;
+  width: number;
+  height: number;
+}
+
+async function turnedPixels(pixels: Pixels, edit: Edit): Promise<Pixels> {
+  if (edit.rotation === 0 && !edit.flipped) return pixels;
+  const raw = {
+    width: pixels.width,
+    height: pixels.height,
+    channels: 3,
+  } as const;
+  const rotated =
+    edit.rotation === 0
+      ? pixels
+      : await sharp(pixels.data, { raw })
+          .rotate(edit.rotation)
+          .raw()
+          .toBuffer({ resolveWithObject: true })
+          .then(({ data, info }) => ({
+            data,
+            width: info.width,
+            height: info.height,
+          }));
+  if (!edit.flipped) return rotated;
+  const { data, info } = await sharp(rotated.data, {
+    raw: { width: rotated.width, height: rotated.height, channels: 3 },
+  })
+    .flop()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  return { data, width: info.width, height: info.height };
+}
 
 export async function renderEdit(
   source: string,
@@ -75,9 +110,12 @@ export async function renderEdit(
   }
   if (edit.saturation !== 0) saturatePixels(data, edit.saturation);
 
-  let pixels = { data, width, height };
+  const upright = await turnedPixels({ data, width, height }, edit);
+  let pixels = upright;
   if (edit.straighten !== 0) {
-    const turned = await sharp(data, { raw: { width, height, channels: 3 } })
+    const turned = await sharp(upright.data, {
+      raw: { width: upright.width, height: upright.height, channels: 3 },
+    })
       .rotate(edit.straighten)
       .raw()
       .toBuffer({ resolveWithObject: true });
@@ -88,10 +126,14 @@ export async function renderEdit(
     };
   }
 
-  const scale = straightenedScale(width, height, edit.straighten);
+  const scale = straightenedScale(
+    upright.width,
+    upright.height,
+    edit.straighten,
+  );
   const level = {
-    width: Math.floor(width * scale),
-    height: Math.floor(height * scale),
+    width: Math.floor(upright.width * scale),
+    height: Math.floor(upright.height * scale),
   };
   const crop = edit.crop ?? { x: 0, y: 0, width: 1, height: 1 };
   const left =
@@ -157,6 +199,19 @@ export async function visibleDust(
     const spot = oriented[index];
     return spot !== undefined && dustShows(pixels, spot);
   });
+}
+
+export async function orientedSizeOf(
+  source: string,
+): Promise<{ width: number; height: number }> {
+  const {
+    width = 1,
+    height = 1,
+    orientation = 1,
+  } = await sharp(source).metadata();
+  return turnsSides(orientation)
+    ? { width: height, height: width }
+    : { width, height };
 }
 
 export async function orientationOf(source: string): Promise<number> {

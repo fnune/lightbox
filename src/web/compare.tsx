@@ -8,6 +8,7 @@ import {
 } from "react";
 import type { PhotoView } from "../shared/api";
 import { sameFaceAcross } from "../shared/same-face";
+import { turnedBox } from "../shared/turning";
 import { editedUrl } from "./api";
 import { ClippingOverlay } from "./clipping";
 import {
@@ -57,7 +58,10 @@ export function Compare({
   const faces = sameFaceAcross(
     members.map((photo) => photo.measurement?.faces ?? []),
   );
-  const faceOf = (photo: PhotoView) => faces[members.indexOf(photo)];
+  const faceOf = (photo: PhotoView) => {
+    const face = faces[members.indexOf(photo)];
+    return face && turnedBox(face, photo.rotation, photo.flipped);
+  };
   const hasSpots = Object.keys(spots).length > 0;
   const arrangement = arrange(shown, aspectOf, space, layout);
   return (

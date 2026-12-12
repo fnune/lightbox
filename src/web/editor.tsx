@@ -28,8 +28,16 @@ import {
   untouched,
   whiteBalanceRange,
 } from "../shared/edit";
-import { actionFor, chordOf } from "../shared/keys";
+import { actionFor, actions, chordOf } from "../shared/keys";
 import { orientedSpots } from "../shared/orientation";
+import {
+  flipAcross,
+  type Turn,
+  turnedSize,
+  turnLeft,
+  turnRight,
+  unturnedPoint,
+} from "../shared/turning";
 import {
   fetchAutomaticEdit,
   fetchDust,
@@ -60,21 +68,26 @@ import {
   type Pending,
   presetFieldsOf,
   presetValues,
+  reset,
   type Slider,
   started,
   type ToneField,
   toneFields,
+  turned,
 } from "./editing";
 import { HealedPhoto } from "./healed-photo";
+import { TurnIcon } from "./marks";
 import { averageAround, imagePointOf } from "./sampling";
 import { KeysContext, Shortcut } from "./shortcut";
 import { spotAt, toggledSpot } from "./spots";
+import { turnedStyle } from "./turned-style";
 import { dustLine, plural } from "./wording";
 import { requestZoom, Zoomable } from "./zoomable";
 
 export interface EditorSave {
   automatic: boolean;
   changes: EditChanges;
+  turn: Turn;
 }
 
 interface EditorProps {
@@ -131,6 +144,12 @@ const panels: {
     ],
   },
 ];
+
+const turnButtons = [
+  { action: "rotateLeft", step: turnLeft },
+  { action: "rotateRight", step: turnRight },
+  { action: "flip", step: flipAcross },
+] as const;
 
 const labels = Object.fromEntries(
   panels.flatMap(({ sliders }) =>
@@ -206,9 +225,37 @@ export function Editor({
     );
   };
 
+  const turn = (step: Turn) => {
+    setWarnsDiscard(false);
+    setHistory((current) =>
+      record(
+        current,
+        turned(current.present, step, size),
+        null,
+        performance.now(),
+      ),
+    );
+  };
+
+  const resetAll = () => {
+    setWarnsDiscard(false);
+    setHistory((current) =>
+      record(
+        current,
+        reset(current.present, untouched),
+        null,
+        performance.now(),
+      ),
+    );
+  };
+
   const save = () => {
     if (!dirty) return onCancel();
-    onSave({ automatic: pending.automatic, changes: changesOf(pending) });
+    onSave({
+      automatic: pending.automatic,
+      changes: changesOf(pending),
+      turn: pending.turn,
+    });
   };
 
   const cancel = () => {
@@ -258,6 +305,9 @@ export function Editor({
       else if (event.key === "b") setShowsBefore((shown) => !shown);
       else if (event.key === "w") toggleNeutral();
       else if (action === "removeSpots") toggleHealing();
+      else if (action === "rotateLeft") turn(turnLeft);
+      else if (action === "rotateRight") turn(turnRight);
+      else if (action === "flip") turn(flipAcross);
       else return;
       event.preventDefault();
     };
@@ -357,7 +407,13 @@ export function Editor({
 
   const tables = toneTables(edit, 64);
   const ratio = size.width / size.height;
-  const zoom = 1 / straightenedScale(size.width, size.height, edit.straighten);
+  const rotation = showsBefore ? 0 : edit.rotation;
+  const flipped = showsBefore ? false : edit.flipped;
+  const shownSize = turnedSize(size, rotation);
+  const shownRatio = shownSize.width / shownSize.height;
+  const zoom =
+    1 / straightenedScale(shownSize.width, shownSize.height, edit.straighten);
+  const cursorScale = size.width / shownSize.width;
 
   const pointAt = (event: PointerEvent): Point => {
     const box = frame.current?.getBoundingClientRect();
@@ -373,22 +429,22 @@ export function Editor({
     setPicksNeutral(false);
     const shown = image.current;
     if (!shown) return;
-    const sampled = averageAround(
-      shown,
-      imagePointOf(
-        point,
-        { width: shown.naturalWidth, height: shown.naturalHeight },
-        edit.straighten,
-        zoom,
-      ),
-    );
+    const at = photoPointAt(point);
+    const sampled = averageAround(shown, {
+      x: at.x * shown.naturalWidth,
+      y: at.y * shown.naturalHeight,
+    });
     if (sampled) change(neutralBalance(...sampled, edit.exposure));
   };
 
   const photoPointAt = (point: Point): Point => {
-    const at = imagePointOf(point, size, edit.straighten, zoom);
+    const at = imagePointOf(point, shownSize, edit.straighten, zoom);
     const within = (value: number) => Math.min(1, Math.max(0, value));
-    return { x: within(at.x / size.width), y: within(at.y / size.height) };
+    return unturnedPoint(
+      { x: within(at.x / shownSize.width), y: within(at.y / shownSize.height) },
+      rotation,
+      flipped,
+    );
   };
 
   const placeSpot = (point: Point) => {
@@ -430,10 +486,16 @@ export function Editor({
     const { start, moving, resizing } = drag.current;
     const point = pointAt(event);
     const crop = resizing
-      ? resizeCrop(resizing.crop, resizing.handle, point, shape.ratio, ratio)
+      ? resizeCrop(
+          resizing.crop,
+          resizing.handle,
+          point,
+          shape.ratio,
+          shownRatio,
+        )
       : moving
         ? moveCrop(moving, { x: point.x - start.x, y: point.y - start.y })
-        : cropBetween(start, point, shape.ratio, ratio);
+        : cropBetween(start, point, shape.ratio, shownRatio);
     if (crop) change({ crop });
   };
 
@@ -465,9 +527,10 @@ export function Editor({
 
       <div className="stage">
         <Zoomable
-          aspect={ratio}
-          natural={size}
+          aspect={shownRatio}
+          natural={shownSize}
           preview={originalUrl(photo)}
+          previewStyle={turnedStyle(rotation, flipped, shownRatio)}
           resetKey={photo.id}
           pans={false}
         >
@@ -477,8 +540,8 @@ export function Editor({
             data-picking={picksNeutral || undefined}
             data-healing={healing || undefined}
             style={{
-              aspectRatio: String(ratio),
-              width: `min(100cqw, ${ratio * 100}cqh)`,
+              aspectRatio: String(shownRatio),
+              width: `min(100cqw, ${shownRatio * 100}cqh)`,
             }}
             onPointerDown={startDrag}
             onPointerMove={continueDrag}
@@ -495,45 +558,47 @@ export function Editor({
                   : `rotate(${edit.straighten}deg) scale(${zoom})`,
               }}
             >
-              <img
-                ref={image}
-                src={originalUrl(photo)}
-                alt={photo.name}
-                draggable={false}
-                onLoad={({ currentTarget }) => {
-                  setLoaded(currentTarget);
-                  setSize({
-                    width: currentTarget.naturalWidth,
-                    height: currentTarget.naturalHeight,
-                  });
-                }}
-                style={{ filter: showsBefore ? undefined : "url(#tone)" }}
-              />
-              {loaded && healedSpots.length > 0 && !showsBefore && (
-                <HealedPhoto
-                  source={loaded}
-                  spots={healedSpots}
-                  style={{ filter: "url(#tone)" }}
+              <div style={turnedStyle(rotation, flipped, shownRatio)}>
+                <img
+                  ref={image}
+                  src={originalUrl(photo)}
+                  alt={photo.name}
+                  draggable={false}
+                  onLoad={({ currentTarget }) => {
+                    setLoaded(currentTarget);
+                    setSize({
+                      width: currentTarget.naturalWidth,
+                      height: currentTarget.naturalHeight,
+                    });
+                  }}
+                  style={{ filter: showsBefore ? undefined : "url(#tone)" }}
                 />
-              )}
-              {healing && (
-                <svg
-                  className="spots"
-                  viewBox={`0 0 1 ${1 / ratio}`}
-                  preserveAspectRatio="none"
-                  aria-hidden="true"
-                >
-                  {markedSpots.map((spot) => (
-                    <circle
-                      key={`${spot.x}-${spot.y}-${spot.radius}`}
-                      cx={spot.x}
-                      cy={spot.y / ratio}
-                      r={spot.radius}
-                      vectorEffect="non-scaling-stroke"
-                    />
-                  ))}
-                </svg>
-              )}
+                {loaded && healedSpots.length > 0 && !showsBefore && (
+                  <HealedPhoto
+                    source={loaded}
+                    spots={healedSpots}
+                    style={{ filter: "url(#tone)" }}
+                  />
+                )}
+                {healing && (
+                  <svg
+                    className="spots"
+                    viewBox={`0 0 1 ${1 / ratio}`}
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  >
+                    {markedSpots.map((spot) => (
+                      <circle
+                        key={`${spot.x}-${spot.y}-${spot.radius}`}
+                        cx={spot.x}
+                        cy={spot.y / ratio}
+                        r={spot.radius}
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    ))}
+                  </svg>
+                )}
+              </div>
             </div>
             {healing && pointer && (
               <div
@@ -545,7 +610,7 @@ export function Editor({
                 style={{
                   left: `${pointer.x * 100}%`,
                   top: `${pointer.y * 100}%`,
-                  width: `${radiusShown * 2 * zoom * 100}%`,
+                  width: `${radiusShown * cursorScale * 2 * zoom * 100}%`,
                 }}
               />
             )}
@@ -598,6 +663,23 @@ export function Editor({
         {panels.map(({ title, sliders }) => (
           <section key={title} className="editor-panel">
             <h3>{title}</h3>
+            {title === "Geometry" && (
+              <div className="buttons">
+                {turnButtons.map(({ action, step }) => (
+                  <button
+                    key={action}
+                    type="button"
+                    className="turn-button"
+                    aria-label={actions[action].label}
+                    title={actions[action].label}
+                    onClick={() => turn(step)}
+                  >
+                    <TurnIcon action={action} />
+                    <Shortcut action={action} />
+                  </button>
+                ))}
+              </div>
+            )}
             {title === "White balance" && (
               <button
                 type="button"
@@ -748,7 +830,9 @@ export function Editor({
                 onClick={() => {
                   setShape(option);
                   if (edit.crop && option.ratio !== null) {
-                    change({ crop: fitShape(edit.crop, option.ratio, ratio) });
+                    change({
+                      crop: fitShape(edit.crop, option.ratio, shownRatio),
+                    });
                   }
                 }}
               >
@@ -873,7 +957,7 @@ export function Editor({
         </section>
 
         <div className="buttons">
-          <button type="button" onClick={() => change(untouched)}>
+          <button type="button" onClick={resetAll}>
             Reset all
           </button>
           <button type="button" onClick={() => void automatic()}>

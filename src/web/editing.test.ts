@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { untouched } from "../shared/edit";
+import { turnLeft, turnRight } from "../shared/turning";
 import {
   automaticFrom,
   changed,
@@ -9,7 +10,9 @@ import {
   isDirty,
   presetFieldsOf,
   presetValues,
+  reset,
   started,
+  turned,
 } from "./editing";
 
 const photo = { ...untouched, exposure: 0.4, straighten: 1.5 };
@@ -88,5 +91,58 @@ describe("a copied edit", () => {
     });
     expect(isDirty(pending)).toBe(true);
     expect(changesOf(pending).spots).toHaveLength(1);
+  });
+});
+
+describe("turning a pending edit", () => {
+  const size = { width: 600, height: 400 };
+
+  it("is dirty and remembers the turn without marking the crop as moved", () => {
+    const pending = turned(
+      started({
+        ...untouched,
+        crop: { x: 0, y: 0, width: 0.5, height: 1 },
+      }),
+      turnRight,
+      size,
+    );
+    expect(isDirty(pending)).toBe(true);
+    expect(pending.edit.rotation).toBe(90);
+    expect(pending.edit.crop).toEqual({ x: 0, y: 0, width: 1, height: 0.5 });
+    expect(changesOf(pending)).toEqual({});
+    expect(pending.turn).toEqual(turnRight);
+  });
+
+  it("adds up turns, and a right and a left turn leave nothing to send", () => {
+    const back = turned(turned(started(untouched), turnRight, size), turnLeft, {
+      width: 400,
+      height: 600,
+    });
+    expect(back.turn).toEqual({ quarters: 0, flip: false });
+    expect(isDirty(back)).toBe(false);
+  });
+
+  it("is cleared with the rest by reset", () => {
+    const pending = reset(
+      turned(started({ ...untouched, exposure: 0.4 }), turnRight, size),
+      untouched,
+    );
+    expect(pending.edit).toEqual(untouched);
+    expect(pending.turn).toEqual({ quarters: 0, flip: false });
+    expect(changesOf(pending)).toMatchObject({ rotation: 0, flipped: false });
+  });
+
+  it("is kept when the automatic tone is taken", () => {
+    const pending = automaticFrom(turned(started(untouched), turnRight, size), {
+      ...untouched,
+      exposure: 0.3,
+    });
+    expect(pending.turn).toEqual(turnRight);
+  });
+
+  it("stays out of a copied edit, since it belongs to the photo", () => {
+    const copied = copiedEdit({ ...untouched, rotation: 90, flipped: true });
+    expect(copied).not.toHaveProperty("rotation");
+    expect(copied).not.toHaveProperty("flipped");
   });
 });

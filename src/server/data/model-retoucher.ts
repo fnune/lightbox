@@ -122,6 +122,8 @@ export function inRange(
     straighten: limit(answer.straighten, maxStraighten),
     crop: current.crop,
     spots: current.spots,
+    rotation: current.rotation,
+    flipped: current.flipped,
   };
 }
 
@@ -142,5 +144,7 @@ export function withinLimits(
     saturation: current.saturation,
     crop: current.crop,
     spots: current.spots,
+    rotation: current.rotation,
+    flipped: current.flipped,
   };
 }

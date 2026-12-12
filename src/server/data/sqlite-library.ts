@@ -12,6 +12,7 @@ import {
   type EditSource,
   editSchema,
   editSourceSchema,
+  rotationSchema,
   spotSchema,
   untouched,
 } from "../../shared/edit.js";
@@ -187,6 +188,8 @@ const photoRow = z.object({
   rating: ratingSchema.nullable(),
   editSource: editSourceSchema,
   editVersion: z.number(),
+  rotation: rotationSchema,
+  flipped: z.number().transform(Boolean),
   hasRaw: z.number().transform(Boolean),
   kind: z.enum(["jpeg", "raw", "video"]),
   hasDetails: z.number().transform(Boolean),
@@ -366,6 +369,10 @@ export class SqliteLibrary
                 CASE WHEN edit_source = 'automatic' AND edit IS NULL
                      THEN 'none' ELSE edit_source END AS editSource,
                 edit_version AS editVersion,
+                CASE WHEN edit_source = 'original' THEN 0
+                     ELSE coalesce(json_extract(edit, '$.rotation'), 0) END AS rotation,
+                CASE WHEN edit_source = 'original' THEN 0
+                     ELSE coalesce(json_extract(edit, '$.flipped'), 0) END AS flipped,
                 EXISTS (
                   SELECT 1 FROM files AS raw WHERE raw.photo_id = photos.id
                     AND raw.extension IN (${rawExtensions})
