@@ -64,6 +64,7 @@ export function Compare({
   };
   const hasSpots = Object.keys(spots).length > 0;
   const arrangement = arrange(shown, aspectOf, space, layout);
+  const alone = shown.length === 1;
   return (
     <div className="compare">
       <header className="compare-header">
@@ -127,6 +128,7 @@ export function Compare({
                     style={
                       {
                         "--aspect": aspect,
+                        ...(alone && { "--dimmed": 1 }),
                         width: `${aspect * arrangement.height}px`,
                       } as CSSProperties
                     }
