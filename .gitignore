@@ -4,3 +4,5 @@ dist/
 .direnv/
 result
 test-results/
+result-*
+release/

@@ -53,6 +53,15 @@ release-create version:
     git tag "v{{ version }}" "$(jj log --no-graph -r main -T commit_id)"
     git push origin "v{{ version }}"
 
+# Build the AppImage into release/
+release:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    rm -rf release
+    mkdir release
+    appimage=$(nix build .#appimage --no-link --print-out-paths)
+    cp "$appimage" "release/$(basename "$appimage" | cut --delimiter=- --fields=2-)"
+
 # Take the README screenshots again from openly licensed photos
 screenshots: build
     pnpm exec tsx scripts/screenshots.ts

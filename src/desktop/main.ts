@@ -261,6 +261,7 @@ function openWindow(server: Server, state: WindowState): BrowserWindow {
 }
 
 async function start(): Promise<void> {
+  if (process.env.APPIMAGE) app.disableHardwareAcceleration();
   await app.whenReady();
   const log = openLog();
   const state = readWindowState();

@@ -15,6 +15,13 @@ Lightbox culls camera photos on your computer. It imports a card, groups bursts 
 
 ![Compare: a burst side by side, faces enlarged](docs/screenshots/compare.jpg)
 
+## Installation
+
+Lightbox runs on Linux.
+
+- AppImage: download `Lightbox-<version>-x86_64.AppImage` from the [releases](https://github.com/fnune/lightbox/releases), make it executable and run it. It needs FUSE 3 and unprivileged user namespaces, and draws without the GPU.
+- Nix: the flake's default package installs `lightbox-desktop` and `lightbox`.
+
 ## Usage
 
 Open Lightbox from the app menu or run `lightbox-desktop`. Its log is in `~/.local/state/lightbox/lightbox.log` and under Settings, Log.
@@ -44,3 +51,7 @@ The second disk, the exports and the model apply to every library, and each libr
 `nix develop` provides the tools, and `pnpm install` the dependencies. `just desktop` runs the window, `pnpm dev:server` with `pnpm dev:web` the browser version. Run `just check` before committing, and `just screenshots` to retake the pictures above.
 
 The photos in the screenshots are CC0, from Wikimedia Commons, by Bonnie Moreland, DimiTalen, Altitonantis, Paul Gilmore, REASONS ART, Wilfredo Rodríguez and Barelyhere.
+
+## License
+
+MIT or Apache-2.0, at your choice.
