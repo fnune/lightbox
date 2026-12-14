@@ -110,7 +110,7 @@ import {
   useStoredGridSize,
 } from "./grid-size";
 import { Chevron, SortIcon } from "./icons";
-import { type Held, keyInMode, modeFor } from "./keybar";
+import { type Held, keyInMode, modeFor, nothingHeld } from "./keybar";
 import { RatingIcon, UnratedIcon } from "./marks";
 import { Menu, MenuChoice, MenuItem } from "./menu";
 import { placeFrom, searchOf } from "./place";
@@ -395,7 +395,7 @@ function Workspace({
   const [selection, setSelection] = useState<number[]>([]);
   const [copied, setCopied] = useState<EditChanges | null>(null);
   const previousView = useRef<View>("grid");
-  const [held, setHeld] = useState<Held>({ alt: false, shift: false });
+  const [held, setHeld] = useState<Held>(nothingHeld);
   const [zooming, setZooming] = useState<Zooming>(null);
   const [zoomResets, setZoomResets] = useState(0);
   const [gridSize, setGridSize] = useStoredGridSize();
@@ -403,20 +403,28 @@ function Workspace({
   const mode = modeFor(held, view);
 
   useEffect(() => {
-    const track = (event: KeyboardEvent) =>
-      setHeld((current) =>
-        current.alt === event.altKey && current.shift === event.shiftKey
+    const track = (event: KeyboardEvent | PointerEvent) =>
+      setHeld((current) => {
+        const next = {
+          alt: event.altKey,
+          shift: event.shiftKey,
+          control: event.ctrlKey,
+        };
+        return current.alt === next.alt &&
+          current.shift === next.shift &&
+          current.control === next.control
           ? current
-          : { alt: event.altKey, shift: event.shiftKey },
-      );
-    const release = () => setHeld({ alt: false, shift: false });
-    window.addEventListener("keydown", track);
-    window.addEventListener("keyup", track);
+          : next;
+      });
+    const release = () => setHeld(nothingHeld);
+    const tracked = ["keydown", "keyup", "pointermove", "pointerdown"] as const;
+    for (const type of tracked) window.addEventListener(type, track);
     window.addEventListener("blur", release);
+    window.addEventListener("focus", release);
     return () => {
-      window.removeEventListener("keydown", track);
-      window.removeEventListener("keyup", track);
+      for (const type of tracked) window.removeEventListener(type, track);
       window.removeEventListener("blur", release);
+      window.removeEventListener("focus", release);
     };
   }, []);
   const [showsBefore, setShowsBefore] = useState(false);
@@ -710,6 +718,24 @@ function Workspace({
     [attempt, show],
   );
 
+  const openSort = useCallback(() => {
+    setSortOpen(true);
+    requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLElement>(
+          '.menu:has(> .sort-button) [aria-checked="true"]',
+        )
+        ?.focus(),
+    );
+  }, []);
+
+  const showRating = useCallback((next: RatingFilter) => {
+    setRating(next);
+    setCurrentId(null);
+    setSelection([]);
+    setView("grid");
+  }, []);
+
   const perform = useCallback(
     (action: Action) => {
       if (action === "help") return onSettings("keys");
@@ -762,6 +788,9 @@ function Workspace({
         return void (next !== null && show(next));
       }
       if (action === "filterBar") return setShowsFilters((shown) => !shown);
+      if (action === "sortMenu") return openSort();
+      const tab = filters.find((option) => option.action === action);
+      if (tab) return showRating(tab.filter);
       if (action === "first" || action === "last") {
         const end = endOf(photos, action, filter);
         return void (end !== null && show(end));
@@ -779,6 +808,7 @@ function Workspace({
       if (wanted) return goTo(wanted === view ? previousView.current : wanted);
       if (action === "back") {
         if (isMenuOpen) return setMenuOpen(false);
+        if (isSortOpen) return setSortOpen(false);
         if (showsActivity) return setShowsActivity(false);
         if (selection.length > 0) return setSelection([]);
         const up = upFrom(view, members.length > 1);
@@ -877,6 +907,8 @@ function Workspace({
       applyEdit,
       current,
       isMenuOpen,
+      isSortOpen,
+      openSort,
       showsActivity,
       filter,
       members,
@@ -895,6 +927,7 @@ function Workspace({
       copyEdit,
       gridSize,
       setGridSize,
+      showRating,
     ],
   );
 
@@ -1082,10 +1115,7 @@ function Workspace({
                 disabled={editing !== null}
                 aria-pressed={option.filter === rating}
                 onClick={(event) => {
-                  setRating(option.filter);
-                  setCurrentId(null);
-                  setSelection([]);
-                  setView("grid");
+                  showRating(option.filter);
                   event.currentTarget.blur();
                 }}
               >
@@ -1106,6 +1136,14 @@ function Workspace({
                 <span className="count">
                   {count(photos, { rating: option.filter, facets: chosen })}
                 </span>
+                {held.control &&
+                  !held.alt &&
+                  !held.shift &&
+                  option.filter !== rating && (
+                    <kbd className="tab-key">
+                      {keyInMode(keys, option.action, held)}
+                    </kbd>
+                  )}
               </button>
             ))}
           </nav>

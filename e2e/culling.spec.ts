@@ -165,3 +165,51 @@ test("sorts whole groups by rating, and keeps the sort after a reload", async ({
   ).toBeVisible();
   await expect(cells.last()).toContainText("DSCF0008");
 });
+
+test("shows a rating tab with Ctrl and its number, named on the tab while Ctrl is held", async ({
+  page,
+}) => {
+  await showAll(page);
+  await select(page, "DSCF0008");
+  await page.keyboard.press("p");
+  await page.keyboard.down("Control");
+  await expect(page.locator(".tab-key")).toHaveText(["2", "3", "4", "5"]);
+  await page.keyboard.press("3");
+  await page.keyboard.up("Control");
+  await expect(page.locator(".tab-key")).toHaveCount(0);
+  await expect(page.locator(".grid .cell")).toHaveCount(1);
+  await page.keyboard.press("Control+1");
+  await expect(page.locator(".grid .cell")).not.toHaveCount(1);
+});
+
+test("opens the sort menu with s, chooses with the arrows and closes with Escape", async ({
+  page,
+}) => {
+  await showAll(page);
+  await page.keyboard.press("s");
+  await expect(
+    page.getByRole("menuitemradio", { name: "Time taken" }),
+  ).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("button", { name: /Sort: Rating/ }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menuitemradio")).toHaveCount(0);
+});
+
+test("forgets a Ctrl released while the window was in the background", async ({
+  page,
+}) => {
+  await showAll(page);
+  await page.keyboard.down("Control");
+  await expect(page.locator(".tab-key")).toHaveCount(4);
+  await page.keyboard.down("Shift");
+  await expect(page.locator(".tab-key")).toHaveCount(0);
+  await page.keyboard.up("Shift");
+  await expect(page.locator(".tab-key")).toHaveCount(4);
+  await page.evaluate(() => window.dispatchEvent(new FocusEvent("focus")));
+  await expect(page.locator(".tab-key")).toHaveCount(0);
+  await page.keyboard.up("Control");
+});

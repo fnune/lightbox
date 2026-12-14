@@ -554,6 +554,7 @@ aside p {
 
 .filters button {
   display: flex;
+  position: relative;
   align-items: center;
   gap: var(--space-4);
   padding: 0 var(--space-4);
@@ -562,6 +563,15 @@ aside p {
   border: 0;
   border-radius: 0;
   box-shadow: inset 0 -2px 0 transparent;
+}
+
+.tab-key {
+  position: absolute;
+  z-index: 1;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 50%;
+  background: var(--surface);
 }
 
 .filters button:hover:not(:disabled) {

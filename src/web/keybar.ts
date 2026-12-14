@@ -9,6 +9,7 @@ import type { View } from "./views";
 export interface Held {
   alt: boolean;
   shift: boolean;
+  control: boolean;
 }
 
 export interface Mode {
@@ -73,6 +74,8 @@ const modes: Record<"shift" | "alt" | "altShift", Mode> = {
   },
 };
 
+export const nothingHeld: Held = { alt: false, shift: false, control: false };
+
 export function modeFor(held: Held, view: View): Mode {
   if (held.alt && held.shift) return modes.altShift;
   if (held.alt) return modes.alt;
@@ -85,7 +88,11 @@ export function keyInMode(
   action: Action,
   held: Held,
 ): string {
-  const prefix = [held.alt ? "Alt+" : "", held.shift ? "Shift+" : ""].join("");
+  const prefix = [
+    held.control ? "Mod+" : "",
+    held.alt ? "Alt+" : "",
+    held.shift ? "Shift+" : "",
+  ].join("");
   const [key = ""] = keysFor(bindings, action);
   return keyLabel(
     prefix && key.startsWith(prefix) ? key.slice(prefix.length) : key,
