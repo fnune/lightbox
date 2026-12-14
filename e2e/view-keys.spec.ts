@@ -24,3 +24,31 @@ test("shows the photo before its edit, its clipping, and no RAW it lacks", async
     page.locator(".dock").getByRole("button", { name: /^RAW/ }),
   ).toBeDisabled();
 });
+
+test("moves along the filmstrip with h and l, not with j and k", async ({
+  page,
+}) => {
+  await page.locator(".filters button", { hasText: "All" }).click();
+  await page.locator(".cell", { hasText: "DSCF0001" }).dblclick();
+  const caption = page.locator(".stage-caption");
+  await expect(caption).toContainText("DSCF0001");
+
+  await page.keyboard.press("j");
+  await page.keyboard.press("k");
+  await expect(caption).toContainText("DSCF0001");
+
+  await page.keyboard.down("Shift");
+  const next = page
+    .locator(".strip-photo", { has: page.locator("kbd") })
+    .last();
+  const name = await next.locator("img").getAttribute("alt");
+  await page.keyboard.up("Shift");
+  await page.keyboard.press("l");
+  await expect(caption).toContainText(name ?? "");
+
+  await page.locator(".strip-photo").last().click();
+  await expect(page.locator(".strip-photo").last()).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+});

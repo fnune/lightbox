@@ -40,7 +40,6 @@
 
   --border: 1px solid var(--line);
   --outline-selected: 2px solid var(--text);
-  --rating-bar: 3px;
 
   --shadow-popover: 0 8px 24px rgb(0 0 0 / 50%);
   --shadow-banner: 0 4px 16px rgb(0 0 0 / 40%);
@@ -828,7 +827,6 @@ aside p {
   margin: 0;
   min-height: 0;
   padding: var(--space-5);
-  border-bottom: var(--rating-bar) solid var(--rating, transparent);
 }
 
 .clipping {
@@ -1489,7 +1487,6 @@ aside p {
   place-items: center;
   min-height: 0;
   padding: var(--pad-panel);
-  border-bottom: var(--rating-bar) solid transparent;
 }
 
 .frame {
@@ -2594,4 +2591,83 @@ kbd.shortcut {
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.loupe {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  min-height: 0;
+}
+
+.stage-caption {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-3) var(--space-6) var(--space-5);
+  color: var(--quiet);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+
+.stage-rating {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.stage-position {
+  font-variant-numeric: tabular-nums;
+}
+
+.filmstrip {
+  display: flex;
+  justify-content: safe center;
+  align-items: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-6);
+  border-top: var(--border);
+  background: var(--background);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.strip-group {
+  display: flex;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 2px solid var(--line);
+}
+
+.strip-photo {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.strip-image {
+  display: block;
+  object-fit: cover;
+  opacity: var(--dimmed, 1);
+  background: #000;
+}
+
+.strip-photo[aria-current] .strip-image {
+  outline: var(--outline-selected);
+  outline-offset: 1px;
+}
+
+.strip-under {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: calc(1cap + 2 * var(--space-2) + 2px);
+  font-size: var(--text-tiny);
 }

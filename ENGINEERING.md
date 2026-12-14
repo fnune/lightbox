@@ -28,6 +28,7 @@
 
 - Each modifier means one thing. A plain key acts on this photo, Shift then moves to the next photo, and Alt acts on the group and only touches frames not yet rated.
 - A second press of a rating key clears that rating, and of a view key returns to the view before.
+- The arrow keys and hjkl move as the photos lie on screen, so up and down do nothing in the photo view, which shows one photo and no rows.
 - A button with a key shows it after its label with `<Shortcut action="…" />`, so a rebound key shows its new letter.
 - A new action goes in `src/shared/keys.ts`, in the key bar mode it belongs to in `src/web/keybar.ts`, and in a topic of `src/web/key-topics.ts`, which the Keys settings list.
 

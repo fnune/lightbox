@@ -71,6 +71,7 @@ import {
   type RatingChange,
   type RatingFilter,
   ratingActions,
+  ratingLabel,
   stepInGroup,
   type Where,
 } from "./culling";
@@ -89,6 +90,7 @@ import { Dock, usePixels } from "./dock";
 import { copiedEdit } from "./editing";
 import { Editor, type EditorSave } from "./editor";
 import { type Facets, isFiltered, matchesFacets } from "./facets";
+import { Filmstrip } from "./filmstrip";
 import { FilterBar } from "./filter-bar";
 import { aspectOf, Grid, verticalNeighbour } from "./grid";
 import {
@@ -100,14 +102,16 @@ import {
 } from "./grid-size";
 import { Chevron } from "./icons";
 import { type Held, keyInMode, modeFor } from "./keybar";
+import { RatingIcon } from "./marks";
 import { Menu, MenuItem } from "./menu";
 import { placeFrom, searchOf } from "./place";
 import { currentWork, workCaption } from "./progress";
 import { select } from "./selection";
 import { Settings, type SettingsSection } from "./settings";
 import { KeysContext, Shortcut } from "./shortcut";
+import { stripTargets } from "./strip-targets";
 import { deeperFrom, upFrom, type View } from "./views";
-import { cardName, plural } from "./wording";
+import { cardName, editLabel, kindLabel, plural } from "./wording";
 import { requestZoom, Zoomable } from "./zoomable";
 
 const statusInterval = 2_000;
@@ -699,6 +703,7 @@ function Workspace({
             groupNeighbour(photos, current.id, step, filter);
           return void (below !== null && show(below));
         }
+        if (view === "loupe") return;
         const below =
           view === "grid" && current
             ? verticalNeighbour(".grid", current.id, step)
@@ -1199,12 +1204,24 @@ function Workspace({
               zoomResets={zoomResets}
             />
           ) : current && imageUrl ? (
-            <Stage
-              photo={current}
-              imageUrl={imageUrl}
-              pixels={showsClipping ? pixels : null}
-              showsEdit={!showsBefore && !showsRawNow}
-            />
+            <div className="loupe">
+              <Stage
+                photo={current}
+                imageUrl={imageUrl}
+                pixels={showsClipping ? pixels : null}
+                showsEdit={!showsBefore && !showsRawNow}
+              />
+              <Caption photo={current} shown={shown} />
+              <Filmstrip
+                sections={sections}
+                currentId={current.id}
+                targets={stripTargets(photos, current.id, filter, held)}
+                labelOf={(move) =>
+                  held.shift ? (mode.name ?? "") : keyInMode(keys, move, held)
+                }
+                onSelect={(photo) => show(photo.id)}
+              />
+            </div>
           ) : (
             empty
           )}
@@ -1379,6 +1396,26 @@ function playOrPause() {
   if (!video) return;
   if (video.paused) void video.play();
   else video.pause();
+}
+
+function Caption({ photo, shown }: { photo: PhotoView; shown: PhotoView[] }) {
+  const position = shown.findIndex(({ id }) => id === photo.id);
+  return (
+    <p className="stage-caption">
+      <RatingIcon rating={photo.rating} />
+      <span className="stage-rating">{ratingLabel(photo.rating)}</span>
+      <span className="mono">{photo.name}</span>
+      {kindLabel(photo.kind) && <span>{kindLabel(photo.kind)}</span>}
+      {editLabel(photo.editSource) && (
+        <span>{editLabel(photo.editSource)}</span>
+      )}
+      {position >= 0 && (
+        <span className="stage-position">
+          {position + 1} of {shown.length}
+        </span>
+      )}
+    </p>
+  );
 }
 
 function Stage({
