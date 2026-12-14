@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Recomputes the pnpm dependency hash in nix/package.nix. A placeholder forces Nix to fetch again.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
