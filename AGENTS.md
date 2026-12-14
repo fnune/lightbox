@@ -1,6 +1,6 @@
 # Working on Lightbox
 
-Lightbox is a local web app that imports, sorts and backs up camera photos. Read [ENGINEERING.md](ENGINEERING.md) first: it sets the stack, the principles and the conventions this repository follows.
+Lightbox is a Linux desktop app that imports, culls, edits and backs up camera photos: an Electron window around a local server. Read [ENGINEERING.md](ENGINEERING.md) first: it sets the stack, the principles and the conventions this repository follows.
 
 ## Map
 
@@ -13,7 +13,8 @@ Lightbox is a local web app that imports, sorts and backs up camera photos. Read
 - `src/web`: the React app. `culling.ts`, `exposure.ts` and `progress.ts` hold its decisions as pure functions.
 - `src/web/showcase.tsx`: every state of the culling components with made-up photos, at `/?showcase`, for feedback on one piece at a time.
 - `src/shared/keys.ts`: the actions, their default keys and how a key press maps to one.
-- `nix/package.nix` and `flake.nix`: the Nix package and the development shell.
+- `nix/package.nix` and `flake.nix`: the Nix package, the AppImage and the development shell.
+- `.github/workflows`: CI on the GitHub mirror, and releases from `v*` tags.
 
 ## Before calling work done
 

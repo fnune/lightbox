@@ -21,7 +21,7 @@ The model is set once, in Model in the library menu, and every library uses it. 
 - Anthropic: a model such as `claude-haiku-5-5` and its API key. The API is billed apart from a Claude subscription.
 - OpenAI-compatible: the address of any server with a `/chat/completions` endpoint, such as `http://localhost:11434/v1` for Ollama, a vision model, and a key if the server needs one.
 
-A key typed into Model goes to the desktop keyring (KWallet, GNOME Keyring or any other Secret Service), never into Lightbox's files. Model can name a command that prints the key instead, such as `rbw get anthropic`, and then the command wins.
+A key typed into Model goes to the desktop keyring (KWallet, GNOME Keyring or any other Secret Service), never into Lightbox's files. Model can name a command that prints the key instead, such as `pass show anthropic`, and then the command wins.
 
 ## Locations
 
@@ -50,4 +50,4 @@ A preset is a named set of tone values: white balance, exposure, contrast, highl
 
 ## Library files
 
-`.lightbox/` inside the library holds `library.sqlite`, with the ratings, edits, undo history and records of copies, and `previews/` and `edited/`, which can be deleted at any time. The database is not part of the mirror.
+`.lightbox/` inside the library holds `library.sqlite`, with the ratings, edits, undo history and records of copies, and `previews/` and `edited/`, which can be deleted at any time. The database is not copied to the second disk.

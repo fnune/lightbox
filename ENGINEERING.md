@@ -5,7 +5,7 @@
 - TypeScript on Node 26, the current LTS: the server and the browser share types, and `node:sqlite` needs no dependency. The window runs the server on the Node its package names in `LIGHTBOX_NODE`, never one from PATH, and not on the Node inside Electron, where sharp crashes.
 - Hono for HTTP, React and Vite for the browser, sharp for images, the `exiftool` binary for metadata.
 - pnpm, Biome, Vitest. Biome comes from nixpkgs, since the npm binary does not run on NixOS.
-- Runs on a laptop, installed as a Nix package.
+- A Linux desktop app: an Electron window around a server on `127.0.0.1`, shipped as a Nix package and as an AppImage built from it.
 - Dependencies are updated by hand with `just update`.
 
 ## Photos are irreplaceable
@@ -50,6 +50,7 @@
 - Decisions are pure functions of their inputs and are unit-tested.
 - `src/server/main.ts` and `src/server/open-library.ts` are the only places that know the concrete implementations. Wire by hand.
 - Tests use hand-written fakes, never mocking libraries.
+- Unit tests cover the logic in `.ts` files, and `just check` fails when that coverage drops below the thresholds in `vitest.config.ts`. React components and the composition roots are covered by the end-to-end tests instead.
 
 ## Strict types and boundaries
 

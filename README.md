@@ -20,13 +20,11 @@ Lightbox culls camera photos on your computer. It imports a card, groups bursts 
 Lightbox runs on Linux.
 
 - AppImage: download `Lightbox-<version>-x86_64.AppImage` from the [releases](https://github.com/fnune/lightbox/releases), make it executable and run it. It needs FUSE 3 and unprivileged user namespaces, and draws without the GPU.
-- Nix: the flake's default package installs `lightbox-desktop` and `lightbox`.
+- Nix: the flake's default package, with `lightbox-desktop` as its entry point.
 
 ## Usage
 
 Open Lightbox from the app menu or run `lightbox-desktop`. Its log is in `~/.local/state/lightbox/lightbox.log` and under Settings, Log.
-
-To use a browser instead, run `lightbox --open`. It serves `http://localhost:4747` and reopens the last library; `--port <number>` changes the port.
 
 ## Keys
 
@@ -48,7 +46,9 @@ The second disk, the exports and the model apply to every library, and each libr
 
 ## Development
 
-`nix develop` provides the tools, and `pnpm install` the dependencies. `just desktop` runs the window, `pnpm dev:server` with `pnpm dev:web` the browser version. Run `just check` before committing, and `just screenshots` to retake the pictures above.
+`nix develop` provides the tools, and `pnpm install` the dependencies. `just desktop` runs the app, `just check` runs the linters and unit tests, `just e2e` the end-to-end tests, and `just screenshots` retakes the pictures above. [ENGINEERING.md](ENGINEERING.md) sets the conventions.
+
+`just release-create <version>` tags a release, and CI on GitHub publishes the AppImage.
 
 The photos in the screenshots are CC0, from Wikimedia Commons, by Bonnie Moreland, DimiTalen, Altitonantis, Paul Gilmore, REASONS ART, Wilfredo Rodríguez and Barelyhere.
 
