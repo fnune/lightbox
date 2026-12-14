@@ -12,8 +12,8 @@ describe("place in the address", () => {
     expect(placeFrom(searchOf(place))).toEqual(place);
   });
 
-  it("starts at the first unrated photo without an address", () => {
-    expect(placeFrom("")).toEqual(startingPlace);
+  it("shows every photo without an address", () => {
+    expect(placeFrom("").filter).toBe("all");
   });
 
   it("ignores values it does not know", () => {

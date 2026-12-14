@@ -15,7 +15,7 @@ const filters: RatingFilter[] = ["unrated", "all", ...ratingSchema.options];
 
 export const startingPlace: Place = {
   view: "loupe",
-  filter: "unrated",
+  filter: "all",
   facets: {},
   photo: null,
 };
