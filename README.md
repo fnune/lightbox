@@ -21,10 +21,6 @@ Lightbox is a Linux desktop app for culling camera photos. It imports a memory c
 - AppImage: download `Lightbox-<version>-x86_64.AppImage` from the [releases](https://github.com/fnune/lightbox/releases), make it executable and run it. It needs FUSE 3, which distributions ship as `fuse3`.
 - Nix: `nix run github:fnune/lightbox`, or install the flake's default package.
 
-## Usage
-
-Open Lightbox from the app menu or run `lightbox-desktop`. It writes a log to `~/.local/state/lightbox/lightbox.log`, which Settings also shows under Log.
-
 ## Keys
 
 The default keys follow Lightroom. Press `?` to see every key: you can change any of them from that list.
