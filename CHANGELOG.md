@@ -1,0 +1,145 @@
+## [0.1.0] - 2026-12-14
+
+### Features
+
+- Import, sort, edit and publish camera photos
+- Measure sharpness, shake, noise and clipping of every photo
+- Find faces and measure their sharpness
+- Group bursts of the same scene
+- Suggest the best photo of each group
+- Compare a group and pick its suggested photo
+- Let each preset choose the model it asks
+- Ask the chosen model about close calls only
+- Keep API keys in the desktop keyring
+- Show every state of the culling components at /?showcase
+- Mark groups with a chip and ratings without yellow
+- Show a group as one box in the grid, its pick first
+- Judge faces as soft on their own and rank frames by sharpness
+- Plain marks for ratings and problems, and auto-pick wording
+- Measure each photo's width and height as shown
+- Lead group captions with the pick and its reason
+- Lay out the grid in justified rows, each photo in its own shape
+- Undo and redo ratings and edits with Ctrl+Z
+- One key vocabulary: Shift moves on, Alt acts on the group
+- A second press undoes a rating or returns to the last view
+- Show each button's key, open the grid from a filter, and label group boxes
+- A key bar that follows held modifiers, and ? for every key
+- Enter goes deeper and Escape goes back
+- Titled dock sections, and a map drawn from OpenStreetMap tiles
+- Keep the place across reloads, and tag the picked frame
+- Bundle Inter as the app font
+- Contrast, saturation and two stops of exposure
+- Select photos in the grid and edit them together, with presets
+- Copy and paste an edit, tag edited photos, ask before AI edits
+- Choose which settings a preset sets
+- Export picked photos with their edits to folders
+- [**breaking**] Remove Immich publishing
+- Filter by day, camera, lens, settings, faces, location and edit
+- Show videos and photos with only a RAW
+- Export a selection once, and size cropped exports right
+- Crop handles, a thirds grid, and a white balance eyedropper
+- Talk an edit over with the model in the editor
+- Rename Activity to Files, list where the files are, and dot only failures
+- Arrange Compare to fill the space, with Row and Column layouts
+- Show clipping in Grid and Compare too
+- Hold a direction to keep moving
+- Put photos on a near-black background
+- Cut a zig-zag into wrapped groups, and shadow the photo boxes
+- Hold Z and point to zoom every Compare frame on that spot
+- Undo and redo unsaved changes in the editor
+- Replace profiles with one Copies setting and a global model
+- Play videos with Space and keep the app's keys working around them
+- Zoom one Compare frame or the whole group, and follow one face
+- Choose how large photos show in the grid
+- Give the library menu hover, focus and arrow keys
+- Link to a photo by its export name
+- Zoom into the photo and the editor
+- Leave photos unedited until an automatic edit is asked for
+- Say under a photo when it carries an edit
+- Give the welcome screen room and say what Lightbox does
+- Set a location on photos that have none
+- Remove dust spots in the editor and carry them when pasting an edit
+- Mark sensor dust once for every photo from a camera
+- Let warmth and tint reach twice as far
+- Rotate and flip photos, in the editor and while culling
+- Show the edit state in the photo info panel, not over the photo
+- One spots tool, with sensor dust measured across photos
+- Heal sensor dust where it is marked, only on plain backgrounds
+- [**breaking**] Remove spot removal and sensor dust
+- Open Lightbox in its own window with Electron
+- Give the library menu, welcome and library dialog more room
+- Give Lightbox a mark: layered photographs
+- Open settings as a page, and change keys where ? lists them
+- Run the window's server on a pinned Node, keep a log, and remember the window
+- Show every photo when no filter was chosen
+- Show a caption and a filmstrip under the photo, and drop the rating line
+- Move by row ends, pages and the ends of the library, with vim and plain keys
+- Grey out rejects instead of dimming them, and mark picks and great on a coloured badge
+- Sort the photos by time taken, rating or file name
+- Show only the keys of the current view in the key bar
+- Draw group boxes as an outline instead of a grey fill
+- Choose a rating tab with Ctrl+1 to 5, and open Sort with s
+- Select with Space and Shift, compare a selection, and reselect
+- Ship an AppImage, and run CI and releases on a GitHub mirror
+- Trim the AppImage to 426 MB, and draw with the GPU through Mesa's own drivers
+- Configure Lightbox from Home Manager, with the known libraries kept in the state folder
+
+### Bug fixes
+
+- Ship the face model with every build
+- Compare noise with the group's median frame
+- Keep face crops inside the photo and widen the key field
+- Measure the noise floor instead of deriving it from sigma
+- Line up photos in the grid whether grouped or not
+- Hold up to long names, many frames and odd shapes
+- Name the S key after the group's first frame
+- Count AI picks in groups and drop "too close to call"
+- Align the dock, float the problem banner, mark disabled buttons
+- End message sentences with a period
+- Move Before to B, keep its label neutral, and let C leave compare
+- Keep camera settings on one line under the histogram
+- Square key caps and "Mark great" for the action
+- Keep the key bar on one line
+- Show underscores in compare names, and fit compare above the key bar
+- Show cached face crops, close the key list with Escape, show AI picks
+- Count photos, not files, on the export button
+- End sentence messages in Activity and exports with a period
+- Lay the filter bar out across the width, and say what it does
+- Put the filter bar on one wrapping line, without copy
+- Tell ratings, the filter drawer and views apart, and dim filtered frames in Compare
+- Leave filtered frames out of Compare, and keep the filter bar's height
+- Put the All tab first
+- Stop the photo info from shifting as you step between photos
+- Zig-zag a group's edge only where the next row carries it on
+- Act on the first session with real photos
+- Move keyboard focus with the current photo in the grid
+- Set the caption strip under each photo apart from its group box
+- Keep the grid's scroll when coming back from a photo
+- Line up the top bar switches
+- Keep the Compare header still when Back to faces appears
+- Drop the zoom's image drag handler, which failed lint
+- Judge the sharpest face on the same person in every frame
+- Suggest a place per time group and say which photos it covers
+- Give the editor panel the same background as the photo info panel
+- Measure sensor dust only on plain backgrounds, and clone when unsure
+- Write each export next to its final name, not in a partial folder
+- Clear partial files an interrupted export left behind
+- Keep the grid's width when its scrollbar appears
+- Rewrite the app's messages in plain words, and stop showing notices in red
+- Keep a rejected frame bright when compare shows it alone
+- Grey out the face close-up of a rejected frame in Compare
+- Leave out the caption line in grid rows without a group
+- Size grid cells by the cropped photo, not the original
+- Reset the window zoom with Ctrl+Shift+0 on any keyboard layout
+- Line up the photo caption's rating, name and position on one baseline
+- Answer a photo address without a photo number as a bad request
+
+### Performance
+
+- Cache edited previews on disk and send the grid smaller ones
+
+### Refactor
+
+- Share clipping maths between server and browser
+- Design tokens for spacing, radii, borders, shadows and type
+- Call shared library settings profiles, freeing presets for edits
