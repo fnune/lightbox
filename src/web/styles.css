@@ -2670,13 +2670,17 @@ kbd.shortcut {
 .stage-caption {
   display: flex;
   justify-content: center;
-  align-items: center;
+  align-items: baseline;
   gap: var(--space-4);
   margin: 0;
   padding: var(--space-3) var(--space-6) var(--space-5);
   color: var(--quiet);
   font-size: var(--text-small);
   white-space: nowrap;
+}
+
+.stage-caption .rating-icon {
+  align-self: center;
 }
 
 .stage-rating {
