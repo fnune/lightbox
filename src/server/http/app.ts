@@ -272,6 +272,15 @@ export function createApp({
     context.json(await context.var.library.status()),
   );
 
+  routes.use("/photos/:id/*", async (context, next) => {
+    if (!/^[1-9]\d*$/.test(context.req.param("id") ?? ""))
+      return context.json(
+        { error: "That is not a photo. Reload to refresh." },
+        400,
+      );
+    await next();
+  });
+
   routes.get("/photos", (context) =>
     context.json(context.var.library.photos()),
   );

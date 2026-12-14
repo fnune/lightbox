@@ -76,7 +76,11 @@ function setup(
   };
 }
 
-function rate(id: number, body: unknown, headers: Record<string, string> = {}) {
+function rate(
+  id: number | string,
+  body: unknown,
+  headers: Record<string, string> = {},
+) {
   return new Request(`http://localhost:4747/api/photos/${id}/rating`, {
     method: "PUT",
     headers: { host: "localhost:4747", ...headers },
@@ -96,6 +100,15 @@ describe("the HTTP API", () => {
     const { app, ratings } = setup();
     expect((await app.request(rate(1, { rating: "great" }))).status).toBe(204);
     expect(ratings).toEqual([[1, "great"]]);
+  });
+
+  it("answers a photo address without a number as a bad request", async () => {
+    const { app, ratings } = setup();
+    for (const id of ["abc", "0", "1.5", "-1"]) {
+      const response = await app.request(rate(id, { rating: "yes" }));
+      expect(response.status).toBe(400);
+    }
+    expect(ratings).toEqual([]);
   });
 
   it("rejects ratings it does not know", async () => {
