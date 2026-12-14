@@ -99,12 +99,12 @@ export const copiesSchema = z
       .refine(
         (targets) =>
           new Set(targets.map(({ name }) => name)).size === targets.length,
-        "Give each export its own name",
+        "Give each export its own name.",
       )
       .refine(
         (targets) =>
           new Set(targets.map(({ folder }) => folder)).size === targets.length,
-        "Give each export its own folder",
+        "Give each export its own folder.",
       )
       .default([]),
   })

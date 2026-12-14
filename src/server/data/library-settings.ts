@@ -70,7 +70,10 @@ async function readJson<T>(
       : empty;
     return schema.parse(contents);
   } catch (error) {
-    throw new Error(`Cannot read the settings in ${path}`, { cause: error });
+    throw new Error(
+      `Could not read the settings in ${path}. Check the file or delete it to start over.`,
+      { cause: error },
+    );
   }
 }
 

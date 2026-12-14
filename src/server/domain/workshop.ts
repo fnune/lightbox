@@ -259,7 +259,7 @@ export class Workshop {
 
   private async pause(): Promise<void> {
     do {
-      if (this.stopped) throw new WorkshopStopped("The library was closed");
+      if (this.stopped) throw new WorkshopStopped("The library was closed.");
       await new Promise((resolve) =>
         this.importing
           ? setTimeout(resolve, importCheckInterval)

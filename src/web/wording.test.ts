@@ -177,19 +177,19 @@ describe("what making copies does", () => {
     expect(
       copiesSummary({ mirror: "/media/T7", exports: [full, web] }, home),
     ).toBe(
-      "It is copied to the second disk at /media/T7, and its picks are exported to Full and Web.",
+      "Imports are copied to the second disk at /media/T7, and picks are exported to Full and Web.",
     );
     expect(
       copiesSummary({ exports: [full, web, { ...web, name: "Phone" }] }, home),
-    ).toBe("Its picks are exported to Full, Web and Phone.");
+    ).toBe("Picks are exported to Full, Web and Phone.");
     expect(
       copiesSummary({ mirror: "/home/ana/Backup", exports: [] }, home),
-    ).toBe("It is copied to the second disk at ~/Backup.");
+    ).toBe("Imports are copied to the second disk at ~/Backup.");
   });
 
   it("says when nothing is set up yet", () => {
     expect(copiesSummary({ exports: [] }, home)).toBe(
-      "Nothing is set up in Copies yet.",
+      "Copies are not set up yet.",
     );
   });
 });

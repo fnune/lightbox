@@ -85,7 +85,9 @@ function anthropicModel(model: string, key: Secret): VisionModel {
         ],
       });
       if (response.parsed_output === null) {
-        throw new Error(`${model} gave no answer (${response.stop_reason})`);
+        throw new Error(
+          `${model} gave no answer (${response.stop_reason}). Try again.`,
+        );
       }
       return response.parsed_output;
     },
@@ -156,7 +158,7 @@ function openAiCompatibleModel(
       });
       if (!response.ok) {
         throw new Error(
-          `${model} at ${baseUrl} answered ${response.status}: ${(await response.text()).slice(0, 200)}`,
+          `${model} at ${baseUrl} answered ${response.status}: ${(await response.text()).slice(0, 200)}. Check the model settings.`,
         );
       }
       const { choices } = chatResponseSchema.parse(await response.json());

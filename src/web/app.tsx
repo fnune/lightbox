@@ -9,7 +9,13 @@ import type {
   Rating,
 } from "../shared/api";
 import type { Coordinates } from "../shared/coordinates";
-import { type Action, actionFor, chordOf } from "../shared/keys";
+import {
+  type Action,
+  actionFor,
+  chordOf,
+  keysFor,
+  keysLabel,
+} from "../shared/keys";
 import { timedName } from "../shared/photo-name";
 import {
   flipAcross,
@@ -117,6 +123,7 @@ type Dialog = { kind: "library"; form: LibraryForm };
 
 const repeatDelay = 250;
 const repeatInterval = 90;
+const noticeShown = 4000;
 const repeating = new Set<Action>([
   "next",
   "previous",
@@ -213,8 +220,8 @@ export function App() {
           <img className="welcome-mark" src="/lightbox.svg" alt="" />
           <h1>Lightbox</h1>
           <p className="lede">
-            Copy photos from a camera card, pick the ones worth keeping, and
-            send them where they belong.
+            Import photos from a camera card, pick the keepers, then edit and
+            export them.
           </p>
           <button
             type="button"
@@ -229,20 +236,17 @@ export function App() {
           <ol className="welcome-steps">
             <li>
               <strong>Choose a library folder</strong>
-              <span>
-                Photos are copied into it from the card. Nothing is ever deleted
-                from the card.
-              </span>
+              <span>Imported photos go here. The card is never changed.</span>
             </li>
             <li>
               <strong>Insert a card and import</strong>
               <span>
-                Bursts are grouped, and the sharpest frame of each is suggested.
+                Bursts are grouped and the sharpest frame is suggested.
               </span>
             </li>
             <li>
               <strong>Pick, edit and export</strong>
-              <span>Keys do most of the work. Press ? to see them all.</span>
+              <span>Press ? to see every key.</span>
             </li>
           </ol>
         ) : (
@@ -404,6 +408,7 @@ function Workspace({
     groups: number;
   } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [connection, setConnection] = useState<string | null>(null);
   const knownState = useRef("");
   const closeMenuAnd = (action: () => void) => {
@@ -411,6 +416,12 @@ function Workspace({
     action();
   };
   const wasImporting = useRef(false);
+
+  useEffect(() => {
+    if (notice === null) return;
+    const timer = window.setTimeout(() => setNotice(null), noticeShown);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
 
   const attempt = useCallback(async (action: () => Promise<void>) => {
     try {
@@ -541,7 +552,9 @@ function Workspace({
       void saved.catch((error) => {
         change(photo.id, { rating: photo.rating });
         show(photo.id);
-        setProblem(`${photo.name} was not saved: ${messageOf(error)}`);
+        setProblem(
+          `Could not save the rating of ${photo.name}. ${messageOf(error)}`,
+        );
       });
     },
     [change, move, show],
@@ -602,13 +615,16 @@ function Workspace({
     (photo: PhotoView) =>
       attempt(async () => {
         if (copied === null) {
-          throw new Error("Copy an edit first, with Ctrl+Shift+C.");
+          setNotice(
+            `Copy an edit first, with ${keysLabel(keysFor(keys, "copyEdit"))}.`,
+          );
+          return;
         }
         const photoIds = selection.includes(photo.id) ? selection : [photo.id];
         await saveEdits({ photoIds, automatic: false, changes: copied });
         setPhotos(orderForGrid(await fetchPhotos()));
       }),
-    [attempt, copied, selection],
+    [attempt, copied, keys, selection],
   );
 
   const rateGroup = useCallback(
@@ -631,7 +647,7 @@ function Workspace({
         for (const { photoId } of changes) {
           change(photoId, { rating: before.get(photoId) ?? null });
         }
-        setProblem(`${label} was not saved: ${messageOf(error)}`);
+        setProblem(`Could not save the ratings. ${messageOf(error)}`);
       });
     },
     [change, filter, photos, show],
@@ -741,7 +757,7 @@ function Workspace({
             kind === "jpeg" &&
             (selection.length > 0 ? selection.includes(id) : id === current.id),
         );
-        if (chosen.length === 0) return setProblem(notEditable(current));
+        if (chosen.length === 0) return setNotice(notEditable(current));
         return setExportingOnce(chosen.map(({ id }) => id));
       }
       if (
@@ -759,7 +775,7 @@ function Workspace({
           ] as const
         ).some((editing) => editing === action)
       ) {
-        return setProblem(notEditable(current));
+        return setNotice(notEditable(current));
       }
       if (action === "beforeAfter") return setShowsBefore((shown) => !shown);
       if (action === "raw") {
@@ -886,6 +902,7 @@ function Workspace({
       if (action === null) return;
       event.preventDefault();
       if (event.repeat) return;
+      setNotice(null);
       if (action === "zoomHere" || action === "zoomGroup") {
         zoomKey.current = event.code;
         return setZooming(action === "zoomHere" ? "photo" : "group");
@@ -1120,6 +1137,11 @@ function Workspace({
         {shownProblem && (
           <p className="banner" role="alert">
             {shownProblem}
+          </p>
+        )}
+        {notice && (
+          <p className="banner notice" role="status">
+            {notice}
           </p>
         )}
 
@@ -1428,8 +1450,8 @@ const turns: Partial<Record<Action, Turn>> = {
 
 function notEditable(photo: PhotoView): string {
   return photo.kind === "video"
-    ? "Videos are shown and backed up, but not edited."
-    : "Photos with only a RAW are shown and backed up, but not edited. Shoot RAW and JPEG to edit them here.";
+    ? "Videos cannot be edited."
+    : "Photos without a JPEG cannot be edited.";
 }
 
 function Empty({
@@ -1450,7 +1472,7 @@ function Empty({
   if (photos > 0) {
     return (
       <section className="empty">
-        <h2>Nothing left here</h2>
+        <h2>No photos match</h2>
         <button type="button" onClick={onShowAll}>
           Show all
         </button>
@@ -1477,7 +1499,7 @@ function Empty({
         </button>
       ) : (
         <>
-          <p>Insert a camera card to import its photos.</p>
+          <p>Insert a camera card to import photos.</p>
           <button type="button" onClick={onOpenFiles}>
             Open Files
           </button>

@@ -470,8 +470,8 @@ export function Editor({
           </h2>
           {count > 1 && (
             <p>
-              What you change applies to all of them. What you leave keeps each
-              photo's own value. The sliders show {photo.name}.
+              Changes apply to all of them. Sliders you leave alone keep each
+              photo's value. The sliders show {photo.name}.
             </p>
           )}
         </header>
@@ -544,8 +544,8 @@ export function Editor({
         <section className="editor-panel">
           <h3>Crop</h3>
           <p>
-            Drag on the photo to crop, inside the crop to move it, and its edges
-            or corners to resize it.
+            Drag on the photo to crop. Drag inside the crop to move it, or its
+            edges and corners to resize it.
           </p>
           <div className="buttons">
             {shapes.map((option) => (
@@ -578,7 +578,7 @@ export function Editor({
         <section className="editor-panel">
           <h3>Presets</h3>
           {presets.length === 0 && naming === null && (
-            <p>Save these sliders as a preset to use them on other photos.</p>
+            <p>Save these sliders as a preset to use on other photos.</p>
           )}
           <ul className="presets">
             {presets.map((preset) => (
@@ -633,7 +633,7 @@ export function Editor({
                 }
               />
               <fieldset>
-                <legend>Settings it sets</legend>
+                <legend>Settings to include</legend>
                 {toneFields.map((field) => (
                   <label key={field}>
                     <input
@@ -692,7 +692,9 @@ export function Editor({
         </div>
         {problem && <p role="alert">{problem}</p>}
         {warnsDiscard && (
-          <p role="alert">Press Escape again to discard your changes.</p>
+          <p className="notice" role="status">
+            Press Escape again to discard your changes.
+          </p>
         )}
         <div className="buttons">
           <button type="button" onClick={cancel}>

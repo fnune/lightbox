@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { mkdir, rename } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { promisify } from "node:util";
 import sharp, { type Sharp } from "sharp";
 import { exists } from "./local-files.js";
@@ -85,11 +85,13 @@ async function videoFrame(path: string): Promise<Buffer> {
       if (stdout.length > 0) return stdout;
     } catch (error) {
       if (seek === "0") {
-        throw new Error(`ffmpeg could not read ${path}`, { cause: error });
+        throw new Error(`Could not read the video ${basename(path)}.`, {
+          cause: error,
+        });
       }
     }
   }
-  throw new Error(`${path} has no frames`);
+  throw new Error(`${basename(path)} has no frames.`);
 }
 
 async function developRaw(path: string): Promise<Buffer> {
@@ -101,6 +103,8 @@ async function developRaw(path: string): Promise<Buffer> {
     );
     return stdout;
   } catch (error) {
-    throw new Error(`LibRaw could not develop ${path}`, { cause: error });
+    throw new Error(`Could not open the RAW ${basename(path)}.`, {
+      cause: error,
+    });
   }
 }

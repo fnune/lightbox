@@ -9,7 +9,7 @@ import {
   rm,
   stat,
 } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { pipeline } from "node:stream/promises";
 import type { Files, FoundFile, OnBytes } from "../domain/importer.js";
 
@@ -38,7 +38,9 @@ export const localFiles: Files = {
   async copyVerified(source, target, sha256, onBytes) {
     if (await exists(target)) {
       if ((await hashFile(target)) === sha256) return;
-      throw new Error(`${target} already exists with different contents`);
+      throw new Error(
+        `${target} already exists with different contents. It was not replaced.`,
+      );
     }
     await mkdir(dirname(target), { recursive: true });
     const partial = `${target}.partial`;
@@ -46,7 +48,9 @@ export const localFiles: Files = {
       await pipeline(counted(source, onBytes), createWriteStream(partial));
       await flush(partial);
       if ((await hashFile(partial)) !== sha256) {
-        throw new Error(`The copy of ${source} to ${target} does not match.`);
+        throw new Error(
+          `The copy of ${basename(source)} does not match the original. Import again.`,
+        );
       }
       await rename(partial, target);
     } catch (error) {

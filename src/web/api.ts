@@ -202,11 +202,13 @@ async function send(
     headers: body === undefined ? {} : { "content-type": "application/json" },
     body: body === undefined ? null : JSON.stringify(body),
   }).catch(() => {
-    throw new Error("Lightbox is not running. Start it again to go on.");
+    throw new Error("Lightbox stopped. Open it again to carry on.");
   });
   if (!response.ok) {
     const problem = await response.json().catch(() => null);
-    throw new Error(problem?.error ?? `Lightbox answered ${response.status}`);
+    throw new Error(
+      problem?.error ?? `Something went wrong (${response.status}). Try again.`,
+    );
   }
   return response;
 }

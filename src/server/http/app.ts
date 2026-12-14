@@ -102,7 +102,10 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
 
   app.onError((error, context) => {
     console.error(`${context.req.method} ${context.req.path}`, error);
-    return context.json({ error: error.message }, 500);
+    return context.json(
+      { error: error.message || "Something went wrong. Try again." },
+      500,
+    );
   });
 
   app.use("/api/*", async (context, next) => {
@@ -112,7 +115,7 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
       (origin !== undefined && !isLocal(origin))
     ) {
       return context.json(
-        { error: "Only this computer can use lightbox." },
+        { error: "Only this computer can open Lightbox." },
         403,
       );
     }
@@ -200,7 +203,11 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
     const keys = keyBindingsSchema.safeParse(
       await context.req.json().catch(() => null),
     );
-    if (!keys.success) return context.json({ error: "Unknown keys." }, 400);
+    if (!keys.success)
+      return context.json(
+        { error: "Those keys are not valid. Reload and try again." },
+        400,
+      );
     await libraries.saveKeys(keys.data);
     return context.body(null, 204);
   });
@@ -209,7 +216,8 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
     const request = secretRequestSchema.safeParse(
       await context.req.json().catch(() => null),
     );
-    if (!request.success) return context.json({ error: "No key given." }, 400);
+    if (!request.success)
+      return context.json({ error: "Choose a key first." }, 400);
     await libraries.saveModelKey(request.data.secret);
     return context.body(null, 204);
   });
@@ -241,14 +249,19 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
   routes.get("/photos/:id/original", async (context) => {
     const id = Number(context.req.param("id"));
     const path = await context.var.library.originalPreviewPath(id);
-    if (path === null) return context.json({ error: "No such photo." }, 404);
+    if (path === null)
+      return context.json(
+        { error: "That photo is not in the library. Reload to refresh." },
+        404,
+      );
     return jpeg(await readFile(path));
   });
 
   routes.get("/photos/:id/video", async (context) => {
     const id = Number(context.req.param("id"));
     const path = context.var.library.videoPath(id);
-    if (path === null) return context.json({ error: "No such video." }, 404);
+    if (path === null)
+      return context.json({ error: "That video is not in the library." }, 404);
     return video(path, context.req.header("range"));
   });
 
@@ -256,7 +269,7 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
     const id = Number(context.req.param("id"));
     const path = await context.var.library.rawPreviewPath(id);
     if (path === null)
-      return context.json({ error: "No RAW for this photo." }, 404);
+      return context.json({ error: "This photo has no RAW." }, 404);
     return jpeg(await readFile(path));
   });
 
@@ -266,7 +279,10 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
       context.req.query("size") === "thumbnail" ? "thumbnail" : "full";
     const contents = await context.var.library.editedPreview(id, size);
     if (contents === null)
-      return context.json({ error: "No such photo." }, 404);
+      return context.json(
+        { error: "That photo is not in the library. Reload to refresh." },
+        404,
+      );
     return jpeg(contents);
   });
 
@@ -274,7 +290,10 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
     const id = Number(context.req.param("id"));
     const details = await context.var.library.details(id);
     return details === null
-      ? context.json({ error: "No such photo." }, 404)
+      ? context.json(
+          { error: "That photo is not in the library. Reload to refresh." },
+          404,
+        )
       : context.json(details);
   });
 
@@ -283,7 +302,10 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
       Number(context.req.param("id")),
     );
     return edit === null
-      ? context.json({ error: "No such photo." }, 404)
+      ? context.json(
+          { error: "That photo is not in the library. Reload to refresh." },
+          404,
+        )
       : context.json(edit);
   });
 
@@ -292,7 +314,10 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
       Number(context.req.param("id")),
     );
     return edit === null
-      ? context.json({ error: "No such photo." }, 404)
+      ? context.json(
+          { error: "That photo is not in the library. Reload to refresh." },
+          404,
+        )
       : context.json(edit);
   });
 
@@ -301,7 +326,7 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
       await context.req.json().catch(() => null),
     );
     if (!chat.success) {
-      return context.json({ error: "Write what to change." }, 400);
+      return context.json({ error: "Write what you want changed." }, 400);
     }
     const answer = await context.var.library.discussEdit(
       Number(context.req.param("id")),
@@ -309,13 +334,13 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
     );
     if (answer === "no model") {
       return context.json(
-        { error: "There is no model. Set one up in Model settings." },
+        { error: "No model is set up. Choose one in Model settings." },
         409,
       );
     }
     if (answer === "no photo") {
       return context.json(
-        { error: "Only photos with a JPEG can be edited." },
+        { error: "Photos without a JPEG cannot be edited." },
         404,
       );
     }
@@ -326,13 +351,20 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
     const request = editRequestSchema.safeParse(
       await context.req.json().catch(() => null),
     );
-    if (!request.success) return context.json({ error: "Unknown edit." }, 400);
+    if (!request.success)
+      return context.json(
+        { error: "Could not read that edit. Reload and try again." },
+        400,
+      );
     const edit = await context.var.library.changeEdit(
       Number(context.req.param("id")),
       request.data,
     );
     return edit === null
-      ? context.json({ error: "No such photo." }, 404)
+      ? context.json(
+          { error: "That photo is not in the library. Reload to refresh." },
+          404,
+        )
       : context.json(edit);
   });
 
@@ -341,11 +373,17 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
       await context.req.json().catch(() => null),
     );
     if (!request.success)
-      return context.json({ error: "Unknown rating." }, 400);
+      return context.json(
+        { error: "Could not read that rating. Reload and try again." },
+        400,
+      );
     const id = Number(context.req.param("id"));
     return (await context.var.library.rate(id, request.data.rating))
       ? context.body(null, 204)
-      : context.json({ error: "No such photo." }, 404);
+      : context.json(
+          { error: "That photo is not in the library. Reload to refresh." },
+          404,
+        );
   });
 
   routes.put("/edits", async (context) => {
@@ -364,7 +402,10 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
       await context.req.json().catch(() => null),
     );
     if (!request.success) {
-      return context.json({ error: "Unknown ratings." }, 400);
+      return context.json(
+        { error: "Could not read those ratings. Reload and try again." },
+        400,
+      );
     }
     await context.var.library.rateMany(request.data);
     return context.body(null, 204);
@@ -375,7 +416,10 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
       await context.req.json().catch(() => null),
     );
     if (!request.success) {
-      return context.json({ error: "Unknown location." }, 400);
+      return context.json(
+        { error: "Could not read that location. Reload and try again." },
+        400,
+      );
     }
     await context.var.library.setLocations(request.data);
     return context.body(null, 204);
@@ -395,28 +439,39 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
     const request = cardRequestSchema.safeParse(
       await context.req.json().catch(() => null),
     );
-    if (!request.success) return context.json({ error: "No card given." }, 400);
+    if (!request.success)
+      return context.json({ error: "Choose a card to import." }, 400);
     const result = await context.var.library.startImport(request.data.card);
     if (result === "started") return context.body(null, 202);
     return result === "busy"
       ? context.json({ error: "An import is already running." }, 409)
-      : context.json({ error: "That card is no longer connected." }, 404);
+      : context.json(
+          { error: "That card is not connected any more. Insert it again." },
+          404,
+        );
   });
 
   routes.post("/cards/open", async (context) => {
     const request = cardRequestSchema.safeParse(
       await context.req.json().catch(() => null),
     );
-    if (!request.success) return context.json({ error: "No card given." }, 400);
+    if (!request.success)
+      return context.json({ error: "Choose a card to import." }, 400);
     return (await context.var.library.openCard(request.data.card))
       ? context.body(null, 204)
-      : context.json({ error: "That card is no longer connected." }, 404);
+      : context.json(
+          { error: "That card is not connected any more. Insert it again." },
+          404,
+        );
   });
 
   routes.post("/export", (context) =>
     context.var.library.startExporting()
       ? context.body(null, 202)
-      : context.json({ error: "This library has no exports to make." }, 409),
+      : context.json(
+          { error: "This library has no exports set up. Add one in Copies." },
+          409,
+        ),
   );
 
   routes.post("/export-once", async (context) => {
@@ -435,7 +490,7 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
     }
     if (started === "nothing to export") {
       return context.json(
-        { error: "Only photos with a JPEG can be exported." },
+        { error: "Photos without a JPEG cannot be exported." },
         409,
       );
     }
@@ -445,20 +500,20 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
   routes.post("/export-once/open", (context) =>
     context.var.library.openOneOffExport()
       ? context.body(null, 204)
-      : context.json({ error: "Nothing was exported yet." }, 404),
+      : context.json({ error: "Nothing has been exported yet." }, 404),
   );
 
   routes.post("/exports/:name/open", (context) =>
     context.var.library.openExport(context.req.param("name"))
       ? context.body(null, 204)
-      : context.json({ error: "There is no such export." }, 404),
+      : context.json({ error: "That export does not exist." }, 404),
   );
 
   routes.post("/refine", (context) =>
     context.var.library.startRefining()
       ? context.body(null, 202)
       : context.json(
-          { error: "There is no model. Set one up in Model settings." },
+          { error: "No model is set up. Choose one in Model settings." },
           409,
         ),
   );
@@ -468,19 +523,22 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
       await context.req.json().catch(() => null),
     );
     if (!request.success) {
-      return context.json({ error: "Say how many groups to ask about." }, 400);
+      return context.json(
+        { error: "Choose how many groups to ask about." },
+        400,
+      );
     }
     const result = context.var.library.startAsking(request.data.confirmed);
     if (result === "started") return context.body(null, 202);
     return result === "confirm"
       ? context.json(
           {
-            error: "The number of groups to ask about changed. Confirm again.",
+            error: "The number of groups changed. Check it and ask again.",
           },
           409,
         )
       : context.json(
-          { error: "There is no model. Set one up in Model settings." },
+          { error: "No model is set up. Choose one in Model settings." },
           409,
         );
   });

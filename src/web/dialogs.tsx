@@ -168,11 +168,10 @@ export function AskDialog({
     >
       <p>
         {groups === 1
-          ? "One group hard to tell apart goes"
-          : `${groups} groups hard to tell apart go`}{" "}
-        to {model}, one picture of its frames and their measurements per group.
-        For each it names the frame to put first and why. That is the AI pick:
-        it never rates a photo. The provider bills each request.
+          ? "One group of near-identical frames goes"
+          : `${groups} groups of near-identical frames go`}{" "}
+        to {model}. For each it names the best frame and why. It never rates a
+        photo. The provider bills each request.
       </p>
       <div className="actions">
         <button type="button" onClick={onClose}>
@@ -228,7 +227,7 @@ export function ExportOnceDialog({
       >
         <span className="row">
           <output className={choice.folder ? "mono" : undefined}>
-            {choice.folder || "No folder"}
+            {choice.folder || "No folder chosen"}
           </output>
           <button type="button" onClick={() => void choose()}>
             Choose…
@@ -266,9 +265,9 @@ export function ExportOnceDialog({
           </label>
         </span>
         <small>
-          Each photo is rendered with its edit and named by capture time. Files
-          already in the folder are left as they are, and Lightbox keeps no
-          track of what it wrote here.
+          Photos are exported with their edits and named by capture time. Files
+          already in the folder are not replaced, and Lightbox does not keep
+          track of this export.
         </small>
         <div className="actions">
           <button type="button" onClick={onClose}>
@@ -300,10 +299,10 @@ export function RefineDialog({
       onClose={onClose}
     >
       <p>
-        {photos === 1 ? "One kept photo" : `${photos} kept photos`} still on the
-        automatic edit go to {model}, one smaller copy each. For each it
-        suggests new values, which become the photo's edit and can be undone.
-        The provider bills each request.
+        {photos === 1 ? "One picked photo" : `${photos} picked photos`} with
+        only the automatic edit {photos === 1 ? "goes" : "go"} to {model}. It
+        suggests an edit for each, which you can undo. The provider bills each
+        request.
       </p>
       <div className="actions">
         <button type="button" onClick={onClose}>
@@ -332,9 +331,9 @@ export function RemoveExportsDialog({
       onClose={onClose}
     >
       <p>
-        These photos are no longer picked, so their exported files go. Folders
-        that sync, such as Syncthing or an rclone remote, then remove them
-        everywhere. Files changed outside Lightbox stay.
+        These photos are no longer picked, so their exported files are deleted.
+        Synced folders, such as Syncthing or rclone, then delete them
+        everywhere. Files changed outside Lightbox are kept.
       </p>
       <div className="actions">
         <button type="button" onClick={onClose}>

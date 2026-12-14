@@ -220,7 +220,7 @@ function LocationGroupCard({
           )}
           {pasted.kind === "nothing" && text.trim() !== "" && (
             <p className="quiet location-hint" role="status">
-              Lightbox could not read a place from that.
+              Could not read a place from that.
             </p>
           )}
           {pasted.kind === "short link" && (

@@ -94,7 +94,7 @@ test("asks before Escape discards changes", async ({ page, lightbox }) => {
   await page.keyboard.press("d");
   await nudge(page, "Warmth", 5);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("alert")).toContainText(
+  await expect(page.locator("p.notice")).toContainText(
     "Press Escape again to discard your changes.",
   );
   await expect(page.locator(".editor")).toBeVisible();

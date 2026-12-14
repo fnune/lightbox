@@ -175,7 +175,7 @@ export async function exportAll(
     throw new Error(
       problems.length === 1
         ? problems[0]
-        : `${problems.length} problems. ${problems[0]}`,
+        : `${problems.length} problems. The first: ${problems[0]}`,
     );
   }
 }
@@ -202,7 +202,7 @@ async function exportPhoto(
     expected: previous?.fileName === fileName ? previous.sha256 : null,
   });
   if ("conflict" in written) {
-    return `${fileName} was changed outside Lightbox, so it was left as it is. Move it away to export it again.`;
+    return `${fileName} was changed outside Lightbox, so it was not replaced. Move it away to export it again.`;
   }
   if (previous !== null && previous.fileName !== fileName) {
     await removeExport(target, previous, { records, files });
@@ -226,7 +226,7 @@ async function removeExport(
   records.forgetExport(target.name, record.photoId);
   if (current === null) return null;
   if (current !== record.sha256) {
-    return `${record.fileName} was changed outside Lightbox, so it was kept.`;
+    return `${record.fileName} was changed outside Lightbox, so it was not removed.`;
   }
   await files.remove(path);
   return null;
@@ -245,7 +245,7 @@ export async function exportOnce(
   report: Report,
 ): Promise<void> {
   if (!(await files.exists(request.folder))) {
-    throw new Error(`${request.folder} is not there.`);
+    throw new Error(`${request.folder} is not there. Choose another folder.`);
   }
   const total = request.photos.length;
   const kept: string[] = [];
@@ -279,8 +279,8 @@ export async function exportOnce(
       ? []
       : [
           kept.length === 1
-            ? `${kept[0]} was already in the folder, so it was left as it is.`
-            : `${kept.length} files were already in the folder, so they were left as they are.`,
+            ? `${kept[0]} is already in the folder, so it was not replaced.`
+            : `${kept.length} files are already in the folder, so they were not replaced.`,
         ]),
   ];
   if (problems.length > 0) throw new Error(problems.join(" "));

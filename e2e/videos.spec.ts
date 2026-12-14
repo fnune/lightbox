@@ -23,8 +23,6 @@ test("shows a video with a tag, plays it, and declines to edit it", async ({
     .toBeGreaterThan(0);
 
   await page.keyboard.press("d");
-  await expect(page.getByRole("alert")).toHaveText(
-    "Videos are shown and backed up, but not edited.",
-  );
+  await expect(page.getByRole("status")).toHaveText("Videos cannot be edited.");
   await expect(page.locator(".editor")).toHaveCount(0);
 });

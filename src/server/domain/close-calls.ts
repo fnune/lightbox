@@ -37,7 +37,9 @@ export async function askAboutCloseCalls(
       const { frame, reason } = await judge.choose(members);
       const chosen = members[frame - 1];
       if (!chosen) {
-        throw new Error(`it chose frame ${frame} of ${members.length}`);
+        throw new Error(
+          `The model named frame ${frame}, but the group has ${members.length} frames.`,
+        );
       }
       save(key, { photoId: chosen.photoId, reason, model: judge.model });
     } catch (error) {
@@ -47,7 +49,7 @@ export async function askAboutCloseCalls(
   report(groups.length, groups.length);
   if (failures.length > 0) {
     throw new Error(
-      `${judge.model} did not answer for ${failures.length} of ${groups.length} groups: ${failures[0]}`,
+      `${judge.model} could not pick in ${failures.length} of ${groups.length} groups. ${failures[0]}`,
     );
   }
 }

@@ -298,8 +298,9 @@ function formatTime(takenAt: string): string {
 }
 
 function EditState({ photo }: { photo: PhotoView }) {
-  if (photo.kind !== "jpeg")
-    return <span className="quiet">Not editable without a JPEG</span>;
+  if (photo.kind === "video")
+    return <span className="quiet">Videos cannot be edited</span>;
+  if (photo.kind !== "jpeg") return <span className="quiet">Needs a JPEG</span>;
   const label = editLabel(photo.editSource);
   if (!label) return <span className="quiet">None</span>;
   const isOff = photo.editSource === "original";
@@ -343,7 +344,7 @@ export function Measures({
             {pick === null ? (
               "None yet"
             ) : pick.photo.id === photo.id ? (
-              "This one"
+              "This photo"
             ) : (
               <span className="mono">{pick.photo.name}</span>
             )}
@@ -365,7 +366,9 @@ export function Measures({
         </>
       )}
       <dt>Shake</dt>
-      <dd>{comparison.shaken ? <Issue kind="shake">Shaken</Issue> : "None"}</dd>
+      <dd>
+        {comparison.shaken ? <Issue kind="shake">Camera shake</Issue> : "None"}
+      </dd>
       {comparison.noise !== null && (
         <>
           <dt>Noise</dt>

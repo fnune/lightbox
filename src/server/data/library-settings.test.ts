@@ -49,7 +49,7 @@ describe("the app's settings file", () => {
       }),
     );
     await expect(readSystemSettings(path)).rejects.toThrow(
-      "Cannot read the settings",
+      "Could not read the settings",
     );
   });
 
@@ -68,7 +68,7 @@ describe("the app's settings file", () => {
       }),
     );
     await expect(readSystemSettings(path)).rejects.toThrow(
-      "Cannot read the settings",
+      "Could not read the settings",
     );
   });
 });

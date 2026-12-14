@@ -15,11 +15,14 @@ export function secretFrom([program, ...parameters]: [
     try {
       const { stdout } = await run(program, parameters);
       const value = stdout.trim();
-      if (value === "") throw new Error("it printed nothing");
+      if (value === "") throw new Error("The command printed nothing.");
       known = value;
       return value;
     } catch (error) {
-      throw new Error(`Could not get a key from ${program}`, { cause: error });
+      throw new Error(
+        `Could not get a key from ${program}. Check the command in the Model settings.`,
+        { cause: error },
+      );
     }
   };
 }

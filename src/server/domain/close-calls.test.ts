@@ -67,7 +67,7 @@ describe("askAboutCloseCalls", () => {
         () => {},
       ),
     ).rejects.toThrow(
-      "did not answer for 1 of 2 groups: it chose frame 5 of 2",
+      "could not pick in 1 of 2 groups. The model named frame 5, but the group has 2 frames.",
     );
     expect(saved).toEqual([
       ["1,2", { photoId: 2, reason: "Eyes open", model: "claude-haiku-5-5" }],

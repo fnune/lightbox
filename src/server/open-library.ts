@@ -72,7 +72,7 @@ export async function openLibrary(
 
   async function requiredPreview(photoId: number): Promise<string> {
     const path = await previewPath(photoId);
-    if (path === null) throw new Error(`Photo ${photoId} has no JPEG.`);
+    if (path === null) throw new Error("This photo has no JPEG.");
     return path;
   }
 
@@ -82,14 +82,14 @@ export async function openLibrary(
     async (photoId) => samplePixels(await requiredPreview(photoId)),
     async (photoId) => {
       const path = library.jpegPath(photoId);
-      if (path === null) throw new Error(`Photo ${photoId} has no JPEG.`);
+      if (path === null) throw new Error("This photo has no JPEG.");
       return orientedSizeOf(join(libraryRoot, path));
     },
   );
 
   async function editFor(photoId: number): Promise<Edit> {
     const current = await edits.current(photoId);
-    if (current === null) throw new Error(`There is no photo ${photoId}`);
+    if (current === null) throw new Error("That photo is not in the library.");
     return current.edit;
   }
 
@@ -224,7 +224,7 @@ export async function openLibrary(
           (photoId) => library.jpegPath(photoId) !== null,
         );
         if (editable.length === 0) {
-          throw new Error("Only photos with a JPEG can be edited.");
+          throw new Error("Photos without a JPEG cannot be edited.");
         }
         await history.track(
           editLabelOf(editable.length, changes, turn),

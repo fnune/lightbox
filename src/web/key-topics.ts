@@ -29,7 +29,7 @@ export const keyTopics: KeyTopic[] = [
   },
   {
     title: "Group",
-    note: "These act on the group, measured against this frame, and only rate frames not yet rated.",
+    note: "These act on the whole group and only rate frames that are not rated yet.",
     andNextLabel: "Then next group",
     rows: [
       { action: "pickOnly", andNext: "pickOnlyNext" },
@@ -53,7 +53,7 @@ export const keyTopics: KeyTopic[] = [
   },
   {
     title: "Views",
-    note: "Pressed again, a view key returns to the view before. Go deeper goes from the grid to compare, when the photo has a group, and to the photo.",
+    note: "Pressed again, a view key goes back to the previous view. Open goes from the grid to Compare when the photo is in a group, otherwise to the photo.",
     rows: one(
       "grid",
       "compare",
@@ -69,7 +69,7 @@ export const keyTopics: KeyTopic[] = [
   },
   {
     title: "Looking",
-    note: "Before only changes what you see. Turning the edit off is saved, and exports use it.",
+    note: "Before is only a preview. Turning the edit off is saved and applies to exports.",
     rows: one(
       "beforeAfter",
       "raw",
@@ -85,7 +85,7 @@ export const keyTopics: KeyTopic[] = [
   },
   {
     title: "Editing",
-    note: "In the editor, Enter saves and Escape cancels. Rotating and flipping also work in the grid and the photo view. Pasting sets the tone and leaves crop, straightening, rotation and flip.",
+    note: "In the editor, Enter saves and Escape cancels. Rotate and flip also work in the grid and photo view. Pasting an edit copies the tone only, not crop, straightening, rotation or flip.",
     rows: one(
       "edit",
       "rotateLeft",
@@ -103,7 +103,7 @@ export const keyTopics: KeyTopic[] = [
   },
   {
     title: "Location",
-    note: "In the Info panel, this sets the place shown for photos without a location.",
+    note: "In the Info panel, this applies the suggested place to photos without a location.",
     rows: one("usePlace"),
   },
   { title: "History", rows: one("undo", "redo") },

@@ -65,7 +65,7 @@ export async function pickFolder(start: string | null): Promise<string | null> {
     });
     return chosenFolder(response.body);
   } catch (error) {
-    throw new Error("The folder dialog of the desktop failed.", {
+    throw new Error("The folder dialog did not open.", {
       cause: error,
     });
   } finally {
@@ -76,7 +76,7 @@ export async function pickFolder(start: string | null): Promise<string | null> {
 export function chosenFolder(body: DbusValue[]): string | null {
   const [code, results] = body as [number, [string, Variant][]];
   if (code === cancelled) return null;
-  if (code !== 0) throw new Error(`The desktop answered ${code}`);
+  if (code !== 0) throw new Error(`The folder dialog failed (${code}).`);
   const uris = results.find(([key]) => key === "uris")?.[1].value;
   const first = Array.isArray(uris) ? uris[0] : undefined;
   return typeof first === "string"

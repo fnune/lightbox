@@ -62,7 +62,8 @@ export function folderExport(libraryRoot: string): ExportFiles {
       try {
         await render(join(libraryRoot, request.jpegPath), request, partial);
         const written = await sha256(partial);
-        if (written === null) throw new Error("The render was not written.");
+        if (written === null)
+          throw new Error("Could not write the exported photo.");
         if (written !== current) await rename(partial, request.path);
         return { sha256: written };
       } finally {

@@ -201,7 +201,7 @@ function Section({
           <span role={problem ? "alert" : "status"}>
             {problem ??
               (warning
-                ? "Save or discard these changes first."
+                ? "Save or discard your changes first."
                 : "Unsaved changes")}
           </span>
           <button type="button" onClick={onDiscard}>
@@ -272,7 +272,7 @@ function LibrarySection({
   return (
     <Section
       title={library.name}
-      lede="The folder this library keeps its photos in, and whether it is copied."
+      lede="The folder for this library's photos, and whether to copy them."
       changed={draft.isChanged}
       warning={warning}
       onDiscard={draft.discard}
@@ -355,7 +355,7 @@ function CopiesSection({
   return (
     <Section
       title="Copies"
-      lede="Every library that makes copies uses these. Turn that off for one library in its own settings."
+      lede="These apply to every library that makes copies. Turn copies off for one library in its settings."
       changed={draft.isChanged}
       warning={warning}
       onDiscard={draft.discard}
@@ -376,7 +376,7 @@ function CopiesSection({
       <div className="settings-group">
         <h3>Second disk</h3>
         <p className="quiet">
-          Every imported file is copied here as well, in a folder per library.
+          Imported files are also copied here, in one folder per library.
         </p>
         <div className="card">
           <FolderRow
@@ -399,10 +399,9 @@ function CopiesSection({
       <div className="settings-group">
         <h3>Exports</h3>
         <p className="quiet">
-          Picks are rendered with their edits into a folder per library inside
-          each export, named by capture time. Export in Files keeps them up to
-          date. Point one at a folder Syncthing or rclone keeps in step to send
-          them on.
+          Each export gets your picks with their edits, named by capture time,
+          in one folder per library. Press Export in Files to update them. To
+          send them elsewhere, choose a folder that Syncthing or rclone syncs.
         </p>
         <div className="export-cards">
           {copies.exports.map((target, index) => (
@@ -488,17 +487,17 @@ const providers: { type: ProviderType; name: string; about: string }[] = [
   {
     type: "none",
     name: "None",
-    about: "Lightbox picks and edits on its own.",
+    about: "Automatic picks and edits only.",
   },
   {
     type: "anthropic",
     name: "Anthropic",
-    about: "Claude, hosted by Anthropic, with your key.",
+    about: "Claude, using your API key.",
   },
   {
     type: "openai-compatible",
     name: "OpenAI-compatible",
-    about: "A model on this computer, such as Ollama, or a hosted one.",
+    about: "A local model such as Ollama, or a hosted one.",
   },
 ];
 
@@ -554,7 +553,7 @@ function ModelSection({ libraries, onChanged, warning, reload }: SectionProps) {
   return (
     <Section
       title="Model"
-      lede="A model can choose between frames that are hard to tell apart, and talk an edit over with you. Every library uses this one, and it is asked only when you start it."
+      lede="A model can choose between near-identical frames and suggest edits in a chat. Every library uses it, and only when you ask."
       changed={draft.isChanged}
       warning={warning}
       onDiscard={draft.discard}
@@ -605,7 +604,7 @@ function ModelSection({ libraries, onChanged, warning, reload }: SectionProps) {
             />
           </label>
           <label>
-            <span>Key, kept in the desktop keyring</span>
+            <span>API key, stored in the desktop keyring</span>
             <span className="row">
               <input
                 type="password"
@@ -617,7 +616,7 @@ function ModelSection({ libraries, onChanged, warning, reload }: SectionProps) {
                 }
                 placeholder={
                   forgotten
-                    ? "Forgotten on save"
+                    ? "Will be removed on save"
                     : libraries.modelKeyStored
                       ? "Stored"
                       : "Paste the key"
@@ -629,7 +628,7 @@ function ModelSection({ libraries, onChanged, warning, reload }: SectionProps) {
                   aria-pressed={forgotten}
                   onClick={() => set({ key: forgotten ? undefined : null })}
                 >
-                  Forget
+                  Remove
                 </button>
               )}
             </span>
@@ -637,7 +636,8 @@ function ModelSection({ libraries, onChanged, warning, reload }: SectionProps) {
           <label>
             <span>
               Or a command that prints the key
-              {form.type === "openai-compatible" && ", if it needs one"}
+              {form.type === "openai-compatible" &&
+                " (optional for local models)"}
             </span>
             <input
               className="mono"
@@ -747,13 +747,13 @@ function KeysSection({ libraries, onChanged, warning, reload }: SectionProps) {
   return (
     <Section
       title="Keys"
-      lede="Click a key to change it, then press the new one. Escape keeps the old key. Press ? anywhere to come back here."
+      lede="Click a key, then press the new one. Escape keeps the old key. Press ? anywhere to open this page."
       changed={draft.isChanged}
       warning={warning}
       onDiscard={draft.discard}
       onSave={async () => {
         if (clashing.size > 0) {
-          throw new Error("Two actions share a key. Give one of them another.");
+          throw new Error("Two actions share a key. Change one of them.");
         }
         await saveKeys(bindings);
         await reload();
@@ -761,7 +761,7 @@ function KeysSection({ libraries, onChanged, warning, reload }: SectionProps) {
     >
       <div className="keys-toolbar">
         {clashing.size > 0 && (
-          <p role="alert">Two actions share a key. Give one of them another.</p>
+          <p role="alert">Two actions share a key. Change one of them.</p>
         )}
         <button
           type="button"
@@ -769,7 +769,7 @@ function KeysSection({ libraries, onChanged, warning, reload }: SectionProps) {
           disabled={Object.keys(bindings).length === 0}
           onClick={() => draft.set({})}
         >
-          Restore every default
+          Restore all defaults
         </button>
       </div>
       <div className="key-topics">

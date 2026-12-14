@@ -257,7 +257,7 @@ describe("exporting a selection once", () => {
     await expect(
       exportOnce(once([photo(1), photo(2)]), dependencies, report),
     ).rejects.toThrow(
-      "2026-12-12_14-03-01_DSCF0001.jpg was already in the folder, so it was left as it is.",
+      "2026-12-12_14-03-01_DSCF0001.jpg is already in the folder, so it was not replaced.",
     );
     expect(
       files.contents.get("/exports/2026-12-12_14-03-01_DSCF0001.jpg"),

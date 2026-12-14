@@ -121,7 +121,7 @@ export async function loadFaceDetector(
   try {
     session = await ort.InferenceSession.create(modelPath);
   } catch (error) {
-    throw new Error(`Cannot load the face model at ${modelPath}`, {
+    throw new Error(`Could not load the face model at ${modelPath}.`, {
       cause: error,
     });
   }

@@ -171,13 +171,13 @@ export function copiesSummary(copies: Copies, home: string): string {
       : `exported to ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`}`;
   if (copies.mirror === undefined) {
     return exports === null
-      ? "Nothing is set up in Copies yet."
-      : `Its picks are ${exports}.`;
+      ? "Copies are not set up yet."
+      : `Picks are ${exports}.`;
   }
-  const mirror = `It is copied to the second disk at ${homePath(copies.mirror, home)}`;
+  const mirror = `Imports are copied to the second disk at ${homePath(copies.mirror, home)}`;
   return exports === null
     ? `${mirror}.`
-    : `${mirror}, and its picks are ${exports}.`;
+    : `${mirror}, and picks are ${exports}.`;
 }
 
 export const exportSizes = [

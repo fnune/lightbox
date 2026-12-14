@@ -75,7 +75,7 @@ export function EditChatPanel({
       </form>
       {problem && <p role="alert">{problem}</p>}
       <small>
-        Its changes move the sliders but are not saved: B shows the photo
+        The model moves the sliders but nothing is saved yet. B shows the photo
         before, Enter keeps the edit and Esc drops it.
         {model.isLocal ? "" : " The provider bills each message."}
       </small>

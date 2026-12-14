@@ -80,7 +80,7 @@ export function Compare({
           hidden={!(showsCloseUps && hasSpots)}
           onClick={backToFaces}
         >
-          Back to faces <Shortcut action="zoomReset" />
+          Zoom to faces <Shortcut action="zoomReset" />
         </button>
         <button
           type="button"
@@ -169,8 +169,8 @@ export function Compare({
                         </Issue>
                       )}
                       {comparison?.shaken && (
-                        <Issue kind="shake" title="Shaken">
-                          Shaken
+                        <Issue kind="shake" title="Camera shake">
+                          Camera shake
                         </Issue>
                       )}
                       {comparison && comparison.blown > 0.02 && (

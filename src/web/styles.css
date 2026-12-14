@@ -793,6 +793,16 @@ aside p {
   border-radius: var(--radius);
   background: color-mix(in srgb, var(--alert) 12%, var(--surface));
   box-shadow: var(--shadow-banner);
+
+  &.notice {
+    border-color: var(--line);
+    background: var(--raised);
+    color: var(--text);
+  }
+}
+
+.notice {
+  margin: 0;
 }
 
 .body {

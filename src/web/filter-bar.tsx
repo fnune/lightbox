@@ -35,7 +35,7 @@ export function FilterBar({ photos, chosen, onChange }: FilterBarProps) {
         />
       ))}
       {varied.length === 0 && (
-        <span className="quiet">These photos share every value.</span>
+        <span className="quiet">These photos have nothing to filter by.</span>
       )}
       <button
         type="button"

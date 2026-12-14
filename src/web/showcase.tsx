@@ -663,8 +663,8 @@ export function Showcase() {
           A zoom into one group: the same box and caption as in the grid, its
           frames side by side as large as the screen allows, each with its
           largest face enlarged in the corner. Under each frame: its rating and
-          how it measures against the others. Shaken and blown highlights show
-          only when they matter.
+          how it measures against the others. Camera shake and blown highlights
+          show only when they matter.
         </p>
         <Example
           title="A burst: the pick first, then a blurred frame, then a shaken one that was rejected"

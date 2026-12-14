@@ -139,8 +139,8 @@ export function Activity({
         <TaskSection
           title="AI edits"
           task={refining}
-          idle="Every kept photo has its own edit"
-          waiting={`${plural(refining.waiting, "kept photo")} on the automatic edit`}
+          idle="Every picked photo has its own edit."
+          waiting={`${plural(refining.waiting, "picked photo")} with only the automatic edit`}
           action={
             refining.waiting > 0 && !refining.isRunning ? (
               <button type="button" onClick={onRefine}>
@@ -242,7 +242,8 @@ function ImportSection({ progress }: { progress: ImportProgress }) {
           <h3>Import</h3>
         </header>
         <p role="alert">
-          Stopped: {progress.error}. Import again to continue where it stopped
+          Import stopped: {progress.error}. Import again to carry on from where
+          it stopped.
         </p>
       </section>
     );
@@ -265,7 +266,7 @@ function ImportSection({ progress }: { progress: ImportProgress }) {
       <p className="quiet">
         {speed
           ? `${size(speed.bytesPerSecond)}/s, ${duration(speed.secondsLeft)} left`
-          : "Measuring speed"}
+          : "Estimating time left"}
       </p>
     </section>
   );

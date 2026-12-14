@@ -172,7 +172,7 @@ export class Libraries<S extends Session> {
     if (open?.settings !== fingerprint) {
       if (open?.session.isBusy()) {
         throw new LibraryBusy(
-          `${settings.name} is still copying files. Change its settings when it is done`,
+          `${settings.name} is still copying files. Change its settings when it finishes.`,
         );
       }
       open?.session.stop();

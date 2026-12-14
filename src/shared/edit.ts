@@ -14,7 +14,7 @@ export const cropSchema = z
   })
   .refine(
     ({ x, y, width, height }) => x + width <= 1.0001 && y + height <= 1.0001,
-    "The crop reaches outside the photo",
+    "The crop goes outside the photo.",
   );
 export type Crop = z.infer<typeof cropSchema>;
 
