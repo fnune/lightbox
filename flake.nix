@@ -81,6 +81,11 @@
             PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
             PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
             LIGHTBOX_NODE = pkgs.lib.getExe pkgs.nodejs_26;
+            shellHook = ''
+              if [ -n "''${CI:-}" ]; then
+                export FONTCONFIG_FILE=${pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; }}
+              fi
+            '';
           };
         }
       );
