@@ -370,7 +370,7 @@ export class SessionBus {
     const socket = await openSocket(sessionBusPath());
     await authenticate(socket);
     const bus = new SessionBus(socket);
-    socket.on("data", (chunk) => bus.receive(chunk));
+    socket.on("data", (chunk) => bus.receive(Buffer.from(chunk)));
     socket.on("error", (error) => bus.failAll(error));
     socket.on("close", () => bus.failAll(new Error("The session bus closed.")));
     const [name] = await bus.call({

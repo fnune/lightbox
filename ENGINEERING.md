@@ -2,7 +2,7 @@
 
 ## Stack
 
-- TypeScript on Node 22 or later: the server and the browser share types, and `node:sqlite` needs no dependency. The window runs the server on the Node its package names in `LIGHTBOX_NODE`, never one from PATH, and not on the Node inside Electron, where sharp crashes.
+- TypeScript on Node 26, the current LTS: the server and the browser share types, and `node:sqlite` needs no dependency. The window runs the server on the Node its package names in `LIGHTBOX_NODE`, never one from PATH, and not on the Node inside Electron, where sharp crashes.
 - Hono for HTTP, React and Vite for the browser, sharp for images, the `exiftool` binary for metadata.
 - pnpm, Biome, Vitest. Biome comes from nixpkgs, since the npm binary does not run on NixOS.
 - Runs on a laptop, installed as a Nix package.

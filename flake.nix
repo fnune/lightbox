@@ -32,7 +32,7 @@
         {
           default = pkgs.mkShell {
             packages = with pkgs; [
-              nodejs_22
+              nodejs_26
               electron
               pnpm
               biome
@@ -47,7 +47,7 @@
             ];
             PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
             PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
-            LIGHTBOX_NODE = pkgs.lib.getExe pkgs.nodejs_22;
+            LIGHTBOX_NODE = pkgs.lib.getExe pkgs.nodejs_26;
           };
         }
       );

@@ -1,7 +1,7 @@
 {
   lib,
   stdenv,
-  nodejs_22,
+  nodejs_26,
   pnpm,
   fetchPnpmDeps,
   pnpmConfigHook,
@@ -38,11 +38,11 @@ stdenv.mkDerivation (finalAttrs: {
   pnpmDeps = fetchPnpmDeps {
     inherit (finalAttrs) pname version src;
     fetcherVersion = 5;
-    hash = "sha256-tGNTq7JZ9BUpVhth1pXQxSlS/86ScPBfRyPKGvtooSI=";
+    hash = "sha256-tc50OELHL/u4UF6ovByQETZQijkvfR6qR4ggGFgDoyA=";
   };
 
   nativeBuildInputs = [
-    nodejs_22
+    nodejs_26
     pnpm
     pnpmConfigHook
     makeWrapper
@@ -78,7 +78,7 @@ stdenv.mkDerivation (finalAttrs: {
     rm -rf node_modules
     pnpm install --prod --offline --frozen-lockfile --ignore-scripts
     cp -r package.json dist node_modules $app/
-    makeWrapper ${lib.getExe nodejs_22} $out/bin/lightbox \
+    makeWrapper ${lib.getExe nodejs_26} $out/bin/lightbox \
       --prefix PATH : ${
         lib.makeBinPath [
           exiftool
@@ -89,7 +89,7 @@ stdenv.mkDerivation (finalAttrs: {
       --add-flags --disable-warning=ExperimentalWarning \
       --add-flags $app/dist/server/server/main.js
     makeWrapper ${lib.getExe electron} $out/bin/lightbox-desktop \
-      --set LIGHTBOX_NODE ${lib.getExe nodejs_22} \
+      --set LIGHTBOX_NODE ${lib.getExe nodejs_26} \
       --prefix PATH : ${
         lib.makeBinPath [
           exiftool
