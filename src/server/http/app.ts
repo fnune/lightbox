@@ -30,6 +30,7 @@ import {
   type PhotoView,
   type Preset,
   type Provider,
+  pickFolderRequestSchema,
   presetSchema,
   providerSchema,
   type Rating,
@@ -167,8 +168,10 @@ export function createApp({
   });
 
   app.post("/api/folders/pick", async (context) => {
-    const body = await context.req.json().catch(() => ({}));
-    const start = typeof body?.start === "string" ? body.start : null;
+    const body = pickFolderRequestSchema.safeParse(
+      await context.req.json().catch(() => null),
+    );
+    const start = body.success ? (body.data.start ?? null) : null;
     return context.json({ folder: await libraries.pickFolder(start) });
   });
 

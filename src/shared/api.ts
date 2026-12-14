@@ -142,6 +142,10 @@ export const openLibraryRequestSchema = z.object({
 });
 export type OpenLibraryRequest = z.infer<typeof openLibraryRequestSchema>;
 
+export const pickFolderRequestSchema = z.object({
+  start: z.string().optional(),
+});
+
 export interface LibrarySummary {
   folder: string;
   name: string;
