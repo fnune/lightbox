@@ -1,4 +1,4 @@
-import type { PhotoKind } from "../shared/api";
+import type { Copies, PhotoKind } from "../shared/api";
 import type { EditSource } from "../shared/edit";
 import { hasSoftFace } from "../shared/suggestions";
 import type { GroupPick, PickKind } from "./culling";
@@ -154,4 +154,28 @@ export function gapLabel(
     return `Taken ${span} before ${count === 1 ? "this one" : "the first of these"}`;
   }
   return `Taken ${span} after ${count === 1 ? "this one" : "the last of these"}`;
+}
+
+export function homePath(folder: string, home: string): string {
+  if (folder === home) return "~";
+  return folder.startsWith(`${home}/`)
+    ? `~${folder.slice(home.length)}`
+    : folder;
+}
+
+export function copiesSummary(copies: Copies, home: string): string {
+  const names = copies.exports.map(({ name }) => name);
+  const exports =
+    names.length === 0
+      ? null
+      : `exported to ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`}`;
+  if (copies.mirror === undefined) {
+    return exports === null
+      ? "Nothing is set up in Copies yet."
+      : `Its picks are ${exports}.`;
+  }
+  const mirror = `It is copied to the second disk at ${homePath(copies.mirror, home)}`;
+  return exports === null
+    ? `${mirror}.`
+    : `${mirror}, and its picks are ${exports}.`;
 }

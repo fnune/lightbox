@@ -16,7 +16,8 @@ import {
   keysLabel,
 } from "../shared/keys";
 import { pickFolder } from "./api";
-import { plural } from "./wording";
+import { Check, Folder } from "./icons";
+import { copiesSummary, homePath, plural } from "./wording";
 
 interface ModalProps {
   title: string;
@@ -51,6 +52,8 @@ export interface LibraryForm {
 interface LibraryDialogProps {
   initial: LibraryForm;
   isNew: boolean;
+  copies: Copies;
+  home: string;
   onSave: (form: LibraryForm) => Promise<void>;
   onClose: () => void;
 }
@@ -58,6 +61,8 @@ interface LibraryDialogProps {
 export function LibraryDialog({
   initial,
   isNew,
+  copies,
+  home,
   onSave,
   onClose,
 }: LibraryDialogProps) {
@@ -80,26 +85,31 @@ export function LibraryDialog({
       onClose={onClose}
     >
       <form
-        className="fields"
+        className="fields library-form"
         onSubmit={(event) => {
           event.preventDefault();
           onSave(form).catch((error) => setProblem(messageOf(error)));
         }}
       >
-        <label>
-          <span>Folder</span>
-          <span className="row">
-            <output className={form.folder ? "mono" : undefined}>
-              {form.folder || "None chosen"}
-            </output>
-            {isNew && (
-              <button type="button" onClick={() => void choose()}>
-                Choose…
-              </button>
+        <div className="folder-card">
+          <span className="library-tile">
+            <Folder />
+          </span>
+          <span className="library-text">
+            <strong className="library-name">
+              {name || "No folder chosen"}
+            </strong>
+            {form.folder && (
+              <small className="mono">{homePath(form.folder, home)}</small>
             )}
           </span>
-        </label>
-        <label className="check">
+          {isNew && (
+            <button type="button" onClick={() => void choose()}>
+              {form.folder ? "Change…" : "Choose…"}
+            </button>
+          )}
+        </div>
+        <label className="option-card">
           <input
             type="checkbox"
             checked={form.makesCopies}
@@ -107,19 +117,18 @@ export function LibraryDialog({
               setForm({ ...form, makesCopies: event.target.checked })
             }
           />
-          <span>Make copies</span>
+          <span className="option-text">
+            <strong>Make copies</strong>
+            <small>{copiesSummary(copies, home)}</small>
+          </span>
         </label>
-        <small>
-          Copies go to the second disk and the exports set up in Copies
-          settings.
-        </small>
         {problem && <p role="alert">{problem}</p>}
         <div className="actions">
           <button type="button" onClick={onClose}>
             Cancel
           </button>
           <button type="submit" className="primary" disabled={!form.folder}>
-            {isNew ? "Open" : "Save"}
+            {isNew ? "Open library" : "Save"}
           </button>
         </div>
       </form>
@@ -535,10 +544,12 @@ export function KeysDialog({ initial, onSave, onClose }: KeysDialogProps) {
 export function LibraryList({
   libraries,
   current,
+  home,
   onOpen,
 }: {
   libraries: LibrarySummary[];
   current: string | null;
+  home: string;
   onOpen: (folder: string) => void;
 }) {
   return (
@@ -547,14 +558,20 @@ export function LibraryList({
         <li key={library.folder}>
           <button
             type="button"
+            className="library-row"
             aria-current={library.folder === current || undefined}
+            title={library.folder}
             onClick={() => onOpen(library.folder)}
           >
-            <strong>{library.name}</strong>
-            <small className="mono">{library.folder}</small>
-            <small>
-              {library.makesCopies ? "Makes copies" : "Makes no copies"}
-            </small>
+            <span className="library-tile">
+              <Folder />
+            </span>
+            <span className="library-text">
+              <strong className="library-name">{library.name}</strong>
+              <small className="mono">{homePath(library.folder, home)}</small>
+            </span>
+            {!library.makesCopies && <small>No copies</small>}
+            {library.folder === current && <Check />}
           </button>
         </li>
       ))}

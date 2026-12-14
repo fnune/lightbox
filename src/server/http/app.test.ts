@@ -8,6 +8,7 @@ import { type AppDependencies, createApp, type LibraryRoutes } from "./app.js";
 const libraries: AppDependencies["libraries"] = {
   view: async () => ({
     current: null,
+    home: "/home/someone",
     libraries: [],
     copies: { exports: [] },
     model: null,

@@ -148,6 +148,7 @@ export interface LibrarySummary {
 
 export interface LibrariesView {
   current: string | null;
+  home: string;
   libraries: LibrarySummary[];
   copies: Copies;
   model: Provider | null;

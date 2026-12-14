@@ -101,6 +101,14 @@ import {
   stepSize,
   useStoredGridSize,
 } from "./grid-size";
+import {
+  Chevron,
+  Copies as CopiesIcon,
+  FolderPlus,
+  Keyboard,
+  Sliders,
+  Sparkle,
+} from "./icons";
 import { type Held, keyInMode, modeFor } from "./keybar";
 import { KeysHelp } from "./keys-help";
 import { Menu, MenuItem } from "./menu";
@@ -218,52 +226,56 @@ export function App() {
   );
 
   if (!current) {
+    const isFirstTime = libraries.libraries.length === 0;
     return (
       <main className="welcome">
-        <header>
+        <section className="welcome-intro">
           <h1>Lightbox</h1>
           <p className="lede">
             Copy photos from a camera card, pick the ones worth keeping, and
             send them where they belong.
           </p>
-        </header>
-        <ol className="welcome-steps">
-          <li>
-            <strong>Choose a library folder</strong>
-            <span>
-              Photos are copied into it from the card. Nothing is ever deleted
-              from the card.
-            </span>
-          </li>
-          <li>
-            <strong>Insert a card and import</strong>
-            <span>
-              Bursts are grouped, and the sharpest frame of each is suggested.
-            </span>
-          </li>
-          <li>
-            <strong>Pick, edit and export</strong>
-            <span>Keys do most of the work. Press ? to see them all.</span>
-          </li>
-        </ol>
-        <button
-          type="button"
-          className="primary welcome-start"
-          onClick={() => void chooseLibraryFolder()}
-        >
-          Choose a library folder…
-        </button>
-        {libraries.libraries.length > 0 && (
+          <button
+            type="button"
+            className={isFirstTime ? "primary welcome-start" : "welcome-start"}
+            onClick={() => void chooseLibraryFolder()}
+          >
+            <FolderPlus />
+            {isFirstTime ? "Choose a library folder…" : "Open another folder…"}
+          </button>
+          {problem && <p role="alert">{problem}</p>}
+        </section>
+        {isFirstTime ? (
+          <ol className="welcome-steps">
+            <li>
+              <strong>Choose a library folder</strong>
+              <span>
+                Photos are copied into it from the card. Nothing is ever deleted
+                from the card.
+              </span>
+            </li>
+            <li>
+              <strong>Insert a card and import</strong>
+              <span>
+                Bursts are grouped, and the sharpest frame of each is suggested.
+              </span>
+            </li>
+            <li>
+              <strong>Pick, edit and export</strong>
+              <span>Keys do most of the work. Press ? to see them all.</span>
+            </li>
+          </ol>
+        ) : (
           <section className="welcome-libraries">
-            <h2>Your libraries</h2>
+            <h2 className="welcome-heading">Your libraries</h2>
             <LibraryList
               libraries={libraries.libraries}
               current={null}
+              home={libraries.home}
               onOpen={(folder) => void switchTo(folder)}
             />
           </section>
         )}
-        {problem && <p role="alert">{problem}</p>}
         {dialogs}
       </main>
     );
@@ -317,6 +329,8 @@ function DialogHost({
         <LibraryDialog
           initial={dialog.form}
           isNew={dialog.isNew}
+          copies={libraries.copies}
+          home={libraries.home}
           onClose={close}
           onSave={async (form) => {
             if (dialog.isNew) await openLibrary(form);
@@ -1006,30 +1020,49 @@ function Workspace({
             className="library-button"
             label={
               <>
-                {libraryName} <span aria-hidden="true">▾</span>
+                {libraryName}
+                <Chevron />
               </>
             }
             isOpen={isMenuOpen}
             onOpenChange={setMenuOpen}
           >
+            <h3 className="menu-heading">Libraries</h3>
             <LibraryList
               libraries={libraries.libraries}
               current={libraries.current}
+              home={libraries.home}
               onOpen={(folder) => {
                 setMenuOpen(false);
                 onSwitch(folder);
               }}
             />
             <hr />
-            <MenuItem onSelect={() => closeMenuAnd(onNewLibrary)}>
+            <MenuItem
+              icon={<FolderPlus />}
+              onSelect={() => closeMenuAnd(onNewLibrary)}
+            >
               Open another folder…
             </MenuItem>
-            <MenuItem onSelect={() => closeMenuAnd(onLibrarySettings)}>
+            <hr />
+            <MenuItem
+              icon={<Sliders />}
+              onSelect={() => closeMenuAnd(onLibrarySettings)}
+            >
               Library settings…
             </MenuItem>
-            <MenuItem onSelect={() => closeMenuAnd(onCopies)}>Copies…</MenuItem>
-            <MenuItem onSelect={() => closeMenuAnd(onModel)}>Model…</MenuItem>
-            <MenuItem onSelect={() => closeMenuAnd(onKeys)}>Keys…</MenuItem>
+            <MenuItem
+              icon={<CopiesIcon />}
+              onSelect={() => closeMenuAnd(onCopies)}
+            >
+              Copies…
+            </MenuItem>
+            <MenuItem icon={<Sparkle />} onSelect={() => closeMenuAnd(onModel)}>
+              Model…
+            </MenuItem>
+            <MenuItem icon={<Keyboard />} onSelect={() => closeMenuAnd(onKeys)}>
+              Keys…
+            </MenuItem>
           </Menu>
 
           <nav className="filters" aria-label="Rating">
@@ -1075,9 +1108,7 @@ function Workspace({
                 {Object.values(chosen).flat().length}
               </span>
             )}
-            <span className="chevron" aria-hidden="true">
-              {showsFilters ? "▴" : "▾"}
-            </span>
+            <Chevron />
           </button>
 
           {work && (

@@ -1,4 +1,5 @@
 import type { AddressInfo } from "node:net";
+import { homedir } from "node:os";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { loadFaceDetector } from "./data/face-detector.js";
@@ -57,7 +58,7 @@ export async function startLightbox({
 
   const app = createApp({
     libraries: {
-      view: () => libraries.view(),
+      view: async () => ({ ...(await libraries.view()), home: homedir() }),
       isBusy: () => libraries.isBusy(),
       open: (request) => libraries.open(request),
       pickFolder,

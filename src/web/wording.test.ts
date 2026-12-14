@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { PhotoView } from "../shared/api";
 import {
   aperture,
+  copiesSummary,
   duration,
   gapLabel,
   groupCaption,
   groupSpanLabel,
+  homePath,
   modelName,
   plural,
   rankLabel,
@@ -144,6 +146,50 @@ describe("groupSpanLabel", () => {
     ).toBe("2 photos from Dec 12, 23:50 to Dec 13, 00:10");
     expect(groupSpanLabel(1, null, null, false)).toBe(
       "1 photo with no capture time",
+    );
+  });
+});
+
+describe("a folder in the home folder", () => {
+  it("is shown from ~, and only when it is inside it", () => {
+    expect(homePath("/home/ana/Pictures/Japan", "/home/ana")).toBe(
+      "~/Pictures/Japan",
+    );
+    expect(homePath("/home/ana", "/home/ana")).toBe("~");
+    expect(homePath("/home/anabel/Pictures", "/home/ana")).toBe(
+      "/home/anabel/Pictures",
+    );
+    expect(homePath("/media/T7/Japan", "/home/ana")).toBe("/media/T7/Japan");
+  });
+});
+
+describe("what making copies does", () => {
+  const full = {
+    name: "Full",
+    folder: "/media/T7/Full",
+    longestSide: null,
+    quality: 95,
+  };
+  const web = { ...full, name: "Web", longestSide: 2048 };
+  const home = "/home/ana";
+
+  it("names the second disk and every export", () => {
+    expect(
+      copiesSummary({ mirror: "/media/T7", exports: [full, web] }, home),
+    ).toBe(
+      "It is copied to the second disk at /media/T7, and its picks are exported to Full and Web.",
+    );
+    expect(
+      copiesSummary({ exports: [full, web, { ...web, name: "Phone" }] }, home),
+    ).toBe("Its picks are exported to Full, Web and Phone.");
+    expect(
+      copiesSummary({ mirror: "/home/ana/Backup", exports: [] }, home),
+    ).toBe("It is copied to the second disk at ~/Backup.");
+  });
+
+  it("says when nothing is set up yet", () => {
+    expect(copiesSummary({ exports: [] }, home)).toBe(
+      "Nothing is set up in Copies yet.",
     );
   });
 });

@@ -76,7 +76,7 @@ export class Libraries<S extends Session> {
     if (lastLibrary !== null) await this.activate(lastLibrary);
   }
 
-  async view(): Promise<LibrariesView> {
+  async view(): Promise<Omit<LibrariesView, "home">> {
     const system = await this.store.readSystem();
     const libraries = await Promise.all(
       system.libraries.map(async (folder) => {
