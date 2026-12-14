@@ -15,6 +15,7 @@ const libraries: AppDependencies["libraries"] = {
     presets: [],
     keys: {},
   }),
+  isBusy: () => false,
   open: async () => {},
   pickFolder: async () => null,
   saveLibrarySettings: async () => {},

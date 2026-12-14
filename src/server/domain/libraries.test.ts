@@ -134,6 +134,15 @@ describe("Libraries", () => {
     expect(opened.some((session) => session.stopped)).toBe(false);
   });
 
+  it("is busy while a library in the background is busy", async () => {
+    const { opened, libraries } = setup();
+    await libraries.open(japan);
+    await libraries.open({ ...japan, folder: "/photos/India" });
+    expect(libraries.isBusy()).toBe(false);
+    if (opened[0]) opened[0].busy = true;
+    expect(libraries.isBusy()).toBe(true);
+  });
+
   it("restarts a library whose settings changed", async () => {
     const { store, opened, libraries } = setup();
     store.system.copies = { mirror: "/media/T7", exports: [] };

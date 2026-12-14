@@ -58,6 +58,7 @@ export async function startLightbox({
   const app = createApp({
     libraries: {
       view: () => libraries.view(),
+      isBusy: () => libraries.isBusy(),
       open: (request) => libraries.open(request),
       pickFolder,
       saveLibrarySettings: (request) => libraries.saveLibrarySettings(request),

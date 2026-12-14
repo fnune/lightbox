@@ -67,6 +67,10 @@ export class Libraries<S extends Session> {
     return this.sessions.get(this.currentFolder)?.session ?? null;
   }
 
+  isBusy(): boolean {
+    return [...this.sessions.values()].some(({ session }) => session.isBusy());
+  }
+
   async openLast(): Promise<void> {
     const { lastLibrary } = await this.store.readSystem();
     if (lastLibrary !== null) await this.activate(lastLibrary);

@@ -1,8 +1,11 @@
 {
   "name": "lightbox",
+  "productName": "Lightbox",
+  "desktopName": "lightbox.desktop",
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "main": "dist/server/desktop/main.js",
   "packageManager": "pnpm@12.9.0",
   "engines": {
     "node": ">=22"
@@ -32,6 +35,7 @@
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
     "@vitejs/plugin-react": "4.7.0",
+    "electron": "45.4.1",
     "tsx": "4.21.0",
     "typescript": "5.9.3",
     "vite": "6.4.2",

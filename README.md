@@ -21,6 +21,10 @@ Lightbox imports photos from a camera card, groups the bursts, helps you pick th
 
 ## Usage
 
+Open Lightbox from the app menu, or run `lightbox-desktop`, to use it in its own window.
+
+To use it in a browser instead:
+
 ```sh
 lightbox --open
 ```
@@ -53,6 +57,6 @@ Copies (a second disk and exports) and the model are set once for every library,
 
 ## Development
 
-`nix develop` provides the tools and `pnpm install` the dependencies. Run `pnpm dev:server` and `pnpm dev:web` side by side, and `just check` before committing. `just screenshots` takes the pictures above again.
+`nix develop` provides the tools and `pnpm install` the dependencies. Run `pnpm dev:server` and `pnpm dev:web` side by side, or `just desktop` for the window, and `just check` before committing. `just screenshots` takes the pictures above again.
 
 The photos in the screenshots are CC0, from Wikimedia Commons, by Bonnie Moreland, DimiTalen, Altitonantis, Paul Gilmore, REASONS ART, Wilfredo Rodríguez and Barelyhere.

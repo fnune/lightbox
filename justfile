@@ -19,6 +19,10 @@ build:
 run *flags: build
     node --disable-warning=ExperimentalWarning dist/server/server/main.js {{ flags }}
 
+# Run the built app in its own window
+desktop: build
+    electron .
+
 # Update every lock file, then run the checks
 update:
     nix flake update

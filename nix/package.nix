@@ -11,6 +11,7 @@
   exiftool,
   ffmpeg-headless,
   libraw,
+  electron,
 }:
 
 stdenv.mkDerivation (finalAttrs: {
@@ -36,7 +37,7 @@ stdenv.mkDerivation (finalAttrs: {
   pnpmDeps = fetchPnpmDeps {
     inherit (finalAttrs) pname version src;
     fetcherVersion = 5;
-    hash = "sha256-NXc4qHQnkpv/ECdnTefkBfdjr0rxWGPF2APl28h4sek=";
+    hash = "sha256-tGNTq7JZ9BUpVhth1pXQxSlS/86ScPBfRyPKGvtooSI=";
   };
 
   nativeBuildInputs = [
@@ -52,7 +53,7 @@ stdenv.mkDerivation (finalAttrs: {
       name = "lightbox";
       desktopName = "Lightbox";
       comment = "Import, sort and export photos";
-      exec = "lightbox --open";
+      exec = "lightbox-desktop";
       icon = "camera-photo";
       categories = [
         "Graphics"
@@ -84,6 +85,16 @@ stdenv.mkDerivation (finalAttrs: {
       } \
       --add-flags --disable-warning=ExperimentalWarning \
       --add-flags $app/dist/server/server/main.js
+    makeWrapper ${lib.getExe electron} $out/bin/lightbox-desktop \
+      --prefix PATH : ${
+        lib.makeBinPath [
+          nodejs_22
+          exiftool
+          ffmpeg-headless
+          libraw
+        ]
+      } \
+      --add-flags $app
     runHook postInstall
   '';
 

@@ -79,6 +79,7 @@ export interface LibraryRoutes {
 
 export interface LibraryManagement {
   view(): Promise<LibrariesView>;
+  isBusy(): boolean;
   open(request: OpenLibraryRequest): Promise<void>;
   pickFolder(start: string | null): Promise<string | null>;
   saveLibrarySettings(request: LibrarySettingsRequest): Promise<void>;
@@ -121,6 +122,8 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
   app.get("/api/libraries", async (context) =>
     context.json(await libraries.view()),
   );
+
+  app.get("/api/busy", (context) => context.json({ busy: libraries.isBusy() }));
 
   app.post("/api/libraries/open", async (context) => {
     const request = openLibraryRequestSchema.safeParse(

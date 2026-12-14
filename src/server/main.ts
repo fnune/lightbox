@@ -25,7 +25,7 @@ function openBrowser(): void {
 }
 
 try {
-  await startLightbox({
+  const running = await startLightbox({
     port,
     secrets: desktopKeyring,
     webRoot: fileURLToPath(new URL("../../web", import.meta.url)),
@@ -37,7 +37,7 @@ try {
     ),
     openFolder: (path) => launch(path, `Open ${path} in a file manager`),
   });
-  console.log(`Lightbox is open at ${address}`);
+  console.log(`Lightbox is open at ${running.address}`);
   openBrowser();
 } catch (error) {
   if ((error as NodeJS.ErrnoException).code !== "EADDRINUSE") throw error;
