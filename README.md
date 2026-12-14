@@ -1,62 +1,45 @@
 # Lightbox
 
-Lightbox imports photos from a camera card, groups the bursts, helps you pick the keepers with the keyboard, edits them lightly, copies them to a second disk and exports them to folders, ready for a synced folder, a photo server or the web. It runs on your computer, and everything but a hosted model works offline.
+Lightbox culls camera photos on your computer. It imports a card, groups bursts and suggests the best frame of each, lets you rate with the keyboard, edits lightly, keeps a copy on a second disk and exports the picks. Only the optional hosted model needs a network.
 
-![The grid: bursts sit in one box with the auto-pick first](docs/screenshots/grid.jpg)
+![The grid: bursts in one box each, picks marked, rejects in grey](docs/screenshots/grid.jpg)
 
 ## Features
 
-- Imports every file on a card into a folder per day, reads each copy back and compares it by SHA-256. A card can be imported again at any time; files already imported are skipped. Lightbox never writes to or deletes from the card.
-- Measures faces, sharpness, shake, noise and clipping on this computer, groups bursts, and suggests the best frame of each group. See [measurements](docs/measurements.md).
-- Compares a group side by side, each frame with its largest face enlarged.
-- Gives every photo a light automatic edit that you can change, straighten and crop, one photo at a time or a selection at once, with presets. Edits never change the imported files. Videos and photos with only a RAW are shown, rated and copied, but not edited or exported.
-- Copies the library to a second disk, and exports the picks with their edits to folders at the sizes you choose.
-- Optionally asks a model, on this computer or hosted, to choose between frames that are hard to tell apart, and lets you talk an edit over with it in the editor: it moves the sliders, and nothing is kept until you save.
+- **Import**: copies a card into a folder per day and checks each copy by SHA-256. It skips files already imported and never writes to the card.
+- **Groups**: measures faces, sharpness, shake, noise and clipping, groups bursts and suggests a frame for each. See [measurements](docs/measurements.md).
+- **Compare**: shows a group side by side, each frame with its largest face enlarged.
+- **Edits**: gives every photo an automatic edit you can change, with crop, straightening and presets, on one photo or a selection. The imported files never change. Videos and RAW-only photos are rated and copied, not edited.
+- **Copies**: mirrors the library to a second disk and exports the picks with their edits, at the sizes you choose.
+- **Model**, optional: a local or hosted model chooses between frames that are hard to tell apart, and adjusts an edit when you ask it to in the editor.
 
-![Compare: the frames of a group side by side, faces enlarged](docs/screenshots/compare.jpg)
-
-![Editing four selected photos at once, with presets](docs/screenshots/editing.jpg)
-
-![Activity with two exports, Full and Web, and edited photos tagged in the grid](docs/screenshots/exports.jpg)
+![Compare: a burst side by side, faces enlarged](docs/screenshots/compare.jpg)
 
 ## Usage
 
-Open Lightbox from the app menu, or run `lightbox-desktop`, to use it in its own window. The window keeps its log in `~/.local/state/lightbox/lightbox.log`, which Settings shows under Log.
+Open Lightbox from the app menu or run `lightbox-desktop`. Its log is in `~/.local/state/lightbox/lightbox.log` and under Settings, Log.
 
-To use it in a browser instead:
-
-```sh
-lightbox --open
-```
-
-This serves Lightbox at `http://localhost:4747` and reopens the last library. The first time, choose a folder for a library.
-
-- `--open`: open the browser, also when Lightbox is already running.
-- `--port <number>`: the port to listen on. Default: `4747`.
+To use a browser instead, run `lightbox --open`. It serves `http://localhost:4747` and reopens the last library; `--port <number>` changes the port.
 
 ## Keys
 
-The defaults follow Lightroom, and `?` lists them all. Each modifier means one thing:
+The defaults follow Lightroom. `?` lists every key and changes them.
 
-- A plain key acts on this photo: `P` pick, `5` mark great, `X` reject, `U` clear. Pressed again, it clears that rating.
-- `Shift` does the same, then moves to the next photo.
-- `Alt` acts on the group, measured against this frame, and only rates frames not yet rated: `Alt+P` picks this frame and rejects the rest.
-- `G` grid, `E` single photo, `C` compare. Arrows or `H` `J` `K` `L` move, and `Ctrl+Z` undoes.
-- `F` shows filters for the day, camera, lens, focal length, aperture, shutter, ISO, faces, location, edit and type. Values in one column add up, columns narrow each other.
-- In the editor, `W` picks a spot that should be grey or white and sets warmth and tint to match. A crop shows a thirds grid and resizes by its edges and corners.
-- In the grid, `Ctrl`-click and `Shift`-click select photos and `Ctrl+A` selects all shown. Rating keys then rate the selection, and `D` edits it: the sliders you move change every selected photo, the rest stay each photo's own. `Ctrl+Shift+C` and `Ctrl+Shift+V` copy one photo's tone and paste it onto the selection, and `Ctrl+Shift+E` exports it once to a folder you choose.
-- Rotating and flipping: `[` and `]` turn the photo a quarter left or right and `M` flips it, in the editor, the grid and the photo view, on the selection when there is one, each photo from its own turn. The crop turns with the photo, and Ctrl+Z undoes it outside the editor. Copying an edit leaves rotation and flip out.
+- `P` pick, `5` great, `X` reject, `U` clear. The same key again clears the rating.
+- `Shift` rates, then moves to the next photo. `Alt` rates the group's unrated frames against this one: `Alt+P` picks this frame and rejects the rest.
+- `G` grid, `C` compare, `E` photo.
+- Arrows or `H` `J` `K` `L` move, `0` and `$` go to the ends of the row, `g g` and `Shift+G` to the first and last photo, `Ctrl+D` and `Ctrl+U` a page.
+- `F` filters by day, camera, lens, settings, faces, location, edit and type.
+- `D` edits the photo or the selection, and `Ctrl+Z` undoes.
 
-Change them in Keys, in the library menu.
-
-![A single photo with its histogram, settings and measurements](docs/screenshots/photo.jpg)
+![A photo with its caption, the filmstrip and the info panel](docs/screenshots/photo.jpg)
 
 ## Settings
 
-Copies (a second disk and exports) and the model are set once for every library, and each library has a Make copies switch. The model key goes to the desktop keyring. See [settings](docs/settings.md).
+The second disk, the exports and the model apply to every library, and each library has its own Make copies switch. The model's key is kept in the desktop keyring. See [settings](docs/settings.md).
 
 ## Development
 
-`nix develop` provides the tools and `pnpm install` the dependencies. Run `pnpm dev:server` and `pnpm dev:web` side by side, or `just desktop` for the window, and `just check` before committing. `just screenshots` takes the pictures above again.
+`nix develop` provides the tools, and `pnpm install` the dependencies. `just desktop` runs the window, `pnpm dev:server` with `pnpm dev:web` the browser version. Run `just check` before committing, and `just screenshots` to retake the pictures above.
 
 The photos in the screenshots are CC0, from Wikimedia Commons, by Bonnie Moreland, DimiTalen, Altitonantis, Paul Gilmore, REASONS ART, Wilfredo Rodríguez and Barelyhere.

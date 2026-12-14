@@ -359,7 +359,10 @@ async function rate(address: string, photo: PhotoView, rating: Rating) {
   });
 }
 
-async function shoot(page: Page, name: string) {
+const darkest = 30;
+
+async function shoot(page: Page, name: string, shows: string) {
+  await page.locator(shows).first().waitFor();
   await page.waitForLoadState("networkidle");
   await page.waitForFunction(() =>
     [...document.images].every(
@@ -367,11 +370,16 @@ async function shoot(page: Page, name: string) {
     ),
   );
   await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({
-    path: root(`docs/screenshots/${name}.jpg`),
-    type: "jpeg",
-    quality: 88,
-  });
+  const path = root(`docs/screenshots/${name}.jpg`);
+  await page.screenshot({ path, type: "jpeg", quality: 88 });
+  const { channels } = await sharp(path).stats();
+  const brightness =
+    channels.slice(0, 3).reduce((sum, { mean }) => sum + mean, 0) / 3;
+  if (brightness < darkest) {
+    throw new Error(
+      `${name}.jpg came out nearly black, so its photos had not loaded.`,
+    );
+  }
 }
 
 const workspace = await mkdtemp(join(tmpdir(), "lightbox-screenshots-"));
@@ -396,6 +404,8 @@ try {
   await rate(lightbox.address, named(3), "no");
   await rate(lightbox.address, named(5), "no");
   await rate(lightbox.address, named(6), "yes");
+  await rate(lightbox.address, named(7), "yes");
+  await rate(lightbox.address, named(9), "no");
 
   const page = await browser.newPage({
     viewport: { width: 1440, height: 900 },
@@ -404,57 +414,17 @@ try {
   await page.getByRole("button", { name: "All", exact: false }).last().click();
   await page.keyboard.press("g");
   await page.locator(`[data-photo="${named(8).id}"]`).click();
-  await shoot(page, "grid");
+  await shoot(page, "grid", ".grid .cell img");
 
   await page.keyboard.press("c");
-  await shoot(page, "compare");
+  await shoot(page, "compare", ".candidate-photo img");
 
   await page.keyboard.press("c");
   await page.locator(`[data-photo="${named(2).id}"]`).click();
   await page.keyboard.press("e");
   await page.locator(".dock .settings").waitFor();
   await page.locator(".dock .map-tiles img").first().waitFor();
-  await shoot(page, "photo");
-
-  await page.keyboard.press("g");
-  await page.locator(`[data-photo="${named(1).id}"]`).click();
-  for (const index of [2, 4, 6]) {
-    await page
-      .locator(`[data-photo="${named(index).id}"]`)
-      .click({ modifiers: ["ControlOrMeta"] });
-  }
-  await page.keyboard.press("d");
-  await page.locator(".editor-heading").waitFor();
-  await page
-    .locator(".presets")
-    .getByRole("button", { name: "Golden hour", exact: true })
-    .click();
-  const contrast = page
-    .locator(".editor-panel label", { hasText: "Contrast" })
-    .locator("input");
-  await contrast.focus();
-  for (let step = 0; step < 12; step += 1) {
-    await page.keyboard.press("ArrowRight");
-  }
-  await shoot(page, "editing");
-
-  await page.keyboard.press("Enter");
-  await page.locator(".editor").waitFor({ state: "hidden" });
-  await page.keyboard.press("Escape");
-  await fetch(`${lightbox.address}/api/export`, { method: "POST" });
-  for (let attempt = 0; attempt < 240; attempt += 1) {
-    const { exporting } = await (
-      await fetch(`${lightbox.address}/api/status`)
-    ).json();
-    if (!exporting.isRunning && exporting.writes === 0) break;
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
-  await rate(lightbox.address, named(7), "yes");
-  await page.reload();
-  await page.getByRole("button", { name: "Files", exact: true }).click();
-  await page.locator(".exports").waitFor();
-  await page.getByText("1 to export").first().waitFor();
-  await shoot(page, "exports");
+  await shoot(page, "photo", ".stage-photo img");
   await page.close();
 } finally {
   await browser.close();
