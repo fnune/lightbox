@@ -891,6 +891,7 @@ aside p {
   gap: var(--box-gap, 10px);
   padding: var(--grid-padding, var(--space-5));
   overflow-y: auto;
+  scrollbar-gutter: stable;
   isolation: isolate;
 }
 
