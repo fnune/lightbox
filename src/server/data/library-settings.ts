@@ -14,7 +14,7 @@ import { exists } from "./local-files.js";
 
 const systemSettingsSchema = z
   .object({
-    copies: copiesSchema.default({}),
+    copies: copiesSchema.prefault({}),
     model: providerSchema.optional(),
     presets: z.array(presetSchema).default([]),
     libraries: z.array(z.string().startsWith("/")).default([]),
@@ -61,7 +61,7 @@ export async function writeLibrarySettings(
 
 async function readJson<T>(
   path: string,
-  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+  schema: z.ZodType<T>,
   empty: unknown,
 ): Promise<T> {
   try {

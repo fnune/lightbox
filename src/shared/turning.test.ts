@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { type Crop, editSchema, type Rotation, untouched } from "./edit.js";
+import {
+  type Crop,
+  editChangesSchema,
+  editSchema,
+  type Rotation,
+  untouched,
+} from "./edit.js";
 import {
   afterTurn,
   combinedTurn,
@@ -34,6 +40,10 @@ describe("the stored edit", () => {
     expect(editSchema.safeParse({ ...untouched, rotation: 45 }).success).toBe(
       false,
     );
+  });
+
+  it("leaves out what a change does not name, so a rotation is not reset", () => {
+    expect(editChangesSchema.parse({ exposure: 1 })).toEqual({ exposure: 1 });
   });
 });
 

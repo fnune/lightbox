@@ -3,9 +3,10 @@ import type { Coordinates } from "./coordinates.js";
 import {
   type Edit,
   type EditSource,
+  editChangesSchema,
   editSchema,
   type Rotation,
-  toneSchema,
+  toneChangesSchema,
 } from "./edit.js";
 import type { KeyBindings } from "./keys.js";
 import type { Measurement } from "./measurements.js";
@@ -47,7 +48,8 @@ export const askRequestSchema = z.object({
   confirmed: z.number().int().min(0).nullable(),
 });
 
-const command = z.array(z.string().min(1)).nonempty();
+const word = z.string().min(1);
+const command = z.tuple([word], word);
 
 export const secretRequestSchema = z.object({
   secret: z.string().trim().min(1),
@@ -114,7 +116,7 @@ export type Copies = z.infer<typeof copiesSchema>;
 export const presetSchema = z
   .object({
     name: z.string().trim().min(1).max(60),
-    values: toneSchema.partial(),
+    values: toneChangesSchema,
   })
   .strict();
 export type Preset = z.infer<typeof presetSchema>;
@@ -205,7 +207,7 @@ export type EditRequest = z.infer<typeof editRequestSchema>;
 export const editsRequestSchema = z.object({
   photoIds: z.array(z.number().int()).min(1).max(5000),
   automatic: z.boolean().default(false),
-  changes: editSchema.partial(),
+  changes: editChangesSchema,
   turn: turnSchema.optional(),
 });
 export type EditsRequest = z.infer<typeof editsRequestSchema>;

@@ -20,15 +20,22 @@ export type Crop = z.infer<typeof cropSchema>;
 
 export const maxExposure = 2;
 
-export const toneSchema = z.object({
+const toneFields = {
   exposure: z.number().min(-maxExposure).max(maxExposure),
-  contrast: slight.default(0),
+  contrast: slight,
   highlights: slight,
   shadows: slight,
   warmth: balance,
   tint: balance,
+  saturation: slight,
+};
+
+export const toneSchema = z.object({
+  ...toneFields,
+  contrast: slight.default(0),
   saturation: slight.default(0),
 });
+export const toneChangesSchema = z.object(toneFields).partial();
 export type Tone = z.infer<typeof toneSchema>;
 
 export const maxStraighten = 10;
@@ -41,12 +48,21 @@ export const rotationSchema = z.union([
 ]);
 export type Rotation = z.infer<typeof rotationSchema>;
 
-export const editSchema = toneSchema.extend({
+const editFields = {
   straighten: z.number().min(-maxStraighten).max(maxStraighten),
   crop: cropSchema.nullable(),
+  rotation: rotationSchema,
+  flipped: z.boolean(),
+};
+
+export const editSchema = toneSchema.extend({
+  ...editFields,
   rotation: rotationSchema.default(0),
   flipped: z.boolean().default(false),
 });
+export const editChangesSchema = z
+  .object({ ...toneFields, ...editFields })
+  .partial();
 export type Edit = z.infer<typeof editSchema>;
 
 export const editSourceSchema = z.enum([

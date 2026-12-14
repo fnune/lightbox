@@ -576,10 +576,13 @@ export function createApp({
 }
 
 function describeProblem(error: {
-  issues: { path: (string | number)[]; message: string }[];
+  issues: { path: PropertyKey[]; message: string }[];
 }): string {
   return error.issues
-    .map((issue) => `${issue.path.join(".") || "settings"}: ${issue.message}`)
+    .map(
+      (issue) =>
+        `${issue.path.map(String).join(".") || "settings"}: ${issue.message}`,
+    )
     .join("; ");
 }
 
