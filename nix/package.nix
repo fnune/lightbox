@@ -12,6 +12,7 @@
   ffmpeg-headless,
   libraw,
   electron,
+  librsvg,
 }:
 
 stdenv.mkDerivation (finalAttrs: {
@@ -46,6 +47,7 @@ stdenv.mkDerivation (finalAttrs: {
     pnpmConfigHook
     makeWrapper
     copyDesktopItems
+    librsvg
   ];
 
   desktopItems = [
@@ -54,7 +56,8 @@ stdenv.mkDerivation (finalAttrs: {
       desktopName = "Lightbox";
       comment = "Import, sort and export photos";
       exec = "lightbox-desktop";
-      icon = "camera-photo";
+      icon = "lightbox";
+      startupWMClass = "lightbox";
       categories = [
         "Graphics"
         "Photography"
@@ -95,6 +98,18 @@ stdenv.mkDerivation (finalAttrs: {
         ]
       } \
       --add-flags $app
+    icons=$out/share/icons/hicolor
+    install -Dm444 src/web/public/lightbox.svg $icons/scalable/apps/lightbox.svg
+    for size in 16 22; do
+      mkdir -p $icons/''${size}x''${size}/apps
+      rsvg-convert --width $size --height $size src/web/public/lightbox-small.svg \
+        --output $icons/''${size}x''${size}/apps/lightbox.png
+    done
+    for size in 24 32 48 64 128 256 512; do
+      mkdir -p $icons/''${size}x''${size}/apps
+      rsvg-convert --width $size --height $size src/web/public/lightbox.svg \
+        --output $icons/''${size}x''${size}/apps/lightbox.png
+    done
     runHook postInstall
   '';
 

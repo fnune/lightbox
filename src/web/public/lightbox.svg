@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>Lightbox</title>
+  <defs>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#80C5F5"/>
+      <stop offset="1" stop-color="#4779D9"/>
+    </linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#A6DDBD"/>
+      <stop offset="1" stop-color="#48A88D"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#FFE09A"/>
+      <stop offset="1" stop-color="#E9A64B"/>
+    </linearGradient>
+    <linearGradient id="photo" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#729EF4"/>
+      <stop offset="1" stop-color="#4939A9"/>
+    </linearGradient>
+  </defs>
+  <rect x="29" y="54" width="158" height="174" rx="17" fill="url(#blue)" transform="rotate(-13 29 54)"/>
+  <rect x="46" y="43" width="158" height="174" rx="17" fill="url(#green)" transform="rotate(-5 46 43)"/>
+  <rect x="61" y="44" width="158" height="174" rx="17" fill="url(#gold)" transform="rotate(5 61 44)"/>
+  <g transform="rotate(-6 128 135)">
+    <rect x="48" y="59" width="160" height="155" rx="17" fill="#F9FAFC"/>
+    <rect x="57" y="68" width="142" height="137" rx="10" fill="url(#photo)"/>
+    <circle cx="158" cy="99" r="15" fill="#FFD47C"/>
+    <path d="M57 170 L103 119 Q109 112 116 120 L145 148 L162 132 Q169 125 176 133 L199 158 V195 Q199 205 189 205 H67 Q57 205 57 195Z" fill="#303B89" opacity=".82"/>
+  </g>
+</svg>

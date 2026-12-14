@@ -291,6 +291,12 @@ aside p {
   }
 }
 
+.welcome-mark {
+  width: 96px;
+  height: 96px;
+  margin: 0 0 var(--space-6) calc(-1 * var(--space-3));
+}
+
 .welcome-start {
   display: inline-flex;
   align-items: center;
@@ -374,6 +380,22 @@ aside p {
   gap: var(--space-7);
   padding: var(--space-4) var(--space-5);
   border-bottom: var(--border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding-right: var(--space-6);
+  margin-right: calc(-1 * var(--space-5));
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  border-right: var(--border);
+
+  & img {
+    width: 22px;
+    height: 22px;
+  }
 }
 
 .library-button {

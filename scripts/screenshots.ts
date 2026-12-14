@@ -451,7 +451,7 @@ try {
   }
   await rate(lightbox.address, named(7), "yes");
   await page.reload();
-  await page.getByRole("button", { name: "Files" }).click();
+  await page.getByRole("button", { name: "Files", exact: true }).click();
   await page.locator(".exports").waitFor();
   await page.getByText("1 to export").first().waitFor();
   await shoot(page, "exports");

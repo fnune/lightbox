@@ -230,6 +230,7 @@ export function App() {
     return (
       <main className="welcome">
         <section className="welcome-intro">
+          <img className="welcome-mark" src="/lightbox.svg" alt="" />
           <h1>Lightbox</h1>
           <p className="lede">
             Copy photos from a camera card, pick the ones worth keeping, and
@@ -1016,6 +1017,10 @@ function Workspace({
         data-activity={showsActivity ? "" : undefined}
       >
         <header className="topbar">
+          <span className="brand">
+            <img src="/lightbox-small.svg" alt="" />
+            Lightbox
+          </span>
           <Menu
             className="library-button"
             label={
