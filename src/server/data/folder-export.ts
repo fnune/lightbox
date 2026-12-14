@@ -17,7 +17,7 @@ import { exists } from "./local-files.js";
 
 const run = promisify(execFile);
 
-export const partialFolder = ".lightbox-partial";
+const partialSuffix = ".lightbox-partial";
 
 async function sha256(path: string): Promise<string | null> {
   try {
@@ -39,9 +39,11 @@ export function folderExport(libraryRoot: string): ExportFiles {
       if (current !== null && current !== request.expected) {
         return { conflict: true };
       }
-      const partials = join(dirname(request.path), partialFolder);
-      await mkdir(partials, { recursive: true });
-      const partial = join(partials, basename(request.path));
+      await mkdir(dirname(request.path), { recursive: true });
+      const partial = join(
+        dirname(request.path),
+        `.${basename(request.path)}${partialSuffix}`,
+      );
       try {
         await render(join(libraryRoot, request.jpegPath), request, partial);
         const written = await sha256(partial);
@@ -50,7 +52,6 @@ export function folderExport(libraryRoot: string): ExportFiles {
         return { sha256: written };
       } finally {
         await rm(partial, { force: true });
-        await rm(partials, { recursive: true, force: true }).catch(() => {});
       }
     },
   };

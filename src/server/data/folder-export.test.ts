@@ -6,7 +6,7 @@ import { promisify } from "node:util";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { untouched } from "../../shared/edit.js";
-import { folderExport, partialFolder } from "./folder-export.js";
+import { folderExport } from "./folder-export.js";
 
 const run = promisify(execFile);
 
@@ -44,7 +44,13 @@ describe("folder export", () => {
     const { width } = await sharp(path).metadata();
     expect(width).toBe(32);
     expect(await readdir(target)).toEqual(["out.jpg"]);
-    expect(await readdir(target)).not.toContain(partialFolder);
+  });
+
+  it("creates the folder of a library exported for the first time", async () => {
+    const { target, files } = await setUp();
+    const path = join(target, "Japan", "out.jpg");
+    expect(await files.write(request(path))).toHaveProperty("sha256");
+    expect(await readdir(join(target, "Japan"))).toEqual(["out.jpg"]);
   });
 
   it("refuses to overwrite a file it did not write", async () => {
