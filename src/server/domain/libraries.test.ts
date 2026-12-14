@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { LibrarySettings } from "../../shared/api.js";
 import {
+  type KnownLibraries,
   Libraries,
   LibraryBusy,
   type SecretStore,
@@ -11,13 +12,10 @@ import {
 import type { ResolvedSettings } from "./settings.js";
 
 class FakeStore implements SettingsStore {
-  system: SystemSettings = {
-    copies: { exports: [] },
-    presets: [],
-    libraries: [],
-    lastLibrary: null,
-    keys: {},
-  };
+  systemPath = "/home/someone/.config/lightbox/settings.json";
+  writable = true;
+  system: SystemSettings = { copies: { exports: [] }, presets: [], keys: {} };
+  known: KnownLibraries = { libraries: [], lastLibrary: null };
   readonly libraries = new Map<string, LibrarySettings>();
 
   async readSystem() {
@@ -26,6 +24,18 @@ class FakeStore implements SettingsStore {
 
   async writeSystem(settings: SystemSettings) {
     this.system = settings;
+  }
+
+  async isSystemWritable() {
+    return this.writable;
+  }
+
+  async readKnown() {
+    return this.known;
+  }
+
+  async writeKnown(known: KnownLibraries) {
+    this.known = known;
   }
 
   async readLibrary(folder: string) {
@@ -107,11 +117,27 @@ describe("Libraries", () => {
     });
   });
 
+  it("refuses to change a settings file it cannot write, and still opens libraries", async () => {
+    const { store, secrets, libraries } = setup();
+    store.writable = false;
+    secrets.stored = "sk-test";
+    await expect(libraries.saveKeys({ pick: ["p"] })).rejects.toThrow(
+      store.systemPath,
+    );
+    await expect(libraries.deleteModel()).rejects.toThrow(store.systemPath);
+    expect(secrets.stored).toBe("sk-test");
+    await libraries.open(japan);
+    expect(store.known.lastLibrary).toBe("/photos/Japan");
+    expect(await libraries.view()).toMatchObject({
+      managedSettings: store.systemPath,
+    });
+  });
+
   it("remembers opened libraries and reopens the last one", async () => {
     const { store, libraries } = setup();
     await libraries.open(japan);
     await libraries.open({ ...japan, folder: "/photos/India" });
-    expect(store.system.libraries).toEqual(["/photos/Japan", "/photos/India"]);
+    expect(store.known.libraries).toEqual(["/photos/Japan", "/photos/India"]);
 
     const restarted = new Libraries(
       store,

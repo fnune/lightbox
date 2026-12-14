@@ -18,14 +18,21 @@ export interface SystemSettings {
   copies: Copies;
   model?: Provider | undefined;
   presets: Preset[];
-  libraries: string[];
-  lastLibrary: string | null;
   keys: KeyBindings;
 }
 
+export interface KnownLibraries {
+  libraries: string[];
+  lastLibrary: string | null;
+}
+
 export interface SettingsStore {
+  systemPath: string;
   readSystem(): Promise<SystemSettings>;
   writeSystem(settings: SystemSettings): Promise<void>;
+  isSystemWritable(): Promise<boolean>;
+  readKnown(): Promise<KnownLibraries>;
+  writeKnown(known: KnownLibraries): Promise<void>;
   readLibrary(folder: string): Promise<LibrarySettings>;
   writeLibrary(folder: string, settings: LibrarySettings): Promise<void>;
 }
@@ -48,6 +55,8 @@ export type OpenSession<S extends Session> = (
 ) => Promise<S>;
 
 export class LibraryBusy extends Error {}
+
+export class SettingsManaged extends Error {}
 
 export class Libraries<S extends Session> {
   private readonly sessions = new Map<
@@ -72,14 +81,15 @@ export class Libraries<S extends Session> {
   }
 
   async openLast(): Promise<void> {
-    const { lastLibrary } = await this.store.readSystem();
+    const { lastLibrary } = await this.store.readKnown();
     if (lastLibrary !== null) await this.activate(lastLibrary);
   }
 
   async view(): Promise<Omit<LibrariesView, "home">> {
     const system = await this.store.readSystem();
+    const known = await this.store.readKnown();
     const libraries = await Promise.all(
-      system.libraries.map(async (folder) => {
+      known.libraries.map(async (folder) => {
         const settings = await this.store
           .readLibrary(folder)
           .catch((): LibrarySettings => ({ makesCopies: true }));
@@ -98,6 +108,9 @@ export class Libraries<S extends Session> {
       modelKeyStored: await this.secrets.has().catch(() => false),
       presets: system.presets,
       keys: system.keys,
+      managedSettings: (await this.store.isSystemWritable())
+        ? null
+        : this.store.systemPath,
     };
   }
 
@@ -116,26 +129,26 @@ export class Libraries<S extends Session> {
 
   async saveCopies(copies: Copies): Promise<void> {
     const system = await this.store.readSystem();
-    await this.store.writeSystem({ ...system, copies });
+    await this.writeSystem({ ...system, copies });
     if (this.currentFolder !== null) await this.activate(this.currentFolder);
   }
 
   async saveModel(model: Provider): Promise<void> {
     const system = await this.store.readSystem();
-    await this.store.writeSystem({ ...system, model });
+    await this.writeSystem({ ...system, model });
     if (this.currentFolder !== null) await this.activate(this.currentFolder);
   }
 
   async deleteModel(): Promise<void> {
-    await this.secrets.remove().catch(() => {});
     const { model: _, ...system } = await this.store.readSystem();
-    await this.store.writeSystem(system);
+    await this.writeSystem(system);
+    await this.secrets.remove().catch(() => {});
     if (this.currentFolder !== null) await this.activate(this.currentFolder);
   }
 
   async saveKeys(keys: KeyBindings): Promise<void> {
     const system = await this.store.readSystem();
-    await this.store.writeSystem({ ...system, keys });
+    await this.writeSystem({ ...system, keys });
   }
 
   async saveModelKey(secret: string | null): Promise<void> {
@@ -146,7 +159,7 @@ export class Libraries<S extends Session> {
   async savePreset(preset: Preset): Promise<void> {
     const system = await this.store.readSystem();
     const others = system.presets.filter(({ name }) => name !== preset.name);
-    await this.store.writeSystem({
+    await this.writeSystem({
       ...system,
       presets: [...others, preset].sort((a, b) => a.name.localeCompare(b.name)),
     });
@@ -154,10 +167,19 @@ export class Libraries<S extends Session> {
 
   async deletePreset(name: string): Promise<void> {
     const system = await this.store.readSystem();
-    await this.store.writeSystem({
+    await this.writeSystem({
       ...system,
       presets: system.presets.filter((preset) => preset.name !== name),
     });
+  }
+
+  private async writeSystem(settings: SystemSettings): Promise<void> {
+    if (!(await this.store.isSystemWritable())) {
+      throw new SettingsManaged(
+        `Lightbox cannot change ${this.store.systemPath}. Change it where that file is made, such as your Nix configuration.`,
+      );
+    }
+    await this.store.writeSystem(settings);
   }
 
   private async activate(folder: string): Promise<void> {
@@ -182,11 +204,11 @@ export class Libraries<S extends Session> {
       });
     }
     this.currentFolder = folder;
-    await this.store.writeSystem({
-      ...system,
-      libraries: system.libraries.includes(folder)
-        ? system.libraries
-        : [...system.libraries, folder],
+    const known = await this.store.readKnown();
+    await this.store.writeKnown({
+      libraries: known.libraries.includes(folder)
+        ? known.libraries
+        : [...known.libraries, folder],
       lastLibrary: folder,
     });
   }

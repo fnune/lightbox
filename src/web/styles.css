@@ -2786,3 +2786,23 @@ kbd.shortcut {
     margin-left: auto;
   }
 }
+
+.section-fields {
+  display: contents;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.managed-note {
+  max-width: 62ch;
+  margin: var(--space-6) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--raised);
+  line-height: 1.5;
+}
+
+.managed-note code {
+  overflow-wrap: anywhere;
+}

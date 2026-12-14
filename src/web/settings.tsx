@@ -174,6 +174,8 @@ interface SectionProps {
 function Section({
   title,
   lede,
+  managed = null,
+  locked = false,
   changed,
   warning,
   onDiscard,
@@ -182,6 +184,8 @@ function Section({
 }: {
   title: string;
   lede: string;
+  managed?: string | null;
+  locked?: boolean;
   changed: boolean;
   warning: boolean;
   onDiscard: () => void;
@@ -206,8 +210,17 @@ function Section({
       <header>
         <h2>{title}</h2>
         <p className="lede">{lede}</p>
+        {managed !== null && (
+          <p className="managed-note">
+            These settings come from <code>{managed}</code>, which Lightbox
+            cannot change. Change them where that file is made, such as your Nix
+            configuration.
+          </p>
+        )}
       </header>
-      {children}
+      <fieldset className="section-fields" disabled={locked}>
+        {children}
+      </fieldset>
       {(changed || problem) && (
         <div className="save-bar" data-warning={warning || undefined}>
           <span role={problem ? "alert" : "status"}>
@@ -367,6 +380,8 @@ function CopiesSection({
   return (
     <Section
       title="Copies"
+      managed={libraries.managedSettings}
+      locked={libraries.managedSettings !== null}
       lede="These apply to every library that makes copies. Turn copies off for one library in its settings."
       changed={draft.isChanged}
       warning={warning}
@@ -561,17 +576,21 @@ function ModelSection({ libraries, onChanged, warning, reload }: SectionProps) {
   const set = (changes: Partial<ModelForm>) =>
     draft.set({ ...form, ...changes });
   const forgotten = form.key === null;
+  const managed = libraries.managedSettings !== null;
 
   return (
     <Section
       title="Model"
+      managed={libraries.managedSettings}
       lede="A model can choose between near-identical frames and suggest edits in a chat. Every library uses it, and only when you ask."
       changed={draft.isChanged}
       warning={warning}
       onDiscard={draft.discard}
       onSave={async () => {
         const provider = providerOf(form);
-        if (provider === null) await deleteModel();
+        if (managed) {
+          if (form.key !== undefined) await saveModelKey(form.key);
+        } else if (provider === null) await deleteModel();
         else {
           await saveModel(provider);
           if (form.key !== undefined) await saveModelKey(form.key);
@@ -586,6 +605,7 @@ function ModelSection({ libraries, onChanged, warning, reload }: SectionProps) {
               type="radio"
               name="provider"
               checked={form.type === provider.type}
+              disabled={managed}
               onChange={() => set({ type: provider.type })}
             />
             <strong>{provider.name}</strong>
@@ -600,6 +620,7 @@ function ModelSection({ libraries, onChanged, warning, reload }: SectionProps) {
               <span>Address</span>
               <input
                 value={form.baseUrl}
+                disabled={managed}
                 onChange={(event) => set({ baseUrl: event.target.value })}
                 placeholder="http://localhost:11434/v1"
               />
@@ -609,6 +630,7 @@ function ModelSection({ libraries, onChanged, warning, reload }: SectionProps) {
             <span>Model</span>
             <input
               value={form.model}
+              disabled={managed}
               onChange={(event) => set({ model: event.target.value })}
               placeholder={
                 form.type === "anthropic" ? "claude-haiku-5-5" : "qwen2.5vl:3b"
@@ -654,6 +676,7 @@ function ModelSection({ libraries, onChanged, warning, reload }: SectionProps) {
             <input
               className="mono"
               value={form.keyCommand}
+              disabled={managed}
               onChange={(event) => set({ keyCommand: event.target.value })}
               placeholder="rbw get anthropic"
             />
@@ -760,6 +783,8 @@ function KeysSection({ libraries, onChanged, warning, reload }: SectionProps) {
   return (
     <Section
       title="Keys"
+      managed={libraries.managedSettings}
+      locked={libraries.managedSettings !== null}
       lede="Click a key, then press the new one. Escape keeps the old key. Press ? anywhere to open this page."
       changed={draft.isChanged}
       warning={warning}

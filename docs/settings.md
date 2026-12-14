@@ -2,8 +2,37 @@
 
 Settings are edited in the app and kept in two places:
 
-- `~/.config/lightbox/settings.json`: the copies, the model, the edit presets, the keys and the libraries Lightbox knows.
+- `~/.config/lightbox/settings.json`: the copies, the model, the edit presets and the keys.
 - `lightbox.json` in each library folder: whether it makes copies, so the folder carries it when it moves.
+
+The libraries Lightbox knows, and the window's size, are kept in `~/.local/state/lightbox`.
+
+## Nix
+
+The flake's Home Manager module installs Lightbox and can write `settings.json`:
+
+```nix
+{
+  imports = [ lightbox.homeManagerModules.default ];
+
+  programs.lightbox = {
+    enable = true;
+    settings = {
+      copies = {
+        mirror = "/run/media/me/T7/Photos";
+        exports = [ { name = "Web"; folder = "/home/me/Sync/Photos"; longestSide = 2048; quality = 90; } ];
+      };
+      model = {
+        type = "anthropic";
+        model = "claude-haiku-5-5";
+        keyCommand = [ "rbw" "get" "anthropic" ];
+      };
+    };
+  };
+}
+```
+
+With `settings` set, Copies, Model and Keys are read-only in the app, and presets cannot be saved or deleted. The API key can still go in the desktop keyring.
 
 ## Copies
 
@@ -29,7 +58,7 @@ When a camera loses its phone link, its photos have no location. In the Info pan
 
 ## Exports
 
-An export has a name, a folder, a size and a JPEG quality, such as Full at full size and 95, and Web at 2048 px and 85. Export in Activity renders every picked and great photo with its edit into a folder named after the library inside each export's folder:
+An export has a name, a folder, a size and a JPEG quality, such as Full at full size and 95, and Web at 2048 px and 85. In `settings.json`, an export without `longestSide` is full size, and one without `quality` gets 95 at full size and 85 otherwise. Export in Activity renders every picked and great photo with its edit into a folder named after the library inside each export's folder:
 
 - Files are named by capture time and the original name, such as `2026-12-12_14-03-22_DSCF0001.jpg`, so they sort by time and two cameras never clash.
 - Capture time, camera and location come from the original, unless you set a location in Lightbox: then that one is written into each copy, including a full-size copy without edits. Great photos get a 5-star rating.

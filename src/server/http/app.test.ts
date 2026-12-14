@@ -17,6 +17,7 @@ const libraries: AppDependencies["libraries"] = {
     modelKeyStored: false,
     presets: [],
     keys: {},
+    managedSettings: null,
   }),
   isBusy: () => false,
   open: async () => {},

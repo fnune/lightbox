@@ -78,6 +78,7 @@ interface EditorProps {
   onCancel: () => void;
   onSavePreset: (preset: Preset) => Promise<void>;
   onDeletePreset: (name: string) => Promise<void>;
+  presetsManaged: boolean;
   model: ChatModel | null;
 }
 
@@ -159,6 +160,7 @@ export function Editor({
   onCancel,
   onSavePreset,
   onDeletePreset,
+  presetsManaged,
   model,
 }: EditorProps) {
   const [history, setHistory] = useState(() =>
@@ -575,112 +577,118 @@ export function Editor({
           </div>
         </section>
 
-        <section className="editor-panel">
-          <h3>Presets</h3>
-          {presets.length === 0 && naming === null && (
-            <p>Save these sliders as a preset to use on other photos.</p>
-          )}
-          <ul className="presets">
-            {presets.map((preset) => (
-              <li key={preset.name}>
-                <button type="button" onClick={() => change(preset.values)}>
-                  {preset.name}
-                </button>
-                <button
-                  type="button"
-                  className="quiet"
-                  aria-label={`Delete preset ${preset.name}`}
-                  onClick={() =>
-                    void onDeletePreset(preset.name).catch((error) =>
-                      setProblem(
-                        error instanceof Error ? error.message : String(error),
-                      ),
-                    )
-                  }
-                >
-                  ×
-                </button>
-              </li>
-            ))}
-          </ul>
-          {naming === null ? (
-            <button
-              type="button"
-              onClick={() =>
-                setNaming({ name: "", fields: presetFieldsOf(edit) })
-              }
-            >
-              Save as preset…
-            </button>
-          ) : (
-            <form
-              className="preset-form"
-              onSubmit={(event) => void submitPreset(event)}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") {
-                  event.stopPropagation();
-                  setNaming(null);
-                }
-              }}
-            >
-              <input
-                aria-label="Preset name"
-                placeholder="Name"
-                value={naming.name}
-                ref={focusOnce}
-                onChange={(event) =>
-                  setNaming({ ...naming, name: event.target.value })
-                }
-              />
-              <fieldset>
-                <legend>Settings to include</legend>
-                {toneFields.map((field) => (
-                  <label key={field}>
-                    <input
-                      type="checkbox"
-                      checked={naming.fields.includes(field)}
-                      onChange={(event) =>
-                        setNaming({
-                          ...naming,
-                          fields: event.target.checked
-                            ? [...naming.fields, field]
-                            : naming.fields.filter((each) => each !== field),
-                        })
+        {!(presetsManaged && presets.length === 0) && (
+          <section className="editor-panel">
+            <h3>Presets</h3>
+            {presets.length === 0 && naming === null && (
+              <p>Save these sliders as a preset to use on other photos.</p>
+            )}
+            <ul className="presets">
+              {presets.map((preset) => (
+                <li key={preset.name}>
+                  <button type="button" onClick={() => change(preset.values)}>
+                    {preset.name}
+                  </button>
+                  {!presetsManaged && (
+                    <button
+                      type="button"
+                      className="quiet"
+                      aria-label={`Delete preset ${preset.name}`}
+                      onClick={() =>
+                        void onDeletePreset(preset.name).catch((error) =>
+                          setProblem(
+                            error instanceof Error
+                              ? error.message
+                              : String(error),
+                          ),
+                        )
                       }
-                    />
-                    {labels[field]}{" "}
-                    <span className="value">
-                      {formatted(field, edit[field])}
-                    </span>
-                  </label>
-                ))}
-              </fieldset>
-              <div className="buttons">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setNaming({ ...naming, fields: [...toneFields] })
+                    >
+                      ×
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {presetsManaged ? null : naming === null ? (
+              <button
+                type="button"
+                onClick={() =>
+                  setNaming({ name: "", fields: presetFieldsOf(edit) })
+                }
+              >
+                Save as preset…
+              </button>
+            ) : (
+              <form
+                className="preset-form"
+                onSubmit={(event) => void submitPreset(event)}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") {
+                    event.stopPropagation();
+                    setNaming(null);
                   }
-                >
-                  All
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setNaming({ ...naming, fields: [] })}
-                >
-                  None
-                </button>
-                <button
-                  type="submit"
-                  className="primary"
-                  disabled={!naming.name.trim() || naming.fields.length === 0}
-                >
-                  Save preset
-                </button>
-              </div>
-            </form>
-          )}
-        </section>
+                }}
+              >
+                <input
+                  aria-label="Preset name"
+                  placeholder="Name"
+                  value={naming.name}
+                  ref={focusOnce}
+                  onChange={(event) =>
+                    setNaming({ ...naming, name: event.target.value })
+                  }
+                />
+                <fieldset>
+                  <legend>Settings to include</legend>
+                  {toneFields.map((field) => (
+                    <label key={field}>
+                      <input
+                        type="checkbox"
+                        checked={naming.fields.includes(field)}
+                        onChange={(event) =>
+                          setNaming({
+                            ...naming,
+                            fields: event.target.checked
+                              ? [...naming.fields, field]
+                              : naming.fields.filter((each) => each !== field),
+                          })
+                        }
+                      />
+                      {labels[field]}{" "}
+                      <span className="value">
+                        {formatted(field, edit[field])}
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
+                <div className="buttons">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setNaming({ ...naming, fields: [...toneFields] })
+                    }
+                  >
+                    All
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNaming({ ...naming, fields: [] })}
+                  >
+                    None
+                  </button>
+                  <button
+                    type="submit"
+                    className="primary"
+                    disabled={!naming.name.trim() || naming.fields.length === 0}
+                  >
+                    Save preset
+                  </button>
+                </div>
+              </form>
+            )}
+          </section>
+        )}
 
         <div className="buttons">
           <button type="button" onClick={resetAll}>

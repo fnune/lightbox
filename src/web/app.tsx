@@ -1374,6 +1374,7 @@ function Workspace({
               count={editing.photoIds.length}
               initial={editing.initial}
               presets={libraries.presets}
+              presetsManaged={libraries.managedSettings !== null}
               model={status?.refining ?? null}
               onSave={(save) => void saveEditing(editing.photoIds, save)}
               onCancel={() => setEditing(null)}

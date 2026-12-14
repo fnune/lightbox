@@ -19,7 +19,7 @@ Lightbox is a Linux desktop app for culling camera photos. It imports a memory c
 ## Installation
 
 - AppImage: download `Lightbox-<version>-x86_64.AppImage` from the [releases](https://github.com/fnune/lightbox/releases), make it executable and run it. It needs FUSE 3, which distributions ship as `fuse3`.
-- Nix: `nix run github:fnune/lightbox`, or install the flake's default package.
+- Nix: `nix run github:fnune/lightbox`, or use the flake's Home Manager module. See [Nix](docs/settings.md#nix).
 
 ## Keys
 

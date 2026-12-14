@@ -1,4 +1,11 @@
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import {
+  access,
+  constants,
+  mkdir,
+  readFile,
+  rename,
+  writeFile,
+} from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { z } from "zod";
@@ -17,22 +24,53 @@ const systemSettingsSchema = z
     copies: copiesSchema.prefault({}),
     model: providerSchema.optional(),
     presets: z.array(presetSchema).default([]),
-    libraries: z.array(z.string().startsWith("/")).default([]),
-    lastLibrary: z.string().nullable().default(null),
     keys: keyBindingsSchema,
   })
   .strict();
 export type SystemSettings = z.infer<typeof systemSettingsSchema>;
+
+const knownLibrariesSchema = z.object({
+  libraries: z.array(z.string().startsWith("/")).default([]),
+  lastLibrary: z.string().nullable().default(null),
+});
+export type KnownLibraries = z.infer<typeof knownLibrariesSchema>;
 
 export function systemSettingsPath(): string {
   const config = process.env.XDG_CONFIG_HOME || join(homedir(), ".config");
   return join(config, "lightbox", "settings.json");
 }
 
+export function knownLibrariesPath(): string {
+  const state =
+    process.env.XDG_STATE_HOME || join(homedir(), ".local", "state");
+  return join(state, "lightbox", "libraries.json");
+}
+
 export async function readSystemSettings(
   path: string,
 ): Promise<SystemSettings> {
   return readJson(path, systemSettingsSchema, {});
+}
+
+export async function isWritable(path: string): Promise<boolean> {
+  if (!(await exists(path))) return true;
+  return access(path, constants.W_OK).then(
+    () => true,
+    () => false,
+  );
+}
+
+export async function readKnownLibraries(
+  path: string,
+): Promise<KnownLibraries> {
+  return readJson(path, knownLibrariesSchema, {});
+}
+
+export async function writeKnownLibraries(
+  path: string,
+  known: KnownLibraries,
+): Promise<void> {
+  await writeJson(path, known);
 }
 
 export async function writeSystemSettings(

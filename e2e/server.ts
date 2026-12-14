@@ -14,6 +14,7 @@ import {
 
 const workspace = await mkdtemp(join(tmpdir(), "lightbox-e2e-"));
 process.env.XDG_CONFIG_HOME = join(workspace, "config");
+process.env.XDG_STATE_HOME = join(workspace, "state");
 
 const [
   { exiftoolCaptureTimes },
@@ -94,8 +95,6 @@ await writeSystemSettings(systemSettingsPath(), {
     baseUrl: `${modelAddress}/v1`,
     model: fakeModel,
   },
-  libraries: [],
-  lastLibrary: null,
   keys: {},
   presets: [],
 });

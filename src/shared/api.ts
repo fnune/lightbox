@@ -73,22 +73,29 @@ export const providerSchema = z.discriminatedUnion("type", [
 ]);
 export type Provider = z.infer<typeof providerSchema>;
 
+const longestSide = z.number().int().min(256).max(20000).nullable();
+const quality = z.number().int().min(50).max(100);
+
 export const exportTargetSchema = z
   .object({
     name: z.string().trim().min(1),
     folder: z.string().startsWith("/"),
-    longestSide: z.number().int().min(256).max(20000).nullable(),
-    quality: z.number().int().min(50).max(100),
+    longestSide: longestSide.default(null),
+    quality: quality.optional(),
   })
-  .strict();
-export type ExportTarget = z.infer<typeof exportTargetSchema>;
+  .strict()
+  .transform((target) => ({
+    ...target,
+    quality: target.quality ?? (target.longestSide === null ? 95 : 85),
+  }));
+export type ExportTarget = z.output<typeof exportTargetSchema>;
 
 export const oneOffExportSchema = z
   .object({
     photoIds: z.array(z.number().int().positive()).min(1),
     folder: z.string().startsWith("/"),
-    longestSide: exportTargetSchema.shape.longestSide,
-    quality: exportTargetSchema.shape.quality,
+    longestSide,
+    quality,
   })
   .strict();
 export type OneOffExportRequest = z.infer<typeof oneOffExportSchema>;
@@ -161,6 +168,7 @@ export interface LibrariesView {
   modelKeyStored: boolean;
   presets: Preset[];
   keys: KeyBindings;
+  managedSettings: string | null;
 }
 
 export interface LogView {

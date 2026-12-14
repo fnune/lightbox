@@ -8,7 +8,12 @@
   };
 
   outputs =
-    { nixpkgs, nix-appimage, ... }:
+    {
+      self,
+      nixpkgs,
+      nix-appimage,
+      ...
+    }:
     let
       systems = [
         "x86_64-linux"
@@ -25,6 +30,8 @@
         );
     in
     {
+      homeManagerModules.default = import ./nix/home-manager.nix { inherit self; };
+
       packages = forAllSystems (
         { pkgs, system }:
         let

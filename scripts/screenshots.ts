@@ -270,6 +270,7 @@ async function writeCard(card: string): Promise<void> {
 
 async function startApp(workspace: string) {
   process.env.XDG_CONFIG_HOME = join(workspace, "config");
+  process.env.XDG_STATE_HOME = join(workspace, "state");
   const [
     { exiftoolCaptureTimes },
     { localFiles },
@@ -324,8 +325,6 @@ async function startApp(workspace: string) {
         },
       ],
     },
-    libraries: [],
-    lastLibrary: null,
     keys: {},
     presets: [
       { name: "Golden hour", values: { warmth: 0.25, saturation: 0.15 } },

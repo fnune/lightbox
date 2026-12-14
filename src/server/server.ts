@@ -5,9 +5,13 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { loadFaceDetector } from "./data/face-detector.js";
 import { pickFolder } from "./data/folder-picker.js";
 import {
+  isWritable,
+  knownLibrariesPath,
+  readKnownLibraries,
   readLibrarySettings,
   readSystemSettings,
   systemSettingsPath,
+  writeKnownLibraries,
   writeLibrarySettings,
   writeSystemSettings,
 } from "./data/library-settings.js";
@@ -42,6 +46,7 @@ export async function startLightbox({
   log = null,
 }: LightboxOptions): Promise<RunningLightbox> {
   const settingsPath = systemSettingsPath();
+  const knownPath = knownLibrariesPath();
   const faceDetector = loadFaceDetector(faceModel);
   faceDetector.catch((error: unknown) => {
     console.error("Photos cannot be measured", error);
@@ -49,8 +54,12 @@ export async function startLightbox({
 
   const libraries = new Libraries(
     {
+      systemPath: settingsPath,
       readSystem: () => readSystemSettings(settingsPath),
       writeSystem: (settings) => writeSystemSettings(settingsPath, settings),
+      isSystemWritable: () => isWritable(settingsPath),
+      readKnown: () => readKnownLibraries(knownPath),
+      writeKnown: (known) => writeKnownLibraries(knownPath, known),
       readLibrary: readLibrarySettings,
       writeLibrary: writeLibrarySettings,
     },
