@@ -1163,6 +1163,7 @@ aside p {
 }
 
 .face > img {
+  filter: var(--set-aside, none);
   position: absolute;
   max-width: none;
 }
