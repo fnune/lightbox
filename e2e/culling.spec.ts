@@ -213,3 +213,36 @@ test("forgets a Ctrl released while the window was in the background", async ({
   await expect(page.locator(".tab-key")).toHaveCount(0);
   await page.keyboard.up("Control");
 });
+
+test("selects with Space and Shift, rates and compares the selection, and reselects it", async ({
+  page,
+}) => {
+  await showAll(page);
+  const selected = page.locator(".grid .cell[data-selected]");
+  await select(page, "DSCF0001");
+  await page.keyboard.press("Space");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Space");
+  await expect(selected).toHaveCount(2);
+  await page.keyboard.press("Shift+ArrowRight");
+  await expect(selected).toHaveCount(3);
+  await page.keyboard.press("Shift+ArrowLeft");
+  await expect(selected).toHaveCount(2);
+  await page.keyboard.press("Shift+ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(selected).toHaveCount(3);
+  await page.keyboard.press("p");
+  await expect(count(page, "Picks")).toHaveText("1");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("p");
+  await expect(count(page, "Picks")).toHaveText("4");
+  await page.keyboard.press("Escape");
+  await expect(selected).toHaveCount(0);
+  await page.keyboard.press("Control+Shift+d");
+  await expect(selected).toHaveCount(3);
+  await page.keyboard.press("c");
+  await expect(page.locator(".compare-caption")).toHaveText(
+    "Selection, 3 photos",
+  );
+});

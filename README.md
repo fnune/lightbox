@@ -30,6 +30,7 @@ The defaults follow Lightroom. `?` lists every key and changes them.
 - `G` grid, `C` compare, `E` photo.
 - Arrows or `H` `J` `K` `L` move, `0` and `$` go to the ends of the row, `g g` and `Shift+G` to the first and last photo, `Ctrl+D` and `Ctrl+U` a page.
 - `F` filters by day, camera, lens, settings, faces, location, edit and type.
+- `Space` adds the photo to the selection or takes it out, `Shift` with a move selects the run, and `Ctrl+Shift+D` brings back a cleared selection. `C` compares the selection.
 - `D` edits the photo or the selection, and `Ctrl+Z` undoes.
 
 ![A photo with its caption, the filmstrip and the info panel](docs/screenshots/photo.jpg)

@@ -46,3 +46,26 @@ export function select(
     clicked === state.currentId ? (after.at(-1) ?? null) : state.currentId;
   return { selection: after.length > 1 ? after : [], currentId };
 }
+
+export function actsOn(selection: number[], currentId: number): number[] {
+  return selection.includes(currentId) ? selection : [currentId];
+}
+
+export function toggled(selection: number[], id: number): number[] {
+  return selection.includes(id)
+    ? selection.filter((each) => each !== id)
+    : [...selection, id];
+}
+
+export interface Run {
+  anchor: number;
+  base: number[];
+}
+
+export function extended(run: Run, order: number[], to: number): number[] {
+  const from = order.indexOf(run.anchor);
+  const end = order.indexOf(to);
+  if (from === -1 || end === -1) return run.base;
+  const range = order.slice(Math.min(from, end), Math.max(from, end) + 1);
+  return [...run.base, ...range.filter((id) => !run.base.includes(id))];
+}

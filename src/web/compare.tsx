@@ -25,6 +25,7 @@ import { groupCaption, percent, pickLabel, plural } from "./wording";
 
 export function Compare({
   members,
+  selected = false,
   currentId,
   onSelect,
   imageOf = editedUrl,
@@ -37,6 +38,7 @@ export function Compare({
   zooming?: Zooming;
   zoomResets?: number;
   members: PhotoView[];
+  selected?: boolean;
   currentId: number;
   onSelect: (photo: PhotoView) => void;
   imageOf?: (photo: PhotoView) => string;
@@ -69,9 +71,9 @@ export function Compare({
     <div className="compare">
       <header className="compare-header">
         <p className="compare-caption">
-          {groupCaption(members.length, pick)}
+          {selected ? "Selection" : groupCaption(members.length, pick)}
           <span className="quiet">
-            , {plural(members.length, "frame")}
+            , {plural(members.length, selected ? "photo" : "frame")}
             {hidden > 0 && `, ${hidden} hidden by the filter`}
           </span>
         </p>

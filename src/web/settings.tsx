@@ -42,6 +42,7 @@ import {
   sequenceNotes,
   unbind,
 } from "./key-topics";
+import { shareAView } from "./views";
 import { copiesSummary, exportSizes, homePath } from "./wording";
 
 export type SettingsSection = "library" | "copies" | "model" | "keys" | "log";
@@ -725,7 +726,7 @@ function KeysSection({ libraries, onChanged, warning, reload }: SectionProps) {
   const [listening, setListening] = useState<Listening | null>(null);
   useReportChanges(draft.isChanged, onChanged);
   const bindings = draft.value;
-  const clashing = new Set(conflicts(bindings).flat());
+  const clashing = new Set(conflicts(bindings, shareAView).flat());
   const notes = sequenceNotes(bindings);
 
   useEffect(() => {

@@ -11,7 +11,7 @@ import type {
 import type { Coordinates } from "../shared/coordinates";
 import {
   type Action,
-  actionFor,
+  actionsFor,
   chordOf,
   keysFor,
   keysLabel,
@@ -115,7 +115,7 @@ import { RatingIcon, UnratedIcon } from "./marks";
 import { Menu, MenuChoice, MenuItem } from "./menu";
 import { placeFrom, searchOf } from "./place";
 import { currentWork, workCaption } from "./progress";
-import { select } from "./selection";
+import { actsOn, extended, type Run, select, toggled } from "./selection";
 import { Settings, type SettingsSection } from "./settings";
 import { KeysContext, Shortcut } from "./shortcut";
 import {
@@ -393,6 +393,12 @@ function Workspace({
   const linkedPhoto = useRef(initial.photo);
   const [view, setView] = useState<View>(initial.view);
   const [selection, setSelection] = useState<number[]>([]);
+  const [compared, setCompared] = useState<number[] | null>(null);
+  const cleared = useRef<number[]>([]);
+  const previousSelection = useRef<number[]>([]);
+  const run = useRef<Run | null>(null);
+  const extending = useRef<Run | null>(null);
+  const order = useRef<number[]>([]);
   const [copied, setCopied] = useState<EditChanges | null>(null);
   const previousView = useRef<View>("grid");
   const [held, setHeld] = useState<Held>(nothingHeld);
@@ -531,6 +537,8 @@ function Workspace({
   const show = useCallback((photoId: number) => {
     setCurrentId(photoId);
     setShowsBefore(false);
+    const from = extending.current;
+    if (from) setSelection(extended(from, order.current, photoId));
   }, []);
 
   const burst = useMemo(
@@ -540,6 +548,17 @@ function Workspace({
   const members = useMemo(
     () => burst.filter((photo) => matchesFacets(photo, chosen)),
     [burst, chosen],
+  );
+  const comparing = useMemo(
+    () =>
+      compared === null
+        ? burst
+        : photos.filter(({ id }) => compared.includes(id)),
+    [compared, burst, photos],
+  );
+  const steps = useMemo(
+    () => comparing.filter((photo) => matchesFacets(photo, chosen)),
+    [comparing, chosen],
   );
 
   const sections = useMemo(
@@ -557,16 +576,17 @@ function Workspace({
       ),
     [sections],
   );
+  order.current = (view === "compare" ? comparing : shown).map(({ id }) => id);
 
   const move = useCallback(
     (step: 1 | -1, from: PhotoView | undefined = current) => {
       const next =
         view === "compare" && from
-          ? stepInGroup(members, from.id, step)
+          ? stepInGroup(steps, from.id, step)
           : neighbour(photos, from?.id ?? null, step, filter);
       if (next !== null) show(next);
     },
-    [photos, current, members, filter, show, view],
+    [photos, current, steps, filter, show, view],
   );
 
   const change = useCallback(
@@ -615,7 +635,7 @@ function Workspace({
   const openEditor = useCallback(
     (photo: PhotoView) =>
       attempt(async () => {
-        const photoIds = selection.includes(photo.id) ? selection : [photo.id];
+        const photoIds = actsOn(selection, photo.id);
         show(photo.id);
         setEditing({ photo, photoIds, initial: await fetchEdit(photo.id) });
       }),
@@ -643,7 +663,7 @@ function Workspace({
   const turnPhotos = useCallback(
     (photo: PhotoView, turn: Turn) =>
       attempt(async () => {
-        const photoIds = selection.includes(photo.id) ? selection : [photo.id];
+        const photoIds = actsOn(selection, photo.id);
         await saveEdits({ photoIds, automatic: false, changes: {}, turn });
         setPhotos(orderForGrid(await fetchPhotos()));
       }),
@@ -659,7 +679,7 @@ function Workspace({
           );
           return;
         }
-        const photoIds = selection.includes(photo.id) ? selection : [photo.id];
+        const photoIds = actsOn(selection, photo.id);
         await saveEdits({ photoIds, automatic: false, changes: copied });
         setPhotos(orderForGrid(await fetchPhotos()));
       }),
@@ -736,14 +756,40 @@ function Workspace({
     setView("grid");
   }, []);
 
-  const perform = useCallback(
+  useEffect(() => {
+    if (selection.length === 0 && previousSelection.current.length > 0) {
+      cleared.current = previousSelection.current;
+    }
+    previousSelection.current = selection;
+  }, [selection]);
+
+  useEffect(() => {
+    if (view !== "compare") setCompared(null);
+  }, [view]);
+
+  const act = useCallback(
     (action: Action) => {
       if (action === "help") return onSettings("keys");
       if (action === "selectAll") {
         setSelection(shown.map(({ id }) => id));
         return setView("grid");
       }
-      if (moves.has(action)) setSelection([]);
+      if (action === "toggleSelected") {
+        if (current) setSelection(toggled(selection, current.id));
+        return;
+      }
+      if (action === "reselect") {
+        const restored = cleared.current.filter((id) =>
+          photos.some((photo) => photo.id === id),
+        );
+        cleared.current = selection;
+        setSelection(restored);
+        const last = restored.at(-1);
+        if (last !== undefined && current && !restored.includes(current.id)) {
+          show(last);
+        }
+        return;
+      }
       if (action === "undo") return void undoOrRedo("undo");
       if (action === "redo") return void undoOrRedo("redo");
       if (action === "next") return move(1);
@@ -804,6 +850,16 @@ function Workspace({
         if (next !== view) previousView.current = view;
         setView(next);
       };
+      if (
+        action === "compare" &&
+        view !== "compare" &&
+        current &&
+        selection.length > 1 &&
+        selection.includes(current.id)
+      ) {
+        setCompared(selection);
+        return goTo("compare");
+      }
       const wanted = views[action];
       if (wanted) return goTo(wanted === view ? previousView.current : wanted);
       if (action === "back") {
@@ -831,8 +887,7 @@ function Workspace({
       if (action === "exportOnce") {
         const chosen = photos.filter(
           ({ id, kind }) =>
-            kind === "jpeg" &&
-            (selection.length > 0 ? selection.includes(id) : id === current.id),
+            kind === "jpeg" && actsOn(selection, current.id).includes(id),
         );
         if (chosen.length === 0) return setNotice(notEditable(current));
         return setExportingOnce(chosen.map(({ id }) => id));
@@ -870,7 +925,7 @@ function Workspace({
         });
       }
       const single = ratingActions[action];
-      if (single && selection.length > 1) {
+      if (single && selection.length > 1 && selection.includes(current.id)) {
         const chosen = photos.filter(({ id }) => selection.includes(id));
         const rating =
           !single.thenNext &&
@@ -883,7 +938,7 @@ function Workspace({
           `Rating ${chosen.length} photos`,
           false,
         );
-        return setSelection([]);
+        return;
       }
       if (single) {
         const toggled =
@@ -929,6 +984,19 @@ function Workspace({
       setGridSize,
       showRating,
     ],
+  );
+
+  const perform = useCallback(
+    (action: Action, withoutShift = false) => {
+      const extendsRun =
+        withoutShift && moves.has(action) && current && view !== "loupe";
+      if (!extendsRun) run.current = null;
+      else run.current ??= { anchor: current.id, base: selection };
+      extending.current = extendsRun ? run.current : null;
+      act(action);
+      extending.current = null;
+    },
+    [act, current, selection, view],
   );
 
   const listensToKeys = !(
@@ -982,15 +1050,12 @@ function Workspace({
       const started = startedSequence.current;
       startedSequence.current = null;
       const typed = typedOf(event);
-      const action = [
-        started === null ? null : actionFor(keys, `${started} ${chord}`),
-        actionFor(keys, chord),
-        typed === null ? null : actionFor(keys, typed),
-      ].find(
-        (candidate): candidate is Action =>
-          candidate !== null && worksIn(candidate, view),
-      );
-      if (action === undefined) {
+      const found = [
+        ...(started === null ? [] : actionsFor(keys, `${started} ${chord}`)),
+        ...actionsFor(keys, chord),
+        ...(typed === null ? [] : actionsFor(keys, typed)),
+      ].find((candidate) => worksIn(candidate.action, view));
+      if (found === undefined) {
         const starts = sequencesFrom(keys, chord).some((each) =>
           worksIn(each, view),
         );
@@ -1002,18 +1067,19 @@ function Workspace({
       event.preventDefault();
       if (event.repeat) return;
       setNotice(null);
+      const { action, withoutShift } = found;
       if (action === "zoomHere" || action === "zoomGroup") {
         zoomKey.current = event.code;
         return setZooming(action === "zoomHere" ? "photo" : "group");
       }
-      perform(action);
+      perform(action, withoutShift);
       if (!repeating.has(action)) return;
       stopRepeating();
       const code = event.code;
       const timer = window.setTimeout(() => {
         if (repeatingKey.current?.code !== code) return;
         repeatingKey.current.timer = window.setInterval(
-          () => latestPerform.current(action),
+          () => latestPerform.current(action, withoutShift),
           repeatInterval,
         );
       }, repeatDelay);
@@ -1340,13 +1406,15 @@ function Workspace({
                   photo.id,
                   extend,
                 );
+                run.current = null;
                 setSelection(next.selection);
                 if (next.currentId !== null) show(next.currentId);
               }}
             />
           ) : view === "compare" && current ? (
             <Compare
-              members={burst}
+              members={comparing}
+              selected={compared !== null}
               currentId={current.id}
               onSelect={(photo) => show(photo.id)}
               isShown={(photo) => matchesFacets(photo, chosen)}
@@ -1525,7 +1593,7 @@ function Workspace({
                 </span>
               )}
               {copied && <span className="state">Edit copied</span>}
-              {selection.length > 1 && (
+              {selection.length > 0 && (
                 <span className="state">{selection.length} selected</span>
               )}
               {current && showsBefore && (

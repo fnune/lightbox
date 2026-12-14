@@ -119,8 +119,8 @@ export const keyTopics: KeyTopic[] = [
   },
   {
     title: "Selecting",
-    note: "In the grid, Ctrl-click adds or removes a photo and Shift-click selects the run up to it. Rating keys and the editor then act on every selected photo.",
-    rows: one("selectAll"),
+    note: "Ctrl-click adds or removes a photo, and Shift-click or Shift with a move selects the run. Rating keys, Compare and the editor act on every selected photo while the current one is among them.",
+    rows: one("toggleSelected", "selectAll", "reselect"),
   },
   {
     title: "Location",

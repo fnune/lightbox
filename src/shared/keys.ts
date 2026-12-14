@@ -83,6 +83,8 @@ export const actions = {
   zoomFit: { label: "Fit to screen", keys: ["Mod+0"] },
   zoomActual: { label: "Zoom to 100%", keys: ["1"] },
   play: { label: "Play or pause", keys: [" "] },
+  toggleSelected: { label: "Select or unselect", keys: [" "] },
+  reselect: { label: "Reselect", keys: ["Mod+Shift+d"] },
   deeper: { label: "Open", keys: ["Enter"] },
   back: { label: "Back", keys: ["Escape"] },
   info: { label: "Info", keys: ["i"] },
@@ -184,12 +186,10 @@ export function typedOf(event: Pressed): string | null {
   return typed ? event.key : null;
 }
 
-function find(bindings: KeyBindings, chord: string): Action | null {
+function findAll(bindings: KeyBindings, chord: string): Action[] {
   const pressed = normalizeKey(chord);
-  return (
-    actionNames.find((action) =>
-      keysFor(bindings, action).some((key) => normalizeKey(key) === pressed),
-    ) ?? null
+  return actionNames.filter((action) =>
+    keysFor(bindings, action).some((key) => normalizeKey(key) === pressed),
   );
 }
 
@@ -205,16 +205,30 @@ export function sequencesFrom(bindings: KeyBindings, chord: string): Action[] {
   );
 }
 
-export function actionFor(bindings: KeyBindings, chord: string): Action | null {
-  return (
-    find(bindings, chord) ??
-    (chord.includes("Shift+")
-      ? find(bindings, chord.replace("Shift+", ""))
-      : null)
-  );
+export interface Found {
+  action: Action;
+  withoutShift: boolean;
 }
 
-export function conflicts(bindings: KeyBindings): Action[][] {
+export function actionsFor(bindings: KeyBindings, chord: string): Found[] {
+  const exact = findAll(bindings, chord);
+  if (exact.length > 0 || !chord.includes("Shift+")) {
+    return exact.map((action) => ({ action, withoutShift: false }));
+  }
+  return findAll(bindings, chord.replace("Shift+", "")).map((action) => ({
+    action,
+    withoutShift: true,
+  }));
+}
+
+export function actionFor(bindings: KeyBindings, chord: string): Action | null {
+  return actionsFor(bindings, chord)[0]?.action ?? null;
+}
+
+export function conflicts(
+  bindings: KeyBindings,
+  meet: (a: Action, b: Action) => boolean = () => true,
+): Action[][] {
   const byKey = new Map<string, Action[]>();
   for (const action of actionNames) {
     for (const key of keysFor(bindings, action)) {
@@ -222,7 +236,9 @@ export function conflicts(bindings: KeyBindings): Action[][] {
       byKey.set(chord, [...(byKey.get(chord) ?? []), action]);
     }
   }
-  return [...byKey.values()].filter((group) => group.length > 1);
+  return [...byKey.values()].filter((group) =>
+    group.some((a, index) => group.slice(index + 1).some((b) => meet(a, b))),
+  );
 }
 
 const names: Record<string, string> = {

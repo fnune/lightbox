@@ -53,9 +53,12 @@ describe("key bindings", () => {
     ).toEqual({ pick: ["y"] });
   });
 
-  it("reports two actions on one key", () => {
-    expect(conflicts({ pick: ["x"] })).toEqual([["pick", "reject"]]);
-    expect(conflicts({})).toEqual([]);
+  it("reports two actions on one key, unless they never meet in one view", () => {
+    const apart = new Set(["play", "toggleSelected"]);
+    const meet = (a: string, b: string) => !(apart.has(a) && apart.has(b));
+    expect(conflicts({ pick: ["x"] }, meet)).toEqual([["pick", "reject"]]);
+    expect(conflicts({}, meet)).toEqual([]);
+    expect(conflicts({})).toEqual([["play", "toggleSelected"]]);
   });
 
   it("names keys as they are printed on the keyboard", () => {

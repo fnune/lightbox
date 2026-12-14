@@ -26,8 +26,14 @@ const onlyIn: Partial<Record<Action, View[]>> = {
   grid: ["compare", "loupe"],
   up: ["grid", "compare"],
   down: ["grid", "compare"],
+  play: ["loupe"],
+  toggleSelected: ["grid", "compare"],
 };
 
 export function worksIn(action: Action, view: View): boolean {
   return onlyIn[action]?.includes(view) ?? true;
+}
+
+export function shareAView(a: Action, b: Action): boolean {
+  return views.some((view) => worksIn(a, view) && worksIn(b, view));
 }

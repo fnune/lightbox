@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { extendOf, select, selected } from "./selection";
+import {
+  actsOn,
+  extended,
+  extendOf,
+  select,
+  selected,
+  toggled,
+} from "./selection";
 
 const order = [1, 2, 3, 4, 5];
 
@@ -41,5 +48,29 @@ describe("selecting photos in the grid", () => {
     expect(extendOf(click)).toBe("only");
     expect(extendOf({ ...click, metaKey: true })).toBe("toggle");
     expect(extendOf({ ...click, shiftKey: true })).toBe("range");
+  });
+});
+
+describe("selecting photos with the keyboard", () => {
+  it("acts on the selection only while the current photo is in it", () => {
+    expect(actsOn([1, 3], 3)).toEqual([1, 3]);
+    expect(actsOn([1, 3], 4)).toEqual([4]);
+  });
+
+  it("adds the current photo with Space, even as the first, and removes it again", () => {
+    expect(toggled([], 2)).toEqual([2]);
+    expect(toggled([2], 4)).toEqual([2, 4]);
+    expect(toggled([2, 4], 2)).toEqual([4]);
+  });
+
+  it("extends from where Shift started and shrinks when moving back", () => {
+    const run = { anchor: 2, base: [] };
+    expect(extended(run, order, 4)).toEqual([2, 3, 4]);
+    expect(extended(run, order, 3)).toEqual([2, 3]);
+    expect(extended(run, order, 1)).toEqual([1, 2]);
+  });
+
+  it("keeps photos picked one by one when a Shift run is added", () => {
+    expect(extended({ anchor: 4, base: [1] }, order, 5)).toEqual([1, 4, 5]);
   });
 });
