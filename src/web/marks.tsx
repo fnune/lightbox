@@ -10,7 +10,13 @@ const ratingIcons: Record<Rating, { label: string; path: string }> = {
   no: { label: "Rejected", path: "M3 3l10 10M13 3L3 13" },
 };
 
-export function RatingIcon({ rating }: { rating: Rating | null }) {
+export function RatingIcon({
+  rating,
+  decorative = false,
+}: {
+  rating: Rating | null;
+  decorative?: boolean;
+}) {
   if (rating === null) return null;
   const { label, path } = ratingIcons[rating];
   return (
@@ -18,8 +24,9 @@ export function RatingIcon({ rating }: { rating: Rating | null }) {
       className="rating-icon"
       data-rating={rating}
       viewBox="0 0 16 16"
-      role="img"
-      aria-label={label}
+      role={decorative ? undefined : "img"}
+      aria-label={decorative ? undefined : label}
+      aria-hidden={decorative || undefined}
     >
       {rating === "no" ? (
         <path d={path} />
@@ -29,6 +36,19 @@ export function RatingIcon({ rating }: { rating: Rating | null }) {
           <path className="rating-glyph" d={path} />
         </>
       )}
+    </svg>
+  );
+}
+
+export function UnratedIcon() {
+  return (
+    <svg
+      className="rating-icon"
+      data-rating="unrated"
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+    >
+      <circle cx="8" cy="8" r="6" strokeDasharray="2.4 2.3" />
     </svg>
   );
 }

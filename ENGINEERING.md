@@ -24,6 +24,7 @@
 - A message written as a sentence ends with a period. Labels, buttons, captions and headings do not.
 - An icon goes only where it says what words cannot, or is a standard symbol such as a chevron or a check, never on every menu item or button ([Icons in menus everywhere](https://blog.jim-nielsen.com/2025/icons-in-menus/)).
 - A rejected photo turns grey only beside others, never when it is shown alone, as Lightroom greys out rejects.
+- Sorting moves whole groups and never splits one: a group sorts by the best rating or the first name among its frames, and ties keep the order taken. Each sort names its two directions in its own words, such as Oldest first or A to Z.
 
 ## Keys
 

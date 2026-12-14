@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
+import { Check } from "./icons";
 
 const steps: Record<string, (index: number, count: number) => number> = {
   ArrowDown: (index, count) => (index + 1) % count,
@@ -9,12 +10,14 @@ const steps: Record<string, (index: number, count: number) => number> = {
 
 export function Menu({
   label,
+  title,
   className,
   isOpen,
   onOpenChange,
   children,
 }: {
   label: ReactNode;
+  title?: string;
   className?: string;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
@@ -51,6 +54,7 @@ export function Menu({
       <button
         type="button"
         className={className}
+        title={title}
         aria-haspopup="menu"
         aria-expanded={isOpen}
         onClick={() => onOpenChange(!isOpen)}
@@ -88,6 +92,29 @@ export function MenuItem({
       onClick={onSelect}
     >
       {children}
+    </button>
+  );
+}
+
+export function MenuChoice({
+  onSelect,
+  checked,
+  children,
+}: {
+  onSelect: () => void;
+  checked: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      role="menuitemradio"
+      aria-checked={checked}
+      className="menu-item"
+      onClick={onSelect}
+    >
+      {children}
+      {checked && <Check />}
     </button>
   );
 }

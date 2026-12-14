@@ -364,6 +364,7 @@ aside p {
 
 .workspace {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto minmax(0, 1fr) auto;
   height: 100vh;
 }
@@ -374,6 +375,10 @@ aside p {
   gap: var(--space-7);
   padding: var(--space-4) var(--space-5);
   border-bottom: var(--border);
+
+  & button {
+    white-space: nowrap;
+  }
 }
 
 .brand {
@@ -396,6 +401,7 @@ aside p {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  max-width: 100%;
   font-weight: 600;
   background: none;
   border-color: transparent;
@@ -408,6 +414,15 @@ aside p {
 
 .menu {
   position: relative;
+}
+
+.menu:has(> .library-button) {
+  min-width: 0;
+}
+
+.shown-library {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .popover {
@@ -587,6 +602,24 @@ aside p {
     stroke-width: 1.4;
     stroke-linejoin: round;
   }
+}
+
+.sort-button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--text);
+  background: none;
+  border-color: transparent;
+
+  &[aria-expanded="true"] {
+    background: var(--raised);
+    border-color: var(--line);
+  }
+}
+
+.menu-item .check {
+  margin-left: auto;
 }
 
 .topbar .segmented {
@@ -1812,7 +1845,8 @@ aside p {
   stroke-linejoin: round;
 }
 
-.rating-icon:has(.rating-badge) {
+.rating-icon:has(.rating-badge),
+.rating-icon[data-rating="unrated"] {
   width: 1.25em;
   height: 1.25em;
   margin-block: calc((1cap - 1.25em) / 2);
@@ -1839,6 +1873,10 @@ aside p {
 
 .rating-icon[data-rating="yes"] {
   --rating: var(--pick);
+}
+
+.rating-icon[data-rating="unrated"] {
+  --rating: var(--quiet);
 }
 
 .rating-icon[data-rating="great"] {
@@ -2718,4 +2756,34 @@ kbd.shortcut {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+}
+
+.hidden-word {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (width < 1360px) {
+  .topbar {
+    gap: var(--space-6);
+  }
+
+  .brand-name,
+  .topbar .segmented kbd {
+    display: none;
+  }
+}
+
+@media (width < 1160px) {
+  .grid-sizes {
+    display: none;
+  }
+
+  .grid-sizes + .segmented {
+    margin-left: auto;
+  }
 }

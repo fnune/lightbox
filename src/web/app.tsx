@@ -109,15 +109,23 @@ import {
   stepSize,
   useStoredGridSize,
 } from "./grid-size";
-import { Chevron } from "./icons";
+import { Chevron, SortIcon } from "./icons";
 import { type Held, keyInMode, modeFor } from "./keybar";
-import { RatingIcon } from "./marks";
-import { Menu, MenuItem } from "./menu";
+import { RatingIcon, UnratedIcon } from "./marks";
+import { Menu, MenuChoice, MenuItem } from "./menu";
 import { placeFrom, searchOf } from "./place";
 import { currentWork, workCaption } from "./progress";
 import { select } from "./selection";
 import { Settings, type SettingsSection } from "./settings";
 import { KeysContext, Shortcut } from "./shortcut";
+import {
+  directionLabels,
+  directions,
+  sortKeys,
+  sortLabels,
+  sortPhotos,
+  useStoredSort,
+} from "./sorting";
 import { stripTargets } from "./strip-targets";
 import { deeperFrom, upFrom, type View, worksIn } from "./views";
 import { cardName, editLabel, kindLabel, plural } from "./wording";
@@ -368,7 +376,10 @@ function Workspace({
   const makesCopies =
     libraries.libraries.find((library) => library.folder === libraries.current)
       ?.makesCopies ?? true;
-  const [photos, setPhotos] = useState<PhotoView[]>([]);
+  const [loaded, setPhotos] = useState<PhotoView[]>([]);
+  const [sort, setSort] = useStoredSort();
+  const [isSortOpen, setSortOpen] = useState(false);
+  const photos = useMemo(() => sortPhotos(loaded, sort), [loaded, sort]);
   const [status, setStatus] = useState<LibraryStatus | null>(null);
   const [initial] = useState(() => placeFrom(location.search));
   const [rating, setRating] = useState<RatingFilter>(initial.filter);
@@ -1018,13 +1029,13 @@ function Workspace({
         <header className="topbar">
           <span className="brand">
             <img src="/lightbox-small.svg" alt="" />
-            Lightbox
+            <span className="brand-name">Lightbox</span>
           </span>
           <Menu
             className="library-button"
             label={
               <>
-                {libraryName}
+                <span className="shown-library">{libraryName}</span>
                 <Chevron />
               </>
             }
@@ -1067,6 +1078,7 @@ function Workspace({
               <button
                 key={option.filter}
                 type="button"
+                title={option.label}
                 disabled={editing !== null}
                 aria-pressed={option.filter === rating}
                 onClick={(event) => {
@@ -1077,10 +1089,20 @@ function Workspace({
                   event.currentTarget.blur();
                 }}
               >
-                {option.filter !== "all" && option.filter !== "unrated" && (
-                  <RatingIcon rating={option.filter} />
+                {option.filter === "unrated" ? (
+                  <UnratedIcon />
+                ) : (
+                  option.filter !== "all" && (
+                    <RatingIcon rating={option.filter} decorative />
+                  )
                 )}
-                {option.label}
+                <span
+                  className={
+                    option.filter === "all" ? undefined : "hidden-word"
+                  }
+                >
+                  {option.label}
+                </span>
                 <span className="count">
                   {count(photos, { rating: option.filter, facets: chosen })}
                 </span>
@@ -1091,6 +1113,7 @@ function Workspace({
           <button
             type="button"
             className="filter-toggle"
+            title="Filters"
             aria-expanded={showsFilters}
             data-active={isFiltered(chosen) || undefined}
             disabled={editing !== null}
@@ -1102,7 +1125,7 @@ function Workspace({
             <svg className="icon" viewBox="0 0 16 16" aria-hidden="true">
               <path d="M2 3h12l-4.5 5.5V13l-3 1.5v-6z" />
             </svg>
-            Filters
+            <span className="hidden-word">Filters</span>
             {isFiltered(chosen) && (
               <span className="count">
                 {Object.values(chosen).flat().length}
@@ -1110,6 +1133,43 @@ function Workspace({
             )}
             <Chevron />
           </button>
+
+          <Menu
+            className="sort-button"
+            title={`Sort: ${sortLabels[sort.by]}, ${directionLabels[sort.by][sort.direction].toLowerCase()}`}
+            label={
+              <>
+                <SortIcon by={sort.by} />
+                <span className="hidden-word">
+                  Sort: {sortLabels[sort.by]},{" "}
+                  {directionLabels[sort.by][sort.direction]}
+                </span>
+                <Chevron />
+              </>
+            }
+            isOpen={isSortOpen}
+            onOpenChange={setSortOpen}
+          >
+            {sortKeys.map((by) => (
+              <MenuChoice
+                key={by}
+                checked={by === sort.by}
+                onSelect={() => setSort({ ...sort, by })}
+              >
+                {sortLabels[by]}
+              </MenuChoice>
+            ))}
+            <hr />
+            {directions.map((direction) => (
+              <MenuChoice
+                key={direction}
+                checked={direction === sort.direction}
+                onSelect={() => setSort({ ...sort, direction })}
+              >
+                {directionLabels[sort.by][direction]}
+              </MenuChoice>
+            ))}
+          </Menu>
 
           {work && (
             <span className="work-caption" role="status">

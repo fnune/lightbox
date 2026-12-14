@@ -139,3 +139,29 @@ test("tags the frame its group picked", async ({ page }) => {
     burst.locator(".cell", { has: page.locator(".pick-tag") }),
   ).toContainText("DSCF0001");
 });
+
+test("sorts whole groups by rating, and keeps the sort after a reload", async ({
+  page,
+}) => {
+  await showAll(page);
+  await select(page, "DSCF0008");
+  await page.keyboard.press("p");
+  const cells = page.locator(".grid .cell");
+  await expect(cells.first()).toContainText("DSCF0001");
+
+  await page.getByRole("button", { name: "Sort: Time taken" }).click();
+  await page.getByRole("menuitemradio", { name: "Rating" }).click();
+  await expect(cells.first()).toContainText("DSCF0008");
+  await expect(
+    page.locator(".group", { hasText: "DSCF0002" }).locator(".cell"),
+  ).toHaveCount(4);
+
+  await page.getByRole("menuitemradio", { name: "Worst first" }).click();
+  await expect(cells.last()).toContainText("DSCF0008");
+
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Sort: Rating" }),
+  ).toBeVisible();
+  await expect(cells.last()).toContainText("DSCF0008");
+});
