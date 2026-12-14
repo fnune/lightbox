@@ -28,10 +28,12 @@ const spacing = { cellGap: 4, boxGap: 10, boxPadding: 6 };
 const cellHeight = 133;
 const gridPadding = 12;
 
-export function aspectOf(photo: PhotoView, turned = true): number {
+export function aspectOf(photo: PhotoView, edited = true): number {
   const { measurement } = photo;
-  const aspect = measurement ? measurement.width / measurement.height : 1.5;
-  return turned && turnedSides(photo.rotation) ? 1 / aspect : aspect;
+  const original = measurement ? measurement.width / measurement.height : 1.5;
+  if (!edited) return original;
+  const upright = turnedSides(photo.rotation) ? 1 / original : original;
+  return upright * photo.cropRatio;
 }
 
 let lastScroll = 0;

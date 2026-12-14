@@ -164,6 +164,7 @@ const photoRow = z.object({
   editVersion: z.number(),
   rotation: rotationSchema,
   flipped: z.number().transform(Boolean),
+  cropRatio: z.number().positive(),
   hasRaw: z.number().transform(Boolean),
   kind: z.enum(["jpeg", "raw", "video"]),
   hasDetails: z.number().transform(Boolean),
@@ -342,6 +343,9 @@ export class SqliteLibrary
                      ELSE coalesce(json_extract(edit, '$.rotation'), 0) END AS rotation,
                 CASE WHEN edit_source = 'original' THEN 0
                      ELSE coalesce(json_extract(edit, '$.flipped'), 0) END AS flipped,
+                CASE WHEN edit_source = 'original' THEN 1
+                     ELSE coalesce(json_extract(edit, '$.crop.width')
+                       / json_extract(edit, '$.crop.height'), 1) END AS cropRatio,
                 EXISTS (
                   SELECT 1 FROM files AS raw WHERE raw.photo_id = photos.id
                     AND raw.extension IN (${rawExtensions})

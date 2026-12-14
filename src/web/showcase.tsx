@@ -123,6 +123,7 @@ function photo(
     editVersion: 1,
     rotation: 0,
     flipped: false,
+    cropRatio: 1,
     hasRaw: true,
     kind: "jpeg",
     details: null,

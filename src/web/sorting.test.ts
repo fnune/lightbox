@@ -18,6 +18,7 @@ function photo(
     editVersion: 0,
     rotation: 0,
     flipped: false,
+    cropRatio: 1,
     hasRaw: false,
     kind: "jpeg",
     details: null,

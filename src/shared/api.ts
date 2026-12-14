@@ -233,6 +233,7 @@ export interface PhotoView {
   editVersion: number;
   rotation: Rotation;
   flipped: boolean;
+  cropRatio: number;
   hasRaw: boolean;
   kind: PhotoKind;
   details: PhotoDetails | null;

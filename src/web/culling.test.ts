@@ -27,6 +27,7 @@ function photo(id: number, rating: Rating | null): PhotoView {
     editVersion: 0,
     rotation: 0,
     flipped: false,
+    cropRatio: 1,
     hasRaw: false,
     kind: "jpeg",
     details: null,

@@ -146,6 +146,17 @@ describe("SqliteLibrary", () => {
     expect(library.photos()[0]).toMatchObject({ rotation: 0, flipped: false });
   });
 
+  it("lists how a crop changes a photo's shape, and none for the original", () => {
+    expect(library.photos()[0]?.cropRatio).toBe(1);
+    library.saveEdit(1, {
+      source: "manual",
+      edit: { ...manual, crop: { x: 0, y: 0, width: 0.5, height: 1 } },
+    });
+    expect(library.photos()[0]?.cropRatio).toBe(0.5);
+    library.useOriginal(1);
+    expect(library.photos()[0]?.cropRatio).toBe(1);
+  });
+
   it("does not let Claude replace an edit made by hand meanwhile", () => {
     library.saveEdit(1, { source: "manual", edit: manual });
     library.saveRefinedEdit(1, { ...untouched, exposure: -0.3 });
