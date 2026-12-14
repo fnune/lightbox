@@ -6,3 +6,4 @@ result
 test-results/
 result-*
 release/
+coverage/

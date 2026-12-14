@@ -16,7 +16,7 @@
     "build": "tsc --project tsconfig.build.json && vite build && cp --recursive models dist/",
     "typecheck": "tsc --project tsconfig.server.json --noEmit && tsc --project tsconfig.web.json --noEmit && tsc --project tsconfig.tools.json",
     "lint": "biome check .",
-    "test": "vitest run"
+    "test": "vitest run --coverage"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.20.0",
@@ -35,6 +35,7 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
+    "@vitest/coverage-v8": "5.1.2",
     "electron": "45.4.1",
     "tsx": "4.23.16",
     "typescript": "7.0.2",

@@ -15,6 +15,10 @@ test:
 build:
     pnpm build
 
+# Open the unit test coverage report that just check writes
+coverage: test
+    xdg-open coverage/index.html
+
 # Run the built app, such as just run --open
 run *flags: build
     node --disable-warning=ExperimentalWarning dist/server/server/main.js {{ flags }}
