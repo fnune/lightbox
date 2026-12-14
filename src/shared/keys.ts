@@ -42,8 +42,12 @@ export const actions = {
     keys: ["Alt+ArrowLeft", "Alt+h"],
   },
   selectAll: { label: "Select all", keys: ["Mod+a"] },
-  first: { label: "First photo", keys: ["Home"] },
-  last: { label: "Last photo", keys: ["End"] },
+  lineStart: { label: "Start of the row", keys: ["0", "Home"] },
+  lineEnd: { label: "End of the row", keys: ["$", "End"] },
+  pageUp: { label: "Page up", keys: ["Mod+u", "PageUp"] },
+  pageDown: { label: "Page down", keys: ["Mod+d", "PageDown"] },
+  first: { label: "First photo", keys: ["g g", "Mod+Home"] },
+  last: { label: "Last photo", keys: ["Shift+g", "Mod+End"] },
   filterBar: { label: "Filters", keys: ["f", "\\"] },
   grid: { label: "Grid", keys: ["g"] },
   largerPhotos: { label: "Larger photos in the grid", keys: ["="] },
@@ -70,7 +74,7 @@ export const actions = {
     keys: ["Alt+z"],
   },
   zoomReset: { label: "Zoom to faces", keys: ["Shift+z"] },
-  zoomFit: { label: "Fit to screen", keys: ["0"] },
+  zoomFit: { label: "Fit to screen", keys: ["Mod+0"] },
   zoomActual: { label: "Zoom to 100%", keys: ["1"] },
   play: { label: "Play or pause", keys: [" "] },
   deeper: { label: "Open", keys: ["Enter"] },
@@ -156,12 +160,42 @@ function normalize(chord: string): string {
   return [...modifiers, key.length === 1 ? key.toLowerCase() : key].join("+");
 }
 
+export function chordsIn(key: string): string[] {
+  return key === " " ? [key] : key.split(" ");
+}
+
+function normalizeKey(key: string): string {
+  return chordsIn(key).map(normalize).join(" ");
+}
+
+export function typedOf(event: Pressed): string | null {
+  const typed =
+    event.key.length === 1 &&
+    !/^[a-z0-9 ]$/i.test(event.key) &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.altKey;
+  return typed ? event.key : null;
+}
+
 function find(bindings: KeyBindings, chord: string): Action | null {
-  const pressed = normalize(chord);
+  const pressed = normalizeKey(chord);
   return (
     actionNames.find((action) =>
-      keysFor(bindings, action).some((key) => normalize(key) === pressed),
+      keysFor(bindings, action).some((key) => normalizeKey(key) === pressed),
     ) ?? null
+  );
+}
+
+export function sequencesFrom(bindings: KeyBindings, chord: string): Action[] {
+  const pressed = normalize(chord);
+  return actionNames.filter((action) =>
+    keysFor(bindings, action).some((key) => {
+      const [first, ...rest] = chordsIn(key);
+      return (
+        rest.length > 0 && first !== undefined && normalize(first) === pressed
+      );
+    }),
   );
 }
 
@@ -178,7 +212,7 @@ export function conflicts(bindings: KeyBindings): Action[][] {
   const byKey = new Map<string, Action[]>();
   for (const action of actionNames) {
     for (const key of keysFor(bindings, action)) {
-      const chord = normalize(key);
+      const chord = normalizeKey(key);
       byKey.set(chord, [...(byKey.get(chord) ?? []), action]);
     }
   }
@@ -194,12 +228,16 @@ const names: Record<string, string> = {
   Mod: "Ctrl",
 };
 
-export function keyLabel(chord: string): string {
+function chordLabel(chord: string): string {
   return parts(chord)
     .map(
       (part) => names[part] ?? (part.length === 1 ? part.toUpperCase() : part),
     )
     .join("+");
+}
+
+export function keyLabel(key: string): string {
+  return chordsIn(key).map(chordLabel).join(" ");
 }
 
 export function keysLabel(keys: string[]): string {

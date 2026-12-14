@@ -35,7 +35,13 @@ import {
   saveModelKey,
 } from "./api";
 import { messageOf } from "./dialogs";
-import { keyTopics, rebind, restore, unbind } from "./key-topics";
+import {
+  keyTopics,
+  rebind,
+  restore,
+  sequenceNotes,
+  unbind,
+} from "./key-topics";
 import { copiesSummary, exportSizes, homePath } from "./wording";
 
 export type SettingsSection = "library" | "copies" | "model" | "keys" | "log";
@@ -720,6 +726,7 @@ function KeysSection({ libraries, onChanged, warning, reload }: SectionProps) {
   useReportChanges(draft.isChanged, onChanged);
   const bindings = draft.value;
   const clashing = new Set(conflicts(bindings).flat());
+  const notes = sequenceNotes(bindings);
 
   useEffect(() => {
     if (listening === null) return;
@@ -814,6 +821,15 @@ function KeysSection({ libraries, onChanged, warning, reload }: SectionProps) {
                           )
                         }
                       />
+                      {[row.action, row.andNext]
+                        .flatMap((action) =>
+                          action === undefined ? [] : (notes.get(action) ?? []),
+                        )
+                        .map((text) => (
+                          <p key={text} className="key-note">
+                            {text}
+                          </p>
+                        ))}
                     </td>
                     <td>{cell(row.action)}</td>
                     {row.andNext && <td>{cell(row.andNext)}</td>}

@@ -2671,3 +2671,10 @@ kbd.shortcut {
   min-height: calc(1cap + 2 * var(--space-2) + 2px);
   font-size: var(--text-tiny);
 }
+
+.key-note {
+  max-width: 36ch;
+  margin: var(--space-2) 0 0;
+  color: var(--quiet);
+  font-size: var(--text-tiny);
+}

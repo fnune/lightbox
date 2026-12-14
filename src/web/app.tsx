@@ -15,6 +15,8 @@ import {
   chordOf,
   keysFor,
   keysLabel,
+  sequencesFrom,
+  typedOf,
 } from "../shared/keys";
 import { timedName } from "../shared/photo-name";
 import {
@@ -73,6 +75,7 @@ import {
   ratingActions,
   ratingLabel,
   stepInGroup,
+  stepsAway,
   type Where,
 } from "./culling";
 import {
@@ -92,7 +95,13 @@ import { Editor, type EditorSave } from "./editor";
 import { type Facets, isFiltered, matchesFacets } from "./facets";
 import { Filmstrip } from "./filmstrip";
 import { FilterBar } from "./filter-bar";
-import { aspectOf, Grid, verticalNeighbour } from "./grid";
+import {
+  aspectOf,
+  Grid,
+  pageNeighbour,
+  rowEnd,
+  verticalNeighbour,
+} from "./grid";
 import {
   gridSizeLabels,
   gridSizes,
@@ -110,7 +119,7 @@ import { select } from "./selection";
 import { Settings, type SettingsSection } from "./settings";
 import { KeysContext, Shortcut } from "./shortcut";
 import { stripTargets } from "./strip-targets";
-import { deeperFrom, upFrom, type View } from "./views";
+import { deeperFrom, upFrom, type View, worksIn } from "./views";
 import { cardName, editLabel, kindLabel, plural } from "./wording";
 import { requestZoom, Zoomable } from "./zoomable";
 
@@ -128,7 +137,10 @@ type Dialog = { kind: "library"; form: LibraryForm };
 const repeatDelay = 250;
 const repeatInterval = 90;
 const noticeShown = 4000;
+const stripPage = 8;
 const repeating = new Set<Action>([
+  "pageDown",
+  "pageUp",
   "next",
   "previous",
   "down",
@@ -138,6 +150,10 @@ const repeating = new Set<Action>([
 ]);
 
 const moves = new Set<Action>([
+  "lineStart",
+  "lineEnd",
+  "pageDown",
+  "pageUp",
   "next",
   "previous",
   "down",
@@ -695,20 +711,35 @@ function Workspace({
       if (action === "redo") return void undoOrRedo("redo");
       if (action === "next") return move(1);
       if (action === "previous") return move(-1);
+      const lines = view === "compare" ? ".candidates" : ".grid";
       if (action === "down" || action === "up") {
         const step = action === "down" ? 1 : -1;
-        if (view === "compare" && current) {
-          const below =
-            verticalNeighbour(".candidates", current.id, step) ??
-            groupNeighbour(photos, current.id, step, filter);
-          return void (below !== null && show(below));
-        }
-        if (view === "loupe") return;
+        if (!current) return move(step);
         const below =
-          view === "grid" && current
-            ? verticalNeighbour(".grid", current.id, step)
-            : undefined;
-        return below === undefined ? move(step) : below !== null && show(below);
+          verticalNeighbour(lines, current.id, step) ??
+          (view === "compare"
+            ? groupNeighbour(photos, current.id, step, filter)
+            : null);
+        return void (below !== null && show(below));
+      }
+      if (action === "lineStart" || action === "lineEnd") {
+        const end =
+          view === "loupe" || !current
+            ? endOf(photos, action === "lineStart" ? "first" : "last", filter)
+            : rowEnd(
+                lines,
+                current.id,
+                action === "lineStart" ? "start" : "end",
+              );
+        return void (end !== null && show(end));
+      }
+      if (action === "pageDown" || action === "pageUp") {
+        const step = action === "pageDown" ? 1 : -1;
+        const to =
+          view === "loupe" || !current
+            ? stepsAway(photos, current?.id ?? null, step, stripPage, filter)
+            : pageNeighbour(lines, current.id, step);
+        return void (to !== null && show(to));
       }
       if (action === "nextGroup" || action === "previousGroup") {
         const next = groupNeighbour(
@@ -897,14 +928,33 @@ function Workspace({
     };
   }, [stopRepeating]);
 
+  const startedSequence = useRef<string | null>(null);
   useEffect(() => {
     if (!listensToKeys) return stopRepeating();
     const onKey = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLInputElement) return;
       const chord = chordOf(event);
       if (chord === null) return;
-      const action = actionFor(keys, chord);
-      if (action === null) return;
+      const started = startedSequence.current;
+      startedSequence.current = null;
+      const typed = typedOf(event);
+      const action = [
+        started === null ? null : actionFor(keys, `${started} ${chord}`),
+        actionFor(keys, chord),
+        typed === null ? null : actionFor(keys, typed),
+      ].find(
+        (candidate): candidate is Action =>
+          candidate !== null && worksIn(candidate, view),
+      );
+      if (action === undefined) {
+        const starts = sequencesFrom(keys, chord).some((each) =>
+          worksIn(each, view),
+        );
+        if (!starts) return;
+        event.preventDefault();
+        startedSequence.current = chord;
+        return;
+      }
       event.preventDefault();
       if (event.repeat) return;
       setNotice(null);
@@ -927,7 +977,7 @@ function Workspace({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [keys, listensToKeys, perform, stopRepeating]);
+  }, [keys, listensToKeys, perform, stopRepeating, view]);
 
   const work = currentWork(status);
   const empty = (

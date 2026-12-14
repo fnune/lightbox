@@ -208,33 +208,83 @@ function showWithCaption(cell: HTMLElement | null) {
   (fits ? box : cell).scrollIntoView({ block: "nearest" });
 }
 
+export type Lines = ".grid" | ".candidates";
+
+interface Cell {
+  id: number;
+  top: number;
+  centre: number;
+}
+
+function cellsIn(lines: Lines): Cell[] {
+  return [
+    ...document.querySelectorAll<HTMLElement>(`${lines} [data-photo]`),
+  ].map((cell) => {
+    const rect = cell.getBoundingClientRect();
+    return {
+      id: Number(cell.dataset.photo),
+      top: Math.round(rect.top),
+      centre: rect.left + rect.width / 2,
+    };
+  });
+}
+
+function nearestInRow(cells: Cell[], top: number, from: Cell): number | null {
+  const [nearest] = cells
+    .filter((cell) => cell.top === top)
+    .sort(
+      (a, b) =>
+        Math.abs(a.centre - from.centre) - Math.abs(b.centre - from.centre),
+    );
+  return nearest?.id ?? null;
+}
+
+function rowsOf(cells: Cell[]): number[] {
+  return [...new Set(cells.map((cell) => cell.top))].sort((a, b) => a - b);
+}
+
 export function verticalNeighbour(
-  container: ".grid" | ".candidates",
+  lines: Lines,
   photoId: number,
   step: 1 | -1,
 ): number | null {
-  const cells = [
-    ...document.querySelectorAll<HTMLElement>(`${container} [data-photo]`),
-  ];
-  const here = cells.find((cell) => Number(cell.dataset.photo) === photoId);
+  const cells = cellsIn(lines);
+  const here = cells.find((cell) => cell.id === photoId);
   if (!here) return null;
-  const from = here.getBoundingClientRect();
-  const centre = (rect: DOMRect) => rect.left + rect.width / 2;
-  const rows = [
-    ...new Set(
-      cells.map((cell) => Math.round(cell.getBoundingClientRect().top)),
-    ),
-  ].sort((a, b) => a - b);
-  const row = rows[rows.indexOf(Math.round(from.top)) + step];
-  if (row === undefined) return null;
-  const nearest = cells
-    .filter((cell) => Math.round(cell.getBoundingClientRect().top) === row)
-    .sort(
-      (a, b) =>
-        Math.abs(centre(a.getBoundingClientRect()) - centre(from)) -
-        Math.abs(centre(b.getBoundingClientRect()) - centre(from)),
-    )[0];
-  return nearest ? Number(nearest.dataset.photo) : null;
+  const rows = rowsOf(cells);
+  const row = rows[rows.indexOf(here.top) + step];
+  return row === undefined ? null : nearestInRow(cells, row, here);
+}
+
+export function pageNeighbour(
+  lines: Lines,
+  photoId: number,
+  step: 1 | -1,
+): number | null {
+  const cells = cellsIn(lines);
+  const here = cells.find((cell) => cell.id === photoId);
+  const box = document.querySelector(lines);
+  if (!here || !box) return null;
+  const reach = here.top + step * box.clientHeight;
+  const rows = rowsOf(cells);
+  const ahead =
+    step === 1
+      ? rows.filter((row) => row > here.top && row <= reach).at(-1)
+      : rows.find((row) => row < here.top && row >= reach);
+  const row = ahead ?? rows[rows.indexOf(here.top) + step];
+  return row === undefined ? null : nearestInRow(cells, row, here);
+}
+
+export function rowEnd(
+  lines: Lines,
+  photoId: number,
+  end: "start" | "end",
+): number | null {
+  const cells = cellsIn(lines);
+  const here = cells.find((cell) => cell.id === photoId);
+  if (!here) return null;
+  const row = cells.filter((cell) => cell.top === here.top);
+  return (end === "start" ? row[0] : row.at(-1))?.id ?? null;
 }
 
 export function frameRange(first: number, count: number, size: number): string {

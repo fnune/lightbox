@@ -178,7 +178,7 @@ function setMenu(window: BrowserWindow): void {
     { role: "reload" },
     { role: "toggleDevTools" },
     { type: "separator" },
-    { role: "resetZoom" },
+    { role: "resetZoom", accelerator: "CommandOrControl+Shift+0" },
     { role: "zoomIn" },
     { role: "zoomIn", accelerator: "CommandOrControl+=", visible: false },
     { role: "zoomOut" },

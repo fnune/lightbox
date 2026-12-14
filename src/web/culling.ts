@@ -116,6 +116,22 @@ export function neighbour(
   return null;
 }
 
+export function stepsAway(
+  photos: PhotoView[],
+  currentId: number | null,
+  step: 1 | -1,
+  steps: number,
+  filter: Filter,
+): number | null {
+  let reached = currentId;
+  for (let taken = 0; taken < steps; taken++) {
+    const next = neighbour(photos, reached, step, filter);
+    if (next === null) break;
+    reached = next;
+  }
+  return reached === currentId ? null : reached;
+}
+
 export function count(photos: PhotoView[], filter: Filter): number {
   return photos.filter((photo) => matches(photo, filter)).length;
 }

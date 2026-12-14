@@ -12,6 +12,7 @@ import {
   orderForGrid,
   pickOf,
   stepInGroup,
+  stepsAway,
   suggestedIn,
 } from "./culling.js";
 
@@ -209,5 +210,17 @@ describe("group actions", () => {
   it("finds the first and last photo the filter shows", () => {
     expect(endOf(photos, "first", "unrated")).toBe(1);
     expect(endOf(photos, "last", "unrated")).toBe(3);
+  });
+});
+
+describe("stepsAway", () => {
+  it("moves several photos at once, skipping those the filter hides", () => {
+    expect(stepsAway(photos, 1, 1, 2, "all")).toBe(3);
+    expect(stepsAway(photos, 1, 1, 2, "unrated")).toBe(3);
+  });
+
+  it("stops at the end instead of not moving", () => {
+    expect(stepsAway(photos, 2, 1, 8, "all")).toBe(4);
+    expect(stepsAway(photos, 4, 1, 8, "all")).toBeNull();
   });
 });

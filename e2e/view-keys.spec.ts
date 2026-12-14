@@ -52,3 +52,25 @@ test("moves along the filmstrip with h and l, not with j and k", async ({
     "true",
   );
 });
+
+test("jumps to the ends with G and g g in the grid, and along the filmstrip with $, 0 and Ctrl+D", async ({
+  page,
+}) => {
+  await page.locator(".filters button", { hasText: "All" }).click();
+  const cells = page.locator(".grid .cell");
+  await cells.first().click();
+  await page.keyboard.press("Shift+G");
+  await expect(cells.last()).toHaveAttribute("aria-current", "true");
+  await page.keyboard.press("g");
+  await page.keyboard.press("g");
+  await expect(cells.first()).toHaveAttribute("aria-current", "true");
+
+  await cells.first().dblclick();
+  const strip = page.locator(".strip-photo");
+  await page.keyboard.press("$");
+  await expect(strip.last()).toHaveAttribute("aria-current", "true");
+  await page.keyboard.press("0");
+  await expect(strip.first()).toHaveAttribute("aria-current", "true");
+  await page.keyboard.press("Control+d");
+  await expect(strip.first()).not.toHaveAttribute("aria-current", "true");
+});

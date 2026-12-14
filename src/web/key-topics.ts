@@ -1,4 +1,14 @@
-import { type Action, type KeyBindings, keysFor } from "../shared/keys";
+import {
+  type Action,
+  actionFor,
+  actionNames,
+  actions,
+  chordsIn,
+  type KeyBindings,
+  keyLabel,
+  keysFor,
+} from "../shared/keys";
+import { type View, viewNames, views, worksIn } from "./views";
 
 export interface KeyRow {
   action: Action;
@@ -40,11 +50,16 @@ export const keyTopics: KeyTopic[] = [
   },
   {
     title: "Moving",
+    note: "Up and down move between rows, so they do nothing in the photo view. There the filmstrip is the row: its start and end are the first and last photo, and a page moves a few photos.",
     rows: one(
       "previous",
       "next",
       "up",
       "down",
+      "lineStart",
+      "lineEnd",
+      "pageUp",
+      "pageDown",
       "previousGroup",
       "nextGroup",
       "first",
@@ -53,7 +68,7 @@ export const keyTopics: KeyTopic[] = [
   },
   {
     title: "Views",
-    note: "Pressed again, a view key goes back to the previous view. Open goes from the grid to Compare when the photo is in a group, otherwise to the photo.",
+    note: "Pressed again, a view key goes back to the previous view, except Grid. Open goes from the grid to Compare when the photo is in a group, otherwise to the photo.",
     rows: one(
       "grid",
       "compare",
@@ -137,4 +152,43 @@ export function unbind(
 export function restore(bindings: KeyBindings, action: Action): KeyBindings {
   const { [action]: _, ...rest } = bindings;
   return rest;
+}
+
+const listed = (shown: View[]) =>
+  shown.map((view) => viewNames[view]).join(" and ");
+
+export function sequenceNotes(bindings: KeyBindings): Map<Action, string[]> {
+  const notes = new Map<Action, string[]>();
+  const note = (action: Action, text: string) =>
+    notes.set(action, [...(notes.get(action) ?? []), text]);
+  for (const action of actionNames) {
+    for (const key of keysFor(bindings, action)) {
+      const [first, ...rest] = chordsIn(key);
+      if (first === undefined || rest.length === 0) continue;
+      const taken = actionFor(bindings, first);
+      if (taken === null) continue;
+      const usable = views.filter((view) => worksIn(action, view));
+      const free = usable.filter((view) => !worksIn(taken, view));
+      const sequence = keyLabel(key);
+      const start = keyLabel(first);
+      if (free.length === 0) {
+        note(
+          action,
+          `${sequence} never works: ${start} is always ${actions[taken].label}.`,
+        );
+        continue;
+      }
+      if (free.length < usable.length) {
+        note(
+          action,
+          `${sequence} works only in ${listed(free)}: elsewhere ${start} is ${actions[taken].label}.`,
+        );
+      }
+      note(
+        taken,
+        `In ${listed(free)}, ${start} does nothing alone: it starts ${sequence}, ${actions[action].label}.`,
+      );
+    }
+  }
+  return notes;
 }

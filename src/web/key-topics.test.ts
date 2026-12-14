@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { actionNames } from "../shared/keys";
-import { keyTopics, rebind, restore, unbind } from "./key-topics";
+import {
+  keyTopics,
+  rebind,
+  restore,
+  sequenceNotes,
+  unbind,
+} from "./key-topics";
 
 describe("the keys page", () => {
   it("lists every action once, so every key can be changed", () => {
@@ -28,5 +34,27 @@ describe("changing a key", () => {
     const changed = unbind({}, "next", 0);
     expect(changed).toEqual({ next: ["l"] });
     expect(restore(changed, "next")).toEqual({});
+  });
+});
+
+describe("notes on key sequences", () => {
+  it("says G waits in the grid, and G G works only there", () => {
+    const notes = sequenceNotes({});
+    expect(notes.get("grid")).toEqual([
+      "In the grid, G does nothing alone: it starts G G, First photo.",
+    ]);
+    expect(notes.get("first")).toEqual([
+      "G G works only in the grid: elsewhere G is Grid.",
+    ]);
+  });
+
+  it("says when a sequence never works, since its first key always acts", () => {
+    expect(sequenceNotes({ first: ["p p"] }).get("first")).toEqual([
+      "P P never works: P is always Pick.",
+    ]);
+  });
+
+  it("says nothing about keys that start no sequence", () => {
+    expect(sequenceNotes({ first: ["Mod+Home"] }).size).toBe(0);
   });
 });

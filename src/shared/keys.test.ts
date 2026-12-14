@@ -6,6 +6,8 @@ import {
   keyBindingsSchema,
   keyLabel,
   keysLabel,
+  sequencesFrom,
+  typedOf,
 } from "./keys.js";
 
 describe("key bindings", () => {
@@ -85,7 +87,30 @@ describe("key bindings", () => {
   });
 
   it("falls back to the plain key when Shift has no binding of its own", () => {
-    expect(actionFor({}, "Shift+g")).toBe("grid");
+    expect(actionFor({}, "Shift+c")).toBe("compare");
     expect(actionFor({ pick: ["Shift+p"] }, "p")).toBeNull();
+  });
+});
+
+describe("key sequences", () => {
+  it("finds the action of a whole sequence, not of its first key", () => {
+    expect(actionFor({}, "g g")).toBe("first");
+    expect(actionFor({}, "g")).toBe("grid");
+  });
+
+  it("knows which actions a key starts", () => {
+    expect(sequencesFrom({}, "g")).toEqual(["first"]);
+    expect(sequencesFrom({}, "p")).toEqual([]);
+  });
+
+  it("labels a sequence key by key, and Space as a single key", () => {
+    expect(keyLabel("g g")).toBe("G G");
+    expect(keyLabel(" ")).toBe("Space");
+  });
+
+  it("reads the symbol typed with Shift, whatever key makes it", () => {
+    expect(typedOf({ key: "$", code: "Digit4", shiftKey: true })).toBe("$");
+    expect(typedOf({ key: "G", shiftKey: true })).toBeNull();
+    expect(typedOf({ key: "d", ctrlKey: true })).toBeNull();
   });
 });

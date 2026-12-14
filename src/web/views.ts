@@ -1,3 +1,5 @@
+import type { Action } from "../shared/keys";
+
 export type View = "grid" | "compare" | "loupe";
 
 export function deeperFrom(view: View, isGroup: boolean): View | null {
@@ -10,4 +12,22 @@ export function upFrom(view: View, isGroup: boolean): View | null {
   if (view === "loupe") return isGroup ? "compare" : "grid";
   if (view === "compare") return "grid";
   return null;
+}
+
+export const views: View[] = ["grid", "compare", "loupe"];
+
+export const viewNames: Record<View, string> = {
+  grid: "the grid",
+  compare: "Compare",
+  loupe: "the photo view",
+};
+
+const onlyIn: Partial<Record<Action, View[]>> = {
+  grid: ["compare", "loupe"],
+  up: ["grid", "compare"],
+  down: ["grid", "compare"],
+};
+
+export function worksIn(action: Action, view: View): boolean {
+  return onlyIn[action]?.includes(view) ?? true;
 }
