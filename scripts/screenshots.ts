@@ -1,7 +1,6 @@
 import { execFile } from "node:child_process";
-import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -13,186 +12,178 @@ const run = promisify(execFile);
 const root = (path: string) =>
   fileURLToPath(new URL(`../${path}`, import.meta.url));
 
-const commons = "https://upload.wikimedia.org/wikipedia/commons";
+const sources = [
+  "red-dress",
+  "horseman",
+  "green-radio",
+  "poodles",
+  "bicycle",
+  "white-shirt",
+  "plates",
+  "headphones",
+  "train",
+  "sculpture",
+  "black-dress",
+  "tea-set",
+  "calculator",
+  "typewriter",
+  "statue",
+  "green-dish",
+  "orange-vase",
+  "tea-table",
+  "horse-heads",
+  "stained-glass",
+  "winged-bronze",
+  "green-jug",
+] as const;
 
-const sources = {
-  blanket: {
-    url: `${commons}/0/0f/Smiling_woman_in_blanket_%28Unsplash%29.jpg`,
-    sha1: "e4340762b4e76bf81c1532e4134d2f911410ac41",
-  },
-  skimboard: {
-    url: `${commons}/1/11/Children_playing_on_the_beach.jpg`,
-    sha1: "4b062af762503d5489824150ef7cdf48bcf9e6bb",
-  },
-  hike: {
-    url: `${commons}/a/a3/A_group_of_friends_on_a_casual_hike.jpg`,
-    sha1: "92d3be3a831c7c53d2f5814c80c9354b94c5880b",
-  },
-  lake: {
-    url: `${commons}/7/75/Lake_Mountain_Landscape.jpg`,
-    sha1: "60eab74e7704db6375f1426fb11421ba29d7603e",
-  },
-  trail: {
-    url: `${commons}/6/62/Bierstadt_Lake_Trail%2C_Rocky_Mountain_National_Park%2C_2009.jpg`,
-    sha1: "715eb222e4451717517d89f60d4c58786e3aea0f",
-  },
-  dam: {
-    url: `${commons}/5/58/Mountain_lake_dam.jpg`,
-    sha1: "a5db448a338812f7559662d51e3ae5dd4cf49a8d",
-  },
-  headscarf: {
-    url: `${commons}/8/8e/Smiling_older_woman_in_a_patterned_headscarf_in_Santa_Luc%C3%ADa%2C_Maracaibo%2C_Venezuela.jpg`,
-    sha1: "87ca2ff7ea9b03d775639702d9e9d3728f0b20f2",
-  },
-  rockpool: {
-    url: `${commons}/6/66/Children_playing_at_the_beach.JPG`,
-    sha1: "e6e4aca4f8fb30840529db8cae3fe24e9e65afe7",
-  },
-} as const;
-
-type Source = keyof typeof sources;
+type Source = (typeof sources)[number];
 type Look = "sharp" | "soft" | "shaken" | "dark";
+type Settings = [aperture: string, shutter: string, iso: number];
 
 interface Frame {
   source: Source;
   taken: string;
   look: Look;
-  shift: number;
-  settings: [aperture: string, shutter: string, iso: number, focal: number];
-  place?: [latitude: number, longitude: number];
+  shift: [x: number, y: number];
+  tilt: number;
+  exposure: number;
+  settings: Settings;
 }
 
-const frames: Frame[] = [
-  {
-    source: "lake",
-    taken: "08:12:00",
+type Place = [latitude: number, longitude: number];
+const museum: Place = [48.2077, 16.3816];
+const places: Partial<Record<Source, Place>> = {
+  horseman: [55.6782, 12.5793],
+  statue: [55.6776, 12.5786],
+  bicycle: [55.6834, 12.5878],
+  train: [52.5219, 13.4132],
+};
+const focalLength = 56;
+const lens = "XF56mmF1.2 R";
+
+function single(source: Source, taken: string, settings: Settings): Frame {
+  return {
+    source,
+    taken,
     look: "sharp",
-    shift: 0,
-    settings: ["8", "1/250", 160, 23],
-  },
-  {
-    source: "trail",
-    taken: "09:40:10",
-    look: "sharp",
-    shift: 0,
-    settings: ["8", "1/500", 160, 18],
-    place: [40.3436, -105.6536],
-  },
-  {
-    source: "hike",
-    taken: "10:05:00",
-    look: "soft",
-    shift: 0,
-    settings: ["5.6", "1/320", 200, 35],
-  },
-  {
-    source: "hike",
-    taken: "10:05:01",
-    look: "sharp",
-    shift: 1,
-    settings: ["5.6", "1/320", 200, 35],
-  },
-  {
-    source: "hike",
-    taken: "10:05:01",
-    look: "shaken",
-    shift: 2,
-    settings: ["5.6", "1/320", 200, 35],
-  },
-  {
-    source: "dam",
-    taken: "11:30:00",
-    look: "sharp",
-    shift: 0,
-    settings: ["11", "1/400", 160, 16],
-  },
-  {
-    source: "blanket",
-    taken: "12:15:00",
-    look: "sharp",
-    shift: 0,
-    settings: ["2", "1/250", 400, 56],
-  },
-  {
-    source: "blanket",
-    taken: "12:15:00",
-    look: "soft",
-    shift: 1,
-    settings: ["2", "1/250", 400, 56],
-  },
-  {
-    source: "blanket",
-    taken: "12:15:01",
-    look: "shaken",
-    shift: 2,
-    settings: ["2", "1/250", 400, 56],
-  },
-  {
-    source: "blanket",
-    taken: "12:15:02",
-    look: "dark",
-    shift: 3,
-    settings: ["2", "1/250", 400, 56],
-  },
-  {
-    source: "headscarf",
-    taken: "13:02:00",
-    look: "sharp",
-    shift: 0,
-    settings: ["2.8", "1/200", 320, 50],
-  },
-  {
-    source: "skimboard",
-    taken: "15:44:00",
-    look: "shaken",
-    shift: 0,
-    settings: ["4", "1/1000", 200, 90],
-  },
-  {
-    source: "skimboard",
-    taken: "15:44:00",
-    look: "sharp",
-    shift: 1,
-    settings: ["4", "1/1000", 200, 90],
-  },
-  {
-    source: "skimboard",
-    taken: "15:44:01",
-    look: "soft",
-    shift: 2,
-    settings: ["4", "1/1000", 200, 90],
-  },
-  {
-    source: "rockpool",
-    taken: "16:10:00",
-    look: "sharp",
-    shift: 0,
-    settings: ["5.6", "1/500", 200, 33],
-  },
+    shift: [0, 0],
+    tilt: 0,
+    exposure: 1,
+    settings,
+  };
+}
+
+const burstMoves: Pick<Frame, "shift" | "tilt" | "exposure">[] = [
+  { shift: [0, 0], tilt: 0, exposure: 1 },
+  { shift: [2, -1], tilt: 0.4, exposure: 0.96 },
+  { shift: [-1, 2], tilt: -0.3, exposure: 1.04 },
+  { shift: [1, 1], tilt: 0.2, exposure: 0.92 },
 ];
 
-async function download(url: string): Promise<Buffer> {
-  for (let attempt = 1; ; attempt += 1) {
-    const response = await fetch(url, {
-      headers: { "user-agent": "lightbox-screenshots" },
-    });
-    if (response.ok) return Buffer.from(await response.arrayBuffer());
-    if (attempt === 6) {
-      throw new Error(`${url} answered ${response.status}.`);
-    }
-    await new Promise((resolve) => setTimeout(resolve, attempt * 15_000));
-  }
+function burst(
+  source: Source,
+  taken: string,
+  settings: Settings,
+  looks: Look[],
+): Frame[] {
+  const [hours, minutes, seconds] = taken.split(":").map(Number);
+  return looks.map((look, index) => {
+    const second = (seconds ?? 0) + Math.floor(index / 2);
+    const move = burstMoves[index % burstMoves.length] ?? burstMoves[0];
+    return {
+      ...single(source, taken, settings),
+      ...move,
+      look,
+      taken: [hours, minutes, second]
+        .map((part) => String(part).padStart(2, "0"))
+        .join(":"),
+    };
+  });
 }
 
-async function original(cache: string, source: Source): Promise<Buffer> {
-  const { url, sha1 } = sources[source];
-  const path = join(cache, `${sha1}.jpg`);
-  const cached = await readFile(path).catch(() => null);
-  const bytes = cached ?? (await download(url));
-  const actual = createHash("sha1").update(bytes).digest("hex");
-  if (actual !== sha1) throw new Error(`${url} changed: SHA-1 ${actual}.`);
-  if (!cached) await writeFile(path, bytes);
-  return bytes;
+const threeFrames: Look[] = ["soft", "sharp", "shaken"];
+
+const settings: Record<Source, Settings> = {
+  "red-dress": ["2.2", "1/50", 1600],
+  horseman: ["8", "1/1000", 160],
+  "green-radio": ["2", "1/60", 800],
+  poodles: ["2.8", "1/250", 400],
+  bicycle: ["5.6", "1/500", 200],
+  "white-shirt": ["2", "1/125", 1250],
+  plates: ["4", "1/60", 1000],
+  headphones: ["2.8", "1/100", 640],
+  train: ["8", "1/15", 400],
+  sculpture: ["2.8", "1/60", 250],
+  "black-dress": ["2.8", "1/15", 1600],
+  "tea-set": ["5.6", "1/25", 1600],
+  calculator: ["2.8", "1/80", 800],
+  typewriter: ["3.6", "1/100", 320],
+  statue: ["8", "1/800", 160],
+  "green-dish": ["2.2", "1/350", 320],
+  "orange-vase": ["1.7", "1/240", 320],
+  "tea-table": ["2.8", "1/30", 1600],
+  "horse-heads": ["2.8", "1/40", 1600],
+  "stained-glass": ["5.6", "1/10", 1600],
+  "winged-bronze": ["5", "1/25", 1600],
+  "green-jug": ["5", "1/60", 160],
+};
+
+const bursts: Partial<Record<Source, Look[]>> = {
+  "red-dress": threeFrames,
+  poodles: threeFrames,
+  bicycle: ["dark", "sharp", "shaken"],
+  "green-jug": threeFrames,
+};
+
+const order: Source[] = [
+  "horseman",
+  "poodles",
+  "green-radio",
+  "white-shirt",
+  "bicycle",
+  "plates",
+  "train",
+  "headphones",
+  "sculpture",
+  "statue",
+  "black-dress",
+  "tea-set",
+  "calculator",
+  "typewriter",
+  "red-dress",
+  "green-dish",
+  "orange-vase",
+  "tea-table",
+  "horse-heads",
+  "stained-glass",
+  "winged-bronze",
+  "green-jug",
+];
+
+function clock(index: number): string {
+  const seconds = 11 * 3600 + 2 * 60 + 10 + index * 275;
+  return [seconds / 3600, (seconds / 60) % 60, seconds % 60]
+    .map((part) => String(Math.floor(part)).padStart(2, "0"))
+    .join(":");
+}
+
+const frames: Frame[] = order.flatMap((source, index) => {
+  const looks = bursts[source];
+  return looks
+    ? burst(source, clock(index), settings[source], looks)
+    : [single(source, clock(index), settings[source])];
+});
+
+const compared: Source = "bicycle";
+const [opening, culledToo] = order.filter(
+  (source) => bursts[source] && source !== compared,
+);
+if (!opening || !culledToo)
+  throw new Error("Two bursts besides the compared one are needed.");
+
+function original(source: Source): Promise<Buffer> {
+  return readFile(root(`docs/screenshots/sources/${source}.jpg`));
 }
 
 function shake(length: number) {
@@ -201,57 +192,80 @@ function shake(length: number) {
   return { width: length, height: 3, kernel: [...zeros, ...row, ...zeros] };
 }
 
+const margin = 0.04;
+const shiftSteps = 2;
+const longestSide = 2400;
+
 async function develop(bytes: Buffer, frame: Frame): Promise<Buffer> {
-  const image = sharp(bytes).rotate();
-  const { width = 0, height = 0 } = await image.metadata();
-  const step = Math.round(Math.min(width, height) * 0.006);
+  const { data, info } = await sharp(bytes)
+    .rotate(frame.tilt)
+    .toBuffer({ resolveWithObject: true });
+  const width = Math.round(info.width * (1 - margin));
+  const height = Math.round(info.height * (1 - margin));
+  const step = (info.width - width) / 2 / (shiftSteps + 1);
+  const [x, y] = frame.shift;
   const crop = {
-    left: frame.shift * step,
-    top: frame.shift * step,
-    width: width - 3 * step,
-    height: height - 3 * step,
+    left: Math.round((info.width - width) / 2 + x * step),
+    top: Math.round((info.height - height) / 2 + y * step),
+    width,
+    height,
   };
-  let shot = sharp(await image.extract(crop).toBuffer()).resize({
-    width: 2400,
-    height: 2400,
-    fit: "inside",
-  });
+  let shot = sharp(await sharp(data).extract(crop).toBuffer())
+    .resize({ width: longestSide, height: longestSide, fit: "inside" })
+    .linear(frame.exposure, 0);
   if (frame.look === "soft") shot = shot.blur(3);
   if (frame.look === "shaken") shot = shot.convolve(shake(21));
   if (frame.look === "dark") shot = shot.linear(0.55, 0);
   return shot.jpeg({ quality: 90 }).toBuffer();
 }
 
-async function writeCard(card: string, cache: string): Promise<void> {
-  const folder = join(card, "DCIM", "100_DEMO");
+function tags(frame: Frame): string[] {
+  const [aperture, shutter, iso] = frame.settings;
+  const [latitude, longitude] = places[frame.source] ?? museum;
+  return [
+    `-DateTimeOriginal=2027:06:14 ${frame.taken}`,
+    "-Make=FUJIFILM",
+    "-Model=X-T4",
+    `-FNumber=${aperture}`,
+    `-ExposureTime=${shutter}`,
+    `-ISO=${iso}`,
+    `-FocalLength=${focalLength}`,
+    `-LensModel=${lens}`,
+    `-GPSLatitude=${latitude}`,
+    "-GPSLatitudeRef=N",
+    `-GPSLongitude=${longitude}`,
+    "-GPSLongitudeRef=E",
+  ];
+}
+
+async function writeCard(card: string): Promise<void> {
+  const folder = join(card, "DCIM", "100_FUJI");
   await mkdir(folder, { recursive: true });
-  for (const [index, frame] of frames.entries()) {
-    const path = join(folder, `IMG_${String(index + 1).padStart(4, "0")}.JPG`);
-    await writeFile(
-      path,
-      await develop(await original(cache, frame.source), frame),
-    );
-    const [aperture, shutter, iso, focal] = frame.settings;
-    await run("exiftool", [
-      "-quiet",
-      "-overwrite_original",
-      `-DateTimeOriginal=2027:06:14 ${frame.taken}`,
-      `-FNumber=${aperture}`,
-      `-ExposureTime=${shutter}`,
-      `-ISO=${iso}`,
-      `-FocalLength=${focal}`,
-      `-LensModel=${focal}mm`,
-      ...(frame.place
-        ? [
-            `-GPSLatitude=${Math.abs(frame.place[0])}`,
-            `-GPSLatitudeRef=${frame.place[0] < 0 ? "S" : "N"}`,
-            `-GPSLongitude=${Math.abs(frame.place[1])}`,
-            `-GPSLongitudeRef=${frame.place[1] < 0 ? "W" : "E"}`,
-          ]
-        : []),
-      path,
-    ]);
-  }
+  const paths = frames.map((_, index) =>
+    join(folder, `DSCF${String(index + 1).padStart(4, "0")}.JPG`),
+  );
+  await Promise.all(
+    frames.map(async (frame, index) =>
+      writeFile(
+        paths[index] ?? "",
+        await develop(await original(frame.source), frame),
+      ),
+    ),
+  );
+  const argfile = `${card}.args`;
+  await writeFile(
+    argfile,
+    frames
+      .flatMap((frame, index) => [...tags(frame), paths[index], "-execute"])
+      .join("\n"),
+  );
+  await run("exiftool", [
+    "-@",
+    argfile,
+    "-common_args",
+    "-quiet",
+    "-overwrite_original",
+  ]);
 }
 
 async function startApp(workspace: string) {
@@ -272,8 +286,8 @@ async function startApp(workspace: string) {
     import("../src/server/server.js"),
   ]);
   const card = join(workspace, "card");
-  const library = join(workspace, "Mountain weekend");
-  await writeCard(card, join(homedir(), ".cache", "lightbox-screenshots"));
+  const library = join(workspace, "Summer trips");
+  await writeCard(card);
   await mkdir(join(library, ".lightbox"), { recursive: true });
   const catalog = new SqliteLibrary(
     join(library, ".lightbox", "library.sqlite"),
@@ -383,44 +397,70 @@ async function shoot(page: Page, name: string, shows: string) {
 }
 
 const workspace = await mkdtemp(join(tmpdir(), "lightbox-screenshots-"));
-await mkdir(join(homedir(), ".cache", "lightbox-screenshots"), {
-  recursive: true,
-});
 await mkdir(root("docs/screenshots"), { recursive: true });
 const lightbox = await startApp(workspace);
 const browser = await chromium.launch();
 try {
   const photos = await measured(lightbox.address);
-  const named = (index: number) => {
+  const numbered = (index: number) => {
     const photo = photos.find(
-      (each) => each.name === `IMG_${String(index).padStart(4, "0")}`,
+      (each) => each.name === `DSCF${String(index + 1).padStart(4, "0")}`,
     );
-    if (!photo) throw new Error(`No photo ${index}.`);
+    if (!photo) throw new Error(`No photo ${index + 1}.`);
     return photo;
   };
-  await rate(lightbox.address, named(1), "yes");
-  await rate(lightbox.address, named(2), "yes");
-  await rate(lightbox.address, named(4), "great");
-  await rate(lightbox.address, named(3), "no");
-  await rate(lightbox.address, named(5), "no");
-  await rate(lightbox.address, named(6), "yes");
-  await rate(lightbox.address, named(7), "yes");
-  await rate(lightbox.address, named(9), "no");
+  const shot = (source: Source) =>
+    numbered(
+      frames.findIndex(
+        (frame) => frame.source === source && frame.look === "sharp",
+      ),
+    );
+  const culled = (source: Source): [PhotoView, Rating][] =>
+    frames.flatMap((frame, index) =>
+      frame.source === source
+        ? [[numbered(index), frame.look === "sharp" ? "yes" : "no"]]
+        : [],
+    );
+  const ratings: [PhotoView, Rating][] = [
+    [shot("horseman"), "great"],
+    [shot("green-radio"), "yes"],
+    [shot("plates"), "yes"],
+    [shot("headphones"), "great"],
+    [shot("sculpture"), "yes"],
+    ...culled(opening),
+    ...culled(culledToo),
+  ];
+  for (const [photo, rating] of ratings) {
+    await rate(lightbox.address, photo, rating);
+  }
 
   const page = await browser.newPage({
     viewport: { width: 1440, height: 900 },
+    deviceScaleFactor: 2,
   });
   await page.goto(lightbox.address);
   await page.getByRole("button", { name: "All", exact: false }).last().click();
   await page.keyboard.press("g");
-  await page.locator(`[data-photo="${named(8).id}"]`).click();
+  await page.locator(`[data-photo="${shot(opening).id}"]`).click();
   await shoot(page, "grid", ".grid .cell img");
+  await page.locator(`[data-photo="${shot(compared).id}"]`).click();
 
   await page.keyboard.press("c");
+  const candidate = page.locator(
+    `.candidate[data-photo="${shot(compared).id}"] .candidate-photo`,
+  );
+  await candidate.waitFor();
+  const box = await candidate.boundingBox();
+  if (!box) throw new Error("The compared photo has no size.");
+  await page.mouse.move(box.x + box.width * 0.383, box.y + box.height * 0.605);
+  await page.keyboard.down("Alt");
+  await page.keyboard.down("z");
   await shoot(page, "compare", ".candidate-photo img");
+  await page.keyboard.up("z");
+  await page.keyboard.up("Alt");
 
   await page.keyboard.press("c");
-  await page.locator(`[data-photo="${named(2).id}"]`).click();
+  await page.locator(`[data-photo="${shot("horseman").id}"]`).click();
   await page.keyboard.press("e");
   await page.locator(".dock .settings").waitFor();
   await page.locator(".dock .map-tiles img").first().waitFor();

@@ -1,6 +1,6 @@
 # Lightbox
 
-Lightbox culls camera photos on your computer. It imports a card, groups bursts and suggests the best frame of each, lets you rate with the keyboard, edits lightly, keeps a copy on a second disk and exports the picks. Only the optional hosted model needs a network.
+Lightbox is a Linux desktop app that culls camera photos. It imports a card, groups bursts and suggests the best frame of each, lets you rate with the keyboard, edits lightly, keeps a copy on a second disk and exports the picks. Only the optional hosted model needs a network.
 
 ![The grid: bursts in one box each, picks marked, rejects in grey](docs/screenshots/grid.jpg)
 
@@ -13,7 +13,7 @@ Lightbox culls camera photos on your computer. It imports a card, groups bursts 
 - **Copies**: mirrors the library to a second disk and exports the picks with their edits, at the sizes you choose.
 - **Model**, optional: a local or hosted model chooses between frames that are hard to tell apart, and adjusts an edit when you ask it to in the editor.
 
-![Compare: a burst side by side, faces enlarged](docs/screenshots/compare.jpg)
+![Compare: a burst side by side, the same detail enlarged in every frame](docs/screenshots/compare.jpg)
 
 ## Installation
 
@@ -50,7 +50,7 @@ The second disk, the exports and the model apply to every library, and each libr
 
 `just release-create <version>` tags a release, and CI on GitHub publishes the AppImage.
 
-The photos in the screenshots are CC0, from Wikimedia Commons, by Bonnie Moreland, DimiTalen, Altitonantis, Paul Gilmore, REASONS ART, Wilfredo Rodríguez and Barelyhere.
+The photos in the screenshots, in `docs/screenshots/sources`, are by Fausto Núñez Alberro and CC0. Their bursts, dates, camera settings and some of their locations are made up by `scripts/screenshots.ts`.
 
 ## License
 
