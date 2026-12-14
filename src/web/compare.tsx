@@ -128,7 +128,7 @@ export function Compare({
                     style={
                       {
                         "--aspect": aspect,
-                        ...(alone && { "--dimmed": 1 }),
+                        ...(alone && { "--set-aside": "none" }),
                         width: `${aspect * arrangement.height}px`,
                       } as CSSProperties
                     }

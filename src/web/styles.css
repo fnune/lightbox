@@ -858,7 +858,7 @@ aside p {
 
 [data-rating="no"] {
   --rating: var(--reject);
-  --dimmed: 0.4;
+  --set-aside: grayscale(1);
 }
 
 .grid {
@@ -1016,7 +1016,7 @@ aside p {
 
 .cell img {
   display: block;
-  opacity: var(--dimmed, 1);
+  filter: var(--set-aside, none);
   width: 100%;
   object-fit: contain;
   background: #000;
@@ -1145,7 +1145,7 @@ aside p {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  opacity: var(--dimmed, 1);
+  filter: var(--set-aside, none);
 }
 
 .candidate .face {
@@ -1811,10 +1811,44 @@ aside p {
   stroke-linejoin: round;
 }
 
+.rating-icon:has(.rating-badge) {
+  width: 1.25em;
+  height: 1.25em;
+  margin-block: calc((1cap - 1.25em) / 2);
+}
+
+.rating-badge {
+  fill: color-mix(in oklab, var(--rating) var(--badge-depth), black);
+  stroke: none;
+}
+
+.rating-glyph {
+  stroke: var(--badge-glyph);
+  stroke-width: 3.4;
+  transform: scale(0.6);
+  transform-origin: center;
+  transform-box: view-box;
+}
+
+.rating-icon[data-rating="yes"],
+.rating-icon[data-rating="great"] {
+  --badge-glyph: #fff;
+  --badge-depth: 80%;
+}
+
+.rating-icon[data-rating="yes"] {
+  --rating: var(--pick);
+}
+
 .rating-icon[data-rating="great"] {
   --rating: var(--attention);
-  fill: var(--attention);
-  stroke-width: 0;
+  --badge-depth: 90%;
+
+  .rating-glyph {
+    fill: var(--badge-glyph);
+    stroke-width: 0;
+    transform: scale(0.68);
+  }
 }
 
 .candidate-name {
@@ -2655,7 +2689,7 @@ kbd.shortcut {
 .strip-image {
   display: block;
   object-fit: cover;
-  opacity: var(--dimmed, 1);
+  filter: var(--set-aside, none);
   background: #000;
 }
 
@@ -2677,4 +2711,10 @@ kbd.shortcut {
   margin: var(--space-2) 0 0;
   color: var(--quiet);
   font-size: var(--text-tiny);
+}
+
+.rating-value {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
 }

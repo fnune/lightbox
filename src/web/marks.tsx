@@ -21,7 +21,14 @@ export function RatingIcon({ rating }: { rating: Rating | null }) {
       role="img"
       aria-label={label}
     >
-      <path d={path} />
+      {rating === "no" ? (
+        <path d={path} />
+      ) : (
+        <>
+          <circle className="rating-badge" cx="8" cy="8" r="7.5" />
+          <path className="rating-glyph" d={path} />
+        </>
+      )}
     </svg>
   );
 }

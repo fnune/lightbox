@@ -5,7 +5,7 @@ import { histogram } from "../shared/exposure";
 import { fetchDetails } from "./api";
 import { compareInGroup, pickOf, ratingLabel } from "./culling";
 import { LocationSetter, PlaceMap, RemoveSetLocation } from "./location-picker";
-import { EditIcon, Issue } from "./marks";
+import { EditIcon, Issue, RatingIcon } from "./marks";
 import { Shortcut } from "./shortcut";
 import {
   aperture,
@@ -131,7 +131,10 @@ export function Dock({
           <dt>Taken</dt>
           <dd>{photo.takenAt ? formatTime(photo.takenAt) : "Unknown"}</dd>
           <dt>Rating</dt>
-          <dd>{ratingLabel(photo.rating)}</dd>
+          <dd className="rating-value">
+            <RatingIcon rating={photo.rating} />
+            {ratingLabel(photo.rating)}
+          </dd>
           <dt>Edit</dt>
           <dd>
             <EditState photo={photo} />

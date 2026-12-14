@@ -1077,6 +1077,9 @@ function Workspace({
                   event.currentTarget.blur();
                 }}
               >
+                {option.filter !== "all" && option.filter !== "unrated" && (
+                  <RatingIcon rating={option.filter} />
+                )}
                 {option.label}
                 <span className="count">
                   {count(photos, { rating: option.filter, facets: chosen })}

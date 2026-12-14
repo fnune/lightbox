@@ -488,20 +488,20 @@ export function Showcase() {
         <h2>Grid cell</h2>
         <p>
           One photo in the grid. An icon before the name shows the rating, and a
-          rejected photo is dimmed. A white outline marks the photo the keys act
-          on. A photo carries nothing about its group: the group shows that.
+          rejected photo turns grey. A white outline marks the photo the keys
+          act on. A photo carries nothing about its group: the group shows that.
         </p>
         <div className="examples">
           <Example title="Unrated: no icon">
             <Cell shown={single} />
           </Example>
-          <Example title="Picked (P): a green check">
+          <Example title="Picked (P): a white check on green">
             <Cell shown={{ ...single, rating: "yes" }} />
           </Example>
-          <Example title="Great (5): a yellow star">
+          <Example title="Great (5): a dark star on yellow">
             <Cell shown={{ ...single, rating: "great" }} />
           </Example>
-          <Example title="Rejected (X): a red cross, photo dimmed">
+          <Example title="Rejected (X): a grey cross, photo in greyscale">
             <Cell shown={{ ...single, rating: "no" }} />
           </Example>
           <Example title="Current: white outline, the photo the keys act on">
