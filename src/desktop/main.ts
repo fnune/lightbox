@@ -29,6 +29,7 @@ import {
   type WindowState,
   windowStateOf,
 } from "./state.js";
+import { isResetZoom } from "./zoom-keys.js";
 
 const serverMain = fileURLToPath(new URL("../server/main.js", import.meta.url));
 const icon = fileURLToPath(new URL("../../web/lightbox.png", import.meta.url));
@@ -178,7 +179,11 @@ function setMenu(window: BrowserWindow): void {
     { role: "reload" },
     { role: "toggleDevTools" },
     { type: "separator" },
-    { role: "resetZoom", accelerator: "CommandOrControl+Shift+0" },
+    {
+      role: "resetZoom",
+      accelerator: "CommandOrControl+Shift+0",
+      registerAccelerator: false,
+    },
     { role: "zoomIn" },
     { role: "zoomIn", accelerator: "CommandOrControl+=", visible: false },
     { role: "zoomOut" },
@@ -218,6 +223,12 @@ function openWindow(server: Server, state: WindowState): BrowserWindow {
   window.once("ready-to-show", () => {
     if (state.maximized) window.maximize();
     window.show();
+  });
+
+  window.webContents.on("before-input-event", (event, input) => {
+    if (!isResetZoom(input)) return;
+    event.preventDefault();
+    window.webContents.setZoomLevel(0);
   });
 
   window.webContents.setWindowOpenHandler(({ url }) => {
