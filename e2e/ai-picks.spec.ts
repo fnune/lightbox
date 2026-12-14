@@ -8,10 +8,12 @@ test("asks the model for a pick after confirming, with the stored key", async ({
 }) => {
   await page.getByRole("button", { name: /^Japan/ }).click();
   await page.getByRole("menuitem", { name: "Model…" }).click();
-  const model = page.getByRole("dialog", { name: "Model" });
-  await model.getByPlaceholder("Paste the key").fill(testKey);
-  await model.getByRole("button", { name: "Save" }).click();
-  await expect(model).toBeHidden();
+  const settings = page.getByRole("region", { name: "Settings" });
+  await settings.getByPlaceholder("Paste the key").fill(testKey);
+  await settings.getByRole("button", { name: "Save" }).click();
+  await expect(settings.getByRole("button", { name: "Save" })).toBeHidden();
+  await settings.getByRole("button", { name: /^Done/ }).click();
+  await expect(settings).toBeHidden();
 
   await page.getByRole("button", { name: "Files" }).click();
   await page.getByRole("button", { name: "Ask AI" }).click();

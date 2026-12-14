@@ -90,12 +90,20 @@ test("goes deeper with Enter and back with Escape", async ({ page }) => {
   await expect(viewTab(page, "Grid")).toHaveAttribute("aria-pressed", "true");
 });
 
-test("lists every key with ?", async ({ page }) => {
+test("lists every key with ?, and changes one", async ({ page }) => {
   await page.keyboard.press("?");
-  const dialog = page.getByRole("dialog", { name: "Keys" });
-  await expect(dialog).toContainText("Pick this, reject the unrated rest");
+  const settings = page.getByRole("region", { name: "Settings" });
+  await expect(settings).toContainText("Pick this, reject the unrated rest");
+  await settings.getByRole("button", { name: "Change P", exact: true }).click();
+  await page.keyboard.press("Shift+1");
+  await settings.getByRole("button", { name: "Save" }).click();
+  await expect(settings.getByRole("button", { name: "Save" })).toBeHidden();
   await page.keyboard.press("Escape");
-  await expect(dialog).toBeHidden();
+  await expect(settings).toBeHidden();
+  await showAll(page);
+  await select(page, "DSCF0008");
+  await page.keyboard.press("Shift+1");
+  await expect(count(page, "Picks")).toHaveText("1");
 });
 
 test("shows where a photo with GPS was taken", async ({ page }) => {

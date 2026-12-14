@@ -22,6 +22,7 @@
 - Plain copy, ordinary words, predictable defaults.
 - Failures say what happened and what to do next, and never blame the user.
 - A message written as a sentence ends with a period. Labels, buttons, captions and headings do not.
+- An icon goes only where it says what words cannot, or is a standard symbol such as a chevron or a check, never on every menu item or button ([Icons in menus everywhere](https://blog.jim-nielsen.com/2025/icons-in-menus/)).
 
 ## Keys
 

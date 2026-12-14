@@ -179,3 +179,11 @@ export function copiesSummary(copies: Copies, home: string): string {
     ? `${mirror}.`
     : `${mirror}, and its picks are ${exports}.`;
 }
+
+export const exportSizes = [
+  { label: "Full size", value: null },
+  { label: "3840 px", value: 3840 },
+  { label: "2560 px", value: 2560 },
+  { label: "2048 px", value: 2048 },
+  { label: "1600 px", value: 1600 },
+];

@@ -20,7 +20,6 @@ import {
 } from "../shared/turning";
 import { Activity, isImporting, needsAttention } from "./activity";
 import {
-  deleteModel,
   deletePreset,
   editedUrl,
   fetchEdit,
@@ -35,14 +34,9 @@ import {
   pickFolder,
   rawUrl,
   revert,
-  saveCopies,
   saveEdit,
   saveEdits,
-  saveKeys,
-  saveLibrarySettings,
   saveLocations,
-  saveModel,
-  saveModelKey,
   savePreset,
   saveRating,
   saveRatings,
@@ -76,13 +70,10 @@ import {
 } from "./culling";
 import {
   AskDialog,
-  CopiesDialog,
   ExportOnceDialog,
-  KeysDialog,
   LibraryDialog,
   type LibraryForm,
   LibraryList,
-  ModelDialog,
   messageOf,
   type OneOffChoice,
   RefineDialog,
@@ -101,20 +92,13 @@ import {
   stepSize,
   useStoredGridSize,
 } from "./grid-size";
-import {
-  Chevron,
-  Copies as CopiesIcon,
-  FolderPlus,
-  Keyboard,
-  Sliders,
-  Sparkle,
-} from "./icons";
+import { Chevron } from "./icons";
 import { type Held, keyInMode, modeFor } from "./keybar";
-import { KeysHelp } from "./keys-help";
 import { Menu, MenuItem } from "./menu";
 import { placeFrom, searchOf } from "./place";
 import { currentWork, workCaption } from "./progress";
 import { select } from "./selection";
+import { Settings, type SettingsSection } from "./settings";
 import { KeysContext, Shortcut } from "./shortcut";
 import { deeperFrom, upFrom, type View } from "./views";
 import { cardName, plural } from "./wording";
@@ -129,11 +113,7 @@ interface Editing {
   initial: PhotoEdit;
 }
 
-type Dialog =
-  | { kind: "library"; form: LibraryForm; isNew: boolean }
-  | { kind: "copies" }
-  | { kind: "model" }
-  | { kind: "keys" };
+type Dialog = { kind: "library"; form: LibraryForm };
 
 const repeatDelay = 250;
 const repeatInterval = 90;
@@ -160,6 +140,7 @@ const moves = new Set<Action>([
 export function App() {
   const [libraries, setLibraries] = useState<LibrariesView | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [settings, setSettings] = useState<SettingsSection | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
   const reloadLibraries = useCallback(async () => {
@@ -181,7 +162,6 @@ export function App() {
       if (folder) {
         setDialog({
           kind: "library",
-          isNew: true,
           form: { folder, makesCopies: true },
         });
       }
@@ -241,7 +221,6 @@ export function App() {
             className={isFirstTime ? "primary welcome-start" : "welcome-start"}
             onClick={() => void chooseLibraryFolder()}
           >
-            <FolderPlus />
             {isFirstTime ? "Choose a library folder…" : "Open another folder…"}
           </button>
           {problem && <p role="alert">{problem}</p>}
@@ -291,23 +270,21 @@ export function App() {
         libraryName={current.name}
         onSwitch={(folder) => void switchTo(folder)}
         onNewLibrary={() => void chooseLibraryFolder()}
-        onLibrarySettings={() =>
-          setDialog({
-            kind: "library",
-            isNew: false,
-            form: {
-              folder: current.folder,
-              makesCopies: current.makesCopies,
-            },
-          })
-        }
-        onCopies={() => setDialog({ kind: "copies" })}
-        onModel={() => setDialog({ kind: "model" })}
-        onKeys={() => setDialog({ kind: "keys" })}
-        isDialogOpen={dialog !== null}
+        onSettings={setSettings}
+        isDialogOpen={dialog !== null || settings !== null}
         outerProblem={problem}
       />
       {dialogs}
+      {settings && (
+        <Settings
+          section={settings}
+          onSection={setSettings}
+          onClose={() => setSettings(null)}
+          libraries={libraries}
+          current={current}
+          reload={reloadLibraries}
+        />
+      )}
     </>
   );
 }
@@ -329,54 +306,11 @@ function DialogHost({
       return (
         <LibraryDialog
           initial={dialog.form}
-          isNew={dialog.isNew}
           copies={libraries.copies}
           home={libraries.home}
           onClose={close}
           onSave={async (form) => {
-            if (dialog.isNew) await openLibrary(form);
-            else await saveLibrarySettings(form);
-            await reload();
-            close();
-          }}
-        />
-      );
-    case "copies":
-      return (
-        <CopiesDialog
-          initial={libraries.copies}
-          onClose={close}
-          onSave={async (copies) => {
-            await saveCopies(copies);
-            await reload();
-            close();
-          }}
-        />
-      );
-    case "model":
-      return (
-        <ModelDialog
-          initial={libraries.model}
-          keyStored={libraries.modelKeyStored}
-          onClose={close}
-          onSave={async (model, key) => {
-            if (model === null) await deleteModel();
-            else {
-              await saveModel(model);
-              if (key !== undefined) await saveModelKey(key);
-            }
-            await reload();
-            close();
-          }}
-        />
-      );
-    case "keys":
-      return (
-        <KeysDialog
-          initial={libraries.keys}
-          onClose={close}
-          onSave={async (keys) => {
-            await saveKeys(keys);
+            await openLibrary(form);
             await reload();
             close();
           }}
@@ -391,10 +325,7 @@ interface WorkspaceProps {
   libraryName: string;
   onSwitch: (folder: string) => void;
   onNewLibrary: () => void;
-  onLibrarySettings: () => void;
-  onCopies: () => void;
-  onModel: () => void;
-  onKeys: () => void;
+  onSettings: (section: SettingsSection) => void;
   isDialogOpen: boolean;
   outerProblem: string | null;
 }
@@ -405,10 +336,7 @@ function Workspace({
   libraryName,
   onSwitch,
   onNewLibrary,
-  onLibrarySettings,
-  onCopies,
-  onModel,
-  onKeys,
+  onSettings,
   isDialogOpen,
   outerProblem,
 }: WorkspaceProps) {
@@ -437,7 +365,6 @@ function Workspace({
   const [zoomResets, setZoomResets] = useState(0);
   const [gridSize, setGridSize] = useStoredGridSize();
   const zoomKey = useRef<string | null>(null);
-  const [showsHelp, setShowsHelp] = useState(false);
   const mode = modeFor(held);
 
   useEffect(() => {
@@ -738,7 +665,7 @@ function Workspace({
 
   const perform = useCallback(
     (action: Action) => {
-      if (action === "help") return setShowsHelp(true);
+      if (action === "help") return onSettings("keys");
       if (action === "selectAll") {
         setSelection(shown.map(({ id }) => id));
         return setView("grid");
@@ -883,6 +810,7 @@ function Workspace({
       }
     },
     [
+      onSettings,
       applyEdit,
       current,
       isMenuOpen,
@@ -913,8 +841,7 @@ function Workspace({
     confirmingAsk ||
     confirmingRefine ||
     confirmingRemovals !== null ||
-    exportingOnce !== null ||
-    showsHelp
+    exportingOnce !== null
   );
   const latestPerform = useRef(perform);
   latestPerform.current = perform;
@@ -1043,29 +970,22 @@ function Workspace({
               }}
             />
             <hr />
-            <MenuItem
-              icon={<FolderPlus />}
-              onSelect={() => closeMenuAnd(onNewLibrary)}
-            >
+            <MenuItem onSelect={() => closeMenuAnd(onNewLibrary)}>
               Open another folder…
             </MenuItem>
             <hr />
             <MenuItem
-              icon={<Sliders />}
-              onSelect={() => closeMenuAnd(onLibrarySettings)}
+              onSelect={() => closeMenuAnd(() => onSettings("library"))}
             >
               Library settings…
             </MenuItem>
-            <MenuItem
-              icon={<CopiesIcon />}
-              onSelect={() => closeMenuAnd(onCopies)}
-            >
+            <MenuItem onSelect={() => closeMenuAnd(() => onSettings("copies"))}>
               Copies…
             </MenuItem>
-            <MenuItem icon={<Sparkle />} onSelect={() => closeMenuAnd(onModel)}>
+            <MenuItem onSelect={() => closeMenuAnd(() => onSettings("model"))}>
               Model…
             </MenuItem>
-            <MenuItem icon={<Keyboard />} onSelect={() => closeMenuAnd(onKeys)}>
+            <MenuItem onSelect={() => closeMenuAnd(() => onSettings("keys"))}>
               Keys…
             </MenuItem>
           </Menu>
@@ -1296,7 +1216,7 @@ function Workspace({
               }}
               onOpenExport={(name) => void attempt(() => openExport(name))}
               onOpenOneOff={() => void attempt(openOneOffExport)}
-              onSetUp={makesCopies ? onCopies : onLibrarySettings}
+              onSetUp={() => onSettings(makesCopies ? "copies" : "library")}
               onRefine={() => {
                 const refining = status.refining;
                 if (!refining) return;
@@ -1427,7 +1347,6 @@ function Workspace({
             </>
           )}
         </footer>
-        {showsHelp && <KeysHelp onClose={() => setShowsHelp(false)} />}
       </main>
     </KeysContext.Provider>
   );

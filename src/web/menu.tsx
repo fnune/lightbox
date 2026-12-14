@@ -75,11 +75,9 @@ export function Menu({
 
 export function MenuItem({
   onSelect,
-  icon,
   children,
 }: {
   onSelect: () => void;
-  icon?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -89,7 +87,6 @@ export function MenuItem({
       className="menu-item"
       onClick={onSelect}
     >
-      {icon}
       {children}
     </button>
   );
