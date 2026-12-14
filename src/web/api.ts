@@ -8,6 +8,7 @@ import type {
   LibrarySettingsRequest,
   LibraryStatus,
   LocationsRequest,
+  LogView,
   OneOffExportRequest,
   OpenLibraryRequest,
   PhotoDetails,
@@ -211,4 +212,12 @@ async function send(
     );
   }
   return response;
+}
+
+export async function fetchLog(): Promise<LogView> {
+  return (await send("api/log")).json();
+}
+
+export async function openLog(): Promise<void> {
+  await send("api/log/open", "POST");
 }

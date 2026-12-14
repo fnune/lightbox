@@ -11,9 +11,12 @@ import {
   writeLibrarySettings,
   writeSystemSettings,
 } from "./data/library-settings.js";
+import { readLogEnd } from "./data/log-file.js";
 import { Libraries, type SecretStore } from "./domain/libraries.js";
 import { createApp } from "./http/app.js";
 import { type LibrarySession, openLibrary } from "./open-library.js";
+
+const logShown = 256 * 1024;
 
 export interface LightboxOptions {
   port: number;
@@ -21,6 +24,7 @@ export interface LightboxOptions {
   webRoot: string;
   faceModel: string;
   openFolder(path: string): void;
+  log?: string | null;
 }
 
 export interface RunningLightbox {
@@ -35,6 +39,7 @@ export async function startLightbox({
   webRoot,
   faceModel,
   openFolder,
+  log = null,
 }: LightboxOptions): Promise<RunningLightbox> {
   const settingsPath = systemSettingsPath();
   const faceDetector = loadFaceDetector(faceModel);
@@ -72,6 +77,14 @@ export async function startLightbox({
       saveKeys: (keys) => libraries.saveKeys(keys),
     },
     library: () => libraries.current()?.routes ?? null,
+    log:
+      log === null
+        ? null
+        : {
+            path: log,
+            read: () => readLogEnd(log, logShown),
+            open: () => openFolder(log),
+          },
   });
   app.use("*", serveStatic({ root: webRoot }));
 

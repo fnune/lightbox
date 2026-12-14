@@ -18,6 +18,7 @@ import {
   type LibrarySettingsRequest,
   type LibraryStatus,
   type LocationsRequest,
+  type LogView,
   librarySettingsRequestSchema,
   locationsRequestSchema,
   type OneOffExportRequest,
@@ -92,12 +93,23 @@ export interface LibraryManagement {
   saveKeys(keys: KeyBindings): Promise<void>;
 }
 
+export interface LogAccess {
+  path: string;
+  read(): Promise<string>;
+  open(): void;
+}
+
 export interface AppDependencies {
   libraries: LibraryManagement;
   library(): LibraryRoutes | null;
+  log?: LogAccess | null;
 }
 
-export function createApp({ libraries, library }: AppDependencies): Hono {
+export function createApp({
+  libraries,
+  library,
+  log = null,
+}: AppDependencies): Hono {
   const app = new Hono();
 
   app.onError((error, context) => {
@@ -127,6 +139,21 @@ export function createApp({ libraries, library }: AppDependencies): Hono {
   );
 
   app.get("/api/busy", (context) => context.json({ busy: libraries.isBusy() }));
+
+  app.get("/api/log", async (context) =>
+    context.json<LogView>(
+      log
+        ? { path: log.path, text: await log.read() }
+        : { path: null, text: "" },
+    ),
+  );
+
+  app.post("/api/log/open", (context) => {
+    if (log === null)
+      return context.json({ error: "Nothing is logged to a file." }, 404);
+    log.open();
+    return context.body(null, 204);
+  });
 
   app.post("/api/libraries/open", async (context) => {
     const request = openLibraryRequestSchema.safeParse(

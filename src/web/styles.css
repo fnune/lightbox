@@ -2585,3 +2585,13 @@ kbd.shortcut {
 .key-cell:hover :is(.key-remove, .key-add) {
   opacity: 1;
 }
+
+.log-text {
+  max-height: 60vh;
+  margin: 0;
+  overflow: auto;
+  font-size: var(--text-small);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

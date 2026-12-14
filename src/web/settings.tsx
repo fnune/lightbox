@@ -11,6 +11,7 @@ import type {
   ExportTarget,
   LibrariesView,
   LibrarySummary,
+  LogView,
   Provider,
 } from "../shared/api";
 import {
@@ -24,6 +25,8 @@ import {
 } from "../shared/keys";
 import {
   deleteModel,
+  fetchLog,
+  openLog,
   pickFolder,
   saveCopies,
   saveKeys,
@@ -35,7 +38,7 @@ import { messageOf } from "./dialogs";
 import { keyTopics, rebind, restore, unbind } from "./key-topics";
 import { copiesSummary, exportSizes, homePath } from "./wording";
 
-export type SettingsSection = "library" | "copies" | "model" | "keys";
+export type SettingsSection = "library" | "copies" | "model" | "keys" | "log";
 
 interface SettingsProps {
   section: SettingsSection;
@@ -96,6 +99,7 @@ export function Settings({
     { id: "copies", label: "Copies", hint: "Second disk and exports" },
     { id: "model", label: "Model", hint: "AI picks and edits" },
     { id: "keys", label: "Keys", hint: "Every shortcut" },
+    { id: "log", label: "Log", hint: "What happened, for a bug report" },
   ];
 
   const onChanged = useCallback((changed: boolean) => {
@@ -147,6 +151,7 @@ export function Settings({
         {section === "keys" && (
           <KeysSection libraries={libraries} {...shared} />
         )}
+        {section === "log" && <LogSection />}
       </main>
     </section>
   );
@@ -841,5 +846,68 @@ function ActionName({
         </button>
       )}
     </span>
+  );
+}
+
+function LogSection() {
+  const [log, setLog] = useState<LogView | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const end = useRef<HTMLPreElement>(null);
+
+  const load = useCallback(() => {
+    fetchLog()
+      .then((view) => {
+        setLog(view);
+        setProblem(null);
+      })
+      .catch((error: unknown) => setProblem(messageOf(error)));
+  }, []);
+  useEffect(load, [load]);
+  useEffect(() => {
+    if (log) end.current?.scrollTo({ top: end.current.scrollHeight });
+  }, [log]);
+
+  return (
+    <section className="settings-section">
+      <header>
+        <h2>Log</h2>
+        <p className="lede">
+          What Lightbox did and what went wrong, newest last. Attach it to a bug
+          report.
+        </p>
+      </header>
+      {problem && <p role="alert">{problem}</p>}
+      {log?.path === null && (
+        <p className="quiet">
+          Lightbox was started from a terminal, which shows its log.
+        </p>
+      )}
+      {log?.path && (
+        <>
+          <div className="card folder-row">
+            <span className="library-text">
+              <small>Kept at</small>
+              <span className="mono">{log.path}</span>
+            </span>
+            <button type="button" onClick={load}>
+              Refresh
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                void openLog().catch((error: unknown) =>
+                  setProblem(messageOf(error)),
+                )
+              }
+            >
+              Open
+            </button>
+          </div>
+          <pre ref={end} className="card log-text">
+            {log.text || "Nothing yet."}
+          </pre>
+        </>
+      )}
+    </section>
   );
 }

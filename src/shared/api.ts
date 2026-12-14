@@ -157,6 +157,11 @@ export interface LibrariesView {
   keys: KeyBindings;
 }
 
+export interface LogView {
+  path: string | null;
+  text: string;
+}
+
 export interface PhotoDetails {
   camera: string | null;
   lens: string | null;

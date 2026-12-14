@@ -21,7 +21,7 @@ Lightbox imports photos from a camera card, groups the bursts, helps you pick th
 
 ## Usage
 
-Open Lightbox from the app menu, or run `lightbox-desktop`, to use it in its own window.
+Open Lightbox from the app menu, or run `lightbox-desktop`, to use it in its own window. The window keeps its log in `~/.local/state/lightbox/lightbox.log`, which Settings shows under Log.
 
 To use it in a browser instead:
 

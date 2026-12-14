@@ -2,7 +2,7 @@
 
 ## Stack
 
-- TypeScript on Node 22: the server and the browser share types, and `node:sqlite` needs no dependency.
+- TypeScript on Node 22 or later: the server and the browser share types, and `node:sqlite` needs no dependency. The window runs the server on the Node its package names in `LIGHTBOX_NODE`, never one from PATH, and not on the Node inside Electron, where sharp crashes.
 - Hono for HTTP, React and Vite for the browser, sharp for images, the `exiftool` binary for metadata.
 - pnpm, Biome, Vitest. Biome comes from nixpkgs, since the npm binary does not run on NixOS.
 - Runs on a laptop, installed as a Nix package.
@@ -29,7 +29,7 @@
 - Each modifier means one thing. A plain key acts on this photo, Shift then moves to the next photo, and Alt acts on the group and only touches frames not yet rated.
 - A second press of a rating key clears that rating, and of a view key returns to the view before.
 - A button with a key shows it after its label with `<Shortcut action="…" />`, so a rebound key shows its new letter.
-- A new action goes in `src/shared/keys.ts`, in the key bar mode it belongs to in `src/web/keybar.ts`, and in a section of `src/web/keys-help.tsx`.
+- A new action goes in `src/shared/keys.ts`, in the key bar mode it belongs to in `src/web/keybar.ts`, and in a topic of `src/web/key-topics.ts`, which the Keys settings list.
 
 ## Prior art
 
@@ -56,6 +56,7 @@
 ## Code comments
 
 - Code is self-evident through naming and structure. A test named after the reason replaces a comment.
+- A number gets a name, such as `const stopWait = 5 * second`, unless it names itself, as 0 and 1 do.
 
 ## Dependencies
 

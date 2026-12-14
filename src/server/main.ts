@@ -8,6 +8,7 @@ const { values } = parseArgs({
   options: {
     port: { type: "string", default: "4747" },
     open: { type: "boolean", default: false },
+    log: { type: "string" },
   },
 });
 
@@ -36,6 +37,7 @@ try {
       ),
     ),
     openFolder: (path) => launch(path, `Open ${path} in a file manager`),
+    log: values.log ?? null,
   });
   console.log(`Lightbox is open at ${running.address}`);
   openBrowser();

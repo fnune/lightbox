@@ -89,9 +89,9 @@ stdenv.mkDerivation (finalAttrs: {
       --add-flags --disable-warning=ExperimentalWarning \
       --add-flags $app/dist/server/server/main.js
     makeWrapper ${lib.getExe electron} $out/bin/lightbox-desktop \
+      --set LIGHTBOX_NODE ${lib.getExe nodejs_22} \
       --prefix PATH : ${
         lib.makeBinPath [
-          nodejs_22
           exiftool
           ffmpeg-headless
           libraw
