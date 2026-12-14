@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import {
   copyFile,
   mkdir,
+  readdir,
   readFile,
   rename,
   rm,
@@ -19,6 +20,22 @@ const run = promisify(execFile);
 
 const partialSuffix = ".lightbox-partial";
 
+function partialOf(path: string): string {
+  return join(dirname(path), `.${basename(path)}${partialSuffix}`);
+}
+
+async function clearPartials(folder: string): Promise<void> {
+  const names = await readdir(folder).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") return [];
+    throw error;
+  });
+  for (const name of names) {
+    if (name.startsWith(".") && name.endsWith(partialSuffix)) {
+      await rm(join(folder, name), { force: true });
+    }
+  }
+}
+
 async function sha256(path: string): Promise<string | null> {
   try {
     return createHash("sha256")
@@ -34,16 +51,14 @@ export function folderExport(libraryRoot: string): ExportFiles {
     exists,
     sha256,
     remove: (path) => rm(path, { force: true }),
+    clearPartials,
     async write(request: ExportWrite): Promise<Written> {
       const current = await sha256(request.path);
       if (current !== null && current !== request.expected) {
         return { conflict: true };
       }
       await mkdir(dirname(request.path), { recursive: true });
-      const partial = join(
-        dirname(request.path),
-        `.${basename(request.path)}${partialSuffix}`,
-      );
+      const partial = partialOf(request.path);
       try {
         await render(join(libraryRoot, request.jpegPath), request, partial);
         const written = await sha256(partial);

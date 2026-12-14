@@ -57,6 +57,7 @@ function setUp(overrides: Partial<WorkshopDependencies> = {}) {
         sha256: async () => null,
         write: async () => ({ sha256: "" }),
         remove: async () => {},
+        clearPartials: async () => {},
       },
       editFor: async () => {
         throw new Error("No edits here.");

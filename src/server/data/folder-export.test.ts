@@ -53,6 +53,20 @@ describe("folder export", () => {
     expect(await readdir(join(target, "Japan"))).toEqual(["out.jpg"]);
   });
 
+  it("clears the partial file an interrupted write left, and nothing else", async () => {
+    const { target, files } = await setUp();
+    const leftover = ".2026-12-13_14-27-37_DSCF8622.jpg.lightbox-partial";
+    await writeFile(join(target, leftover), "half a photo");
+    await writeFile(join(target, "notes.lightbox-partial"), "someone else's");
+    await writeFile(join(target, "out.jpg"), "a photo");
+    await files.clearPartials(target);
+    expect((await readdir(target)).sort()).toEqual([
+      "notes.lightbox-partial",
+      "out.jpg",
+    ]);
+    await files.clearPartials(join(target, "never exported"));
+  });
+
   it("refuses to overwrite a file it did not write", async () => {
     const { target, files } = await setUp();
     const path = join(target, "out.jpg");

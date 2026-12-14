@@ -66,6 +66,10 @@ class FakeFiles implements ExportFiles {
   async remove(path: string) {
     this.contents.delete(path);
   }
+  readonly cleared: string[] = [];
+  async clearPartials(folder: string) {
+    this.cleared.push(folder);
+  }
 }
 
 function photo(id: number, isGreat = false): ExportablePhoto {
@@ -238,6 +242,13 @@ describe("exporting a selection once", () => {
       ["/exports/2026-12-12_14-03-02_DSCF0002.jpg", 2048],
     ]);
     expect(records.records.size).toBe(0);
+  });
+
+  it("clears what an interrupted export left in each folder it exports to", async () => {
+    const { files, dependencies } = setUp([]);
+    await exportAll(dependencies, report);
+    await exportOnce(once([]), dependencies, report);
+    expect(files.cleared).toEqual(["/exports/holiday", "/exports"]);
   });
 
   it("leaves a file already in the folder, writes the rest, and says so", async () => {

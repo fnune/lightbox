@@ -54,6 +54,7 @@ export interface ExportFiles {
   sha256(path: string): Promise<string | null>;
   write(request: ExportWrite): Promise<Written>;
   remove(path: string): Promise<void>;
+  clearPartials(folder: string): Promise<void>;
 }
 
 export interface ExporterDependencies {
@@ -153,6 +154,7 @@ export async function exportAll(
       done += plan.writes.length + plan.removals.length;
       continue;
     }
+    await dependencies.files.clearPartials(target.folder);
     for (const photo of plan.writes) {
       report(done, total);
       done += 1;
@@ -248,6 +250,7 @@ export async function exportOnce(
   const total = request.photos.length;
   const kept: string[] = [];
   const failed: string[] = [];
+  await files.clearPartials(request.folder);
   for (const [done, photo] of request.photos.entries()) {
     report(done, total);
     const fileName = fileNameOf(photo);
