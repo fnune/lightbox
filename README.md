@@ -1,4 +1,4 @@
-# <img src="src/web/public/lightbox.svg" alt="" width="32" height="32"> Lightbox
+# <img src="src/web/public/lightbox.svg" alt="" width="36" height="36" align="absmiddle"> Lightbox
 
 Lightbox is a Linux desktop app for culling camera photos. It imports a memory card, groups bursts and suggests the best frame of each, and lets you rate photos from the keyboard. It also makes light edits, keeps a copy of the library on a second disk and exports the photos you pick. Your photos stay on your computer: only the map tiles and the optional hosted model use the network.
 
