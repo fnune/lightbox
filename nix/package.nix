@@ -116,6 +116,10 @@ stdenv.mkDerivation (finalAttrs: {
   meta = {
     description = "Import, sort, edit and export camera photos";
     mainProgram = "lightbox";
+    license = with lib.licenses; [
+      mit
+      asl20
+    ];
     platforms = lib.platforms.linux;
   };
 })
