@@ -122,75 +122,84 @@ export function Grid({
         } as CSSProperties
       }
     >
-      {rows.map((row, rowIndex) => (
-        <div key={row.segments[0]?.cells[0]?.id} className="grid-row">
-          {row.segments.map((segment) => {
-            const group =
-              segment.group === null ? undefined : groups.get(segment.group);
-            const caption = group ? groupCaption(group.size, group.pick) : null;
-            const first = (shown.get(segment.group) ?? 0) + 1;
-            shown.set(segment.group, first - 1 + segment.cells.length);
-            return (
-              <div
-                key={segment.cells[0]?.id}
-                className="group"
-                data-single={group ? undefined : ""}
-                data-pick={group?.pick?.kind}
-                data-continued={group && !segment.startsGroup ? "" : undefined}
-                data-continues={
-                  segment === row.segments.at(-1) &&
-                  continuesOnNextRow(rows, rowIndex)
-                    ? ""
-                    : undefined
-                }
-              >
-                <p
-                  className="group-caption"
-                  aria-hidden={caption === null || undefined}
-                  title={
-                    caption && group
-                      ? `${caption}, ${plural(group.size, "frame")}`
+      {rows.map((row, rowIndex) => {
+        const hasGroup = row.segments.some(({ group }) => group !== null);
+        return (
+          <div key={row.segments[0]?.cells[0]?.id} className="grid-row">
+            {row.segments.map((segment) => {
+              const group =
+                segment.group === null ? undefined : groups.get(segment.group);
+              const caption = group
+                ? groupCaption(group.size, group.pick)
+                : null;
+              const first = (shown.get(segment.group) ?? 0) + 1;
+              shown.set(segment.group, first - 1 + segment.cells.length);
+              return (
+                <div
+                  key={segment.cells[0]?.id}
+                  className="group"
+                  data-single={group ? undefined : ""}
+                  data-pick={group?.pick?.kind}
+                  data-continued={
+                    group && !segment.startsGroup ? "" : undefined
+                  }
+                  data-continues={
+                    segment === row.segments.at(-1) &&
+                    continuesOnNextRow(rows, rowIndex)
+                      ? ""
                       : undefined
                   }
                 >
-                  <span className="reason">{caption}</span>
-                  {group && (
-                    <span className="count">
-                      {frameRange(first, segment.cells.length, group.size)}
-                    </span>
+                  {hasGroup && (
+                    <p
+                      className="group-caption"
+                      aria-hidden={caption === null || undefined}
+                      title={
+                        caption && group
+                          ? `${caption}, ${plural(group.size, "frame")}`
+                          : undefined
+                      }
+                    >
+                      <span className="reason">{caption}</span>
+                      {group && (
+                        <span className="count">
+                          {frameRange(first, segment.cells.length, group.size)}
+                        </span>
+                      )}
+                    </p>
                   )}
-                </p>
-                <div className="group-cells">
-                  {segment.cells.map(({ id, width: cellWidth }) => {
-                    const photo = photos.get(id);
-                    if (!photo) return null;
-                    return (
-                      <GridCell
-                        key={id}
-                        ref={id === currentId ? selected : undefined}
-                        photo={photo}
-                        imageUrl={imageOf(photo)}
-                        showsClipping={showsClipping}
-                        isCurrent={id === currentId}
-                        pick={
-                          group?.pick?.photo.id === id
-                            ? group.pick.kind
-                            : undefined
-                        }
-                        width={cellWidth}
-                        height={row.height}
-                        isSelected={selectedIds.includes(id)}
-                        onClick={(event) => onSelect(photo, extendOf(event))}
-                        onDoubleClick={() => onOpen(photo)}
-                      />
-                    );
-                  })}
+                  <div className="group-cells">
+                    {segment.cells.map(({ id, width: cellWidth }) => {
+                      const photo = photos.get(id);
+                      if (!photo) return null;
+                      return (
+                        <GridCell
+                          key={id}
+                          ref={id === currentId ? selected : undefined}
+                          photo={photo}
+                          imageUrl={imageOf(photo)}
+                          showsClipping={showsClipping}
+                          isCurrent={id === currentId}
+                          pick={
+                            group?.pick?.photo.id === id
+                              ? group.pick.kind
+                              : undefined
+                          }
+                          width={cellWidth}
+                          height={row.height}
+                          isSelected={selectedIds.includes(id)}
+                          onClick={(event) => onSelect(photo, extendOf(event))}
+                          onDoubleClick={() => onOpen(photo)}
+                        />
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
-      ))}
+              );
+            })}
+          </div>
+        );
+      })}
     </div>
   );
 }
