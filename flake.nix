@@ -39,6 +39,7 @@
               })
             ];
           };
+          graphicsDrivers = pkgs.callPackage ./nix/graphics-drivers.nix { };
           apprun = pkgs.pkgsStatic.callPackage "${nix-appimage-fixed}/appruns/userns-chroot" { };
         in
         {
@@ -54,6 +55,9 @@
             ];
             name = "Lightbox-${lightbox.version}-${pkgs.stdenv.hostPlatform.uname.processor}.AppImage";
             program = pkgs.writeShellScript "lightbox" ''
+              export __EGL_VENDOR_LIBRARY_FILENAMES=${graphicsDrivers}/share/glvnd/egl_vendor.d/50_mesa.json
+              export GBM_BACKENDS_PATH=${graphicsDrivers}/lib/gbm
+              export DRIRC_CONFIGDIR=${graphicsDrivers}/share/drirc.d
               exec ${lightbox}/bin/lightbox-desktop --no-sandbox --ozone-platform-hint=auto "$@"
             '';
           };

@@ -261,7 +261,6 @@ function openWindow(server: Server, state: WindowState): BrowserWindow {
 }
 
 async function start(): Promise<void> {
-  if (process.env.APPIMAGE) app.disableHardwareAcceleration();
   await app.whenReady();
   const log = openLog();
   const state = readWindowState();
@@ -272,6 +271,10 @@ async function start(): Promise<void> {
     },
   );
   const window = openWindow(server, state);
+  window.webContents.once("did-finish-load", () => {
+    const { gpu_compositing, webgl } = app.getGPUFeatureStatus();
+    log.write(`Graphics: compositing ${gpu_compositing}, WebGL ${webgl}\n`);
+  });
   app.on("second-instance", () => {
     if (window.isMinimized()) window.restore();
     window.focus();

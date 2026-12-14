@@ -11,10 +11,28 @@
   exiftool,
   ffmpeg-headless,
   libraw,
-  electron,
+  electron-bin,
+  callPackage,
+  path,
+  systemdLibs,
   librsvg,
 }:
 
+let
+  electronBinaries = "${path}/pkgs/development/tools/electron/binary";
+  electronRelease =
+    (lib.importJSON "${electronBinaries}/info.json").${lib.versions.major electron-bin.version};
+  electron =
+    callPackage "${electronBinaries}/generic.nix"
+      {
+        gtk4 = null;
+        pipewire = null;
+        speechd-minimal = null;
+        systemd = systemdLibs;
+      }
+      electronRelease.version
+      electronRelease.hashes;
+in
 stdenv.mkDerivation (finalAttrs: {
   pname = "lightbox";
   version = (lib.importJSON ../package.json).version;
@@ -77,6 +95,8 @@ stdenv.mkDerivation (finalAttrs: {
     mkdir -p $app
     rm -rf node_modules
     pnpm install --prod --offline --frozen-lockfile --ignore-scripts
+    find node_modules/.pnpm/onnxruntime-web@*/node_modules/onnxruntime-web/dist -type f \
+      ! -name ort.node.min.js ! -name ort-wasm-simd-threaded.mjs ! -name ort-wasm-simd-threaded.wasm -delete
     cp -r package.json dist node_modules $app/
     makeWrapper ${lib.getExe nodejs_26} $out/bin/lightbox \
       --prefix PATH : ${
