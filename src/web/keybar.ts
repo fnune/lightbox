@@ -4,6 +4,7 @@ import {
   keyLabel,
   keysFor,
 } from "../shared/keys";
+import type { View } from "./views";
 
 export interface Held {
   alt: boolean;
@@ -16,25 +17,28 @@ export interface Mode {
   entries: { action: Action; label: string }[];
 }
 
-const modes: Record<"plain" | "shift" | "alt" | "altShift", Mode> = {
-  plain: {
-    name: null,
-    note: null,
-    entries: [
-      { action: "pick", label: "Pick" },
-      { action: "great", label: "Mark great" },
-      { action: "reject", label: "Reject" },
-      { action: "clear", label: "Clear" },
-      { action: "compare", label: "Compare" },
-      { action: "beforeAfter", label: "Before" },
-      { action: "raw", label: "RAW" },
-      { action: "clipping", label: "Clipping" },
-      { action: "edit", label: "Edit" },
-      { action: "rotateLeft", label: "Rotate left" },
-      { action: "rotateRight", label: "Rotate right" },
-      { action: "help", label: "All keys" },
-    ],
-  },
+const rating: Mode["entries"] = [
+  { action: "pick", label: "Pick" },
+  { action: "great", label: "Mark great" },
+  { action: "reject", label: "Reject" },
+  { action: "clear", label: "Clear" },
+];
+
+const allKeys = { action: "help", label: "All keys" } as const;
+
+const plainEntries: Record<View, Mode["entries"]> = {
+  grid: [...rating, { action: "compare", label: "Compare" }, allKeys],
+  compare: [...rating, { action: "loupe", label: "Photo" }, allKeys],
+  loupe: [
+    ...rating,
+    { action: "beforeAfter", label: "Before" },
+    { action: "clipping", label: "Clipping" },
+    { action: "edit", label: "Edit" },
+    allKeys,
+  ],
+};
+
+const modes: Record<"shift" | "alt" | "altShift", Mode> = {
   shift: {
     name: "Shift",
     note: "then next photo",
@@ -69,11 +73,11 @@ const modes: Record<"plain" | "shift" | "alt" | "altShift", Mode> = {
   },
 };
 
-export function modeFor(held: Held): Mode {
+export function modeFor(held: Held, view: View): Mode {
   if (held.alt && held.shift) return modes.altShift;
   if (held.alt) return modes.alt;
   if (held.shift) return modes.shift;
-  return modes.plain;
+  return { name: null, note: null, entries: plainEntries[view] };
 }
 
 export function keyInMode(

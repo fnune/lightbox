@@ -400,7 +400,7 @@ function Workspace({
   const [zoomResets, setZoomResets] = useState(0);
   const [gridSize, setGridSize] = useStoredGridSize();
   const zoomKey = useRef<string | null>(null);
-  const mode = modeFor(held);
+  const mode = modeFor(held, view);
 
   useEffect(() => {
     const track = (event: KeyboardEvent) =>
