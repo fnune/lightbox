@@ -42,3 +42,18 @@ describe("the same face across a group", () => {
     expect(sameFaceAcross([[], []])).toEqual([undefined, undefined]);
   });
 });
+
+describe("the same face across a group, when frames hold several candidates", () => {
+  it("picks the face nearest the reference in a frame with two close ones", () => {
+    const man = face(0.7, 0.3, 0.08);
+    const near = face(0.71, 0.31, 0.08);
+    const farther = face(0.74, 0.34, 0.08);
+    expect(sameFaceAcross([[man], [farther, near]])).toEqual([man, near]);
+  });
+
+  it("prefers the larger face when none is seen in more frames", () => {
+    const small = face(0.2, 0.2, 0.03);
+    const large = face(0.6, 0.6, 0.09);
+    expect(sameFaceAcross([[small, large]])).toEqual([large]);
+  });
+});

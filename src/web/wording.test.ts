@@ -2,13 +2,19 @@ import { describe, expect, it } from "vitest";
 import type { PhotoView } from "../shared/api";
 import {
   aperture,
+  cardName,
   copiesSummary,
   duration,
+  editLabel,
+  exportSizes,
   gapLabel,
   groupCaption,
   groupSpanLabel,
   homePath,
+  kindLabel,
   modelName,
+  percent,
+  pickLabel,
   plural,
   rankLabel,
   shutter,
@@ -191,5 +197,95 @@ describe("what making copies does", () => {
     expect(copiesSummary({ exports: [] }, home)).toBe(
       "Copies are not set up yet.",
     );
+  });
+});
+
+describe("percent", () => {
+  it("shows zero, a floor for tiny shares, one decimal below ten percent, then whole numbers", () => {
+    expect(percent(0)).toBe("0%");
+    expect(percent(0.0004)).toBe("<0.1%");
+    expect(percent(0.0456)).toBe("4.6%");
+    expect(percent(0.1)).toBe("10%");
+    expect(percent(0.456)).toBe("46%");
+  });
+});
+
+describe("kind and edit labels", () => {
+  it("say nothing for the usual case and name the rest", () => {
+    expect(kindLabel("jpeg")).toBeNull();
+    expect(kindLabel("raw")).toBe("RAW only");
+    expect(kindLabel("video")).toBe("Video");
+    expect(editLabel("none")).toBeNull();
+    expect(editLabel("automatic")).toBe("Auto edit");
+    expect(editLabel("manual")).toBe("Edited");
+    expect(editLabel("claude")).toBe("AI edit");
+    expect(editLabel("original")).toBe("Edit off");
+  });
+});
+
+describe("pickLabel", () => {
+  it("tells a model pick from every other kind", () => {
+    expect(pickLabel("model")).toBe("AI pick");
+    expect(pickLabel("best")).toBe("Auto-pick");
+    expect(pickLabel("unsure")).toBe("Auto-pick");
+  });
+});
+
+describe("cardName", () => {
+  it("is the last folder of a path, ignoring trailing slashes", () => {
+    expect(cardName("/media/ana/EOS_DIGITAL")).toBe("EOS_DIGITAL");
+    expect(cardName("/media/ana/EOS_DIGITAL/")).toBe("EOS_DIGITAL");
+    expect(cardName("/")).toBe("/");
+  });
+});
+
+describe("groupCaption with a soft face", () => {
+  it("warns that the picked frame has a soft face", () => {
+    const photo = {
+      measurement: {
+        faces: [{ left: 0, top: 0, width: 0.1, height: 0.1, focus: 0.05 }],
+      },
+    } as unknown as PhotoView;
+    expect(
+      groupCaption(2, {
+        photo,
+        kind: "best",
+        reason: "Sharpest of 2",
+        model: null,
+      }),
+    ).toBe("Auto-pick: sharpest, though its face is soft");
+  });
+});
+
+describe("gapLabel edges", () => {
+  it("rounds minutes below an hour and a half", () => {
+    expect(gapLabel({ side: "before", milliseconds: 89 * 60_000 }, 2)).toBe(
+      "Taken 89 minutes before the first of these",
+    );
+  });
+
+  it("names a gap among the photos", () => {
+    expect(gapLabel({ side: "among", milliseconds: 0 }, 2)).toBe(
+      "Taken among these",
+    );
+  });
+});
+
+describe("rankLabel suffixes", () => {
+  it("uses th for the teens and the right suffix for 21, 22 and 23", () => {
+    expect(rankLabel(12, 20)).toBe("12th of 20");
+    expect(rankLabel(13, 20)).toBe("13th of 20");
+    expect(rankLabel(21, 30)).toBe("21st of 30");
+    expect(rankLabel(22, 30)).toBe("22nd of 30");
+    expect(rankLabel(23, 30)).toBe("23rd of 30");
+  });
+});
+
+describe("export sizes", () => {
+  it("start with full size and shrink", () => {
+    const [full, ...resized] = exportSizes;
+    expect(full?.value).toBeNull();
+    const sides = resized.map(({ value }) => value ?? 0);
+    expect([...sides].sort((a, b) => b - a)).toEqual(sides);
   });
 });
